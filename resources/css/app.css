@@ -1,9 +1,106 @@
-@import 'tailwindcss';
+@import "bootstrap/dist/css/bootstrap.min.css";
+@import "@fortawesome/fontawesome-free/css/all.min.css";
+@import "datatables.net-bs5/css/dataTables.bootstrap5.min.css";
+@import "select2/dist/css/select2.min.css";
+@import "select2-bootstrap-5-theme/dist/select2-bootstrap-5-theme.min.css";
+@import "sweetalert2/dist/sweetalert2.min.css";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+:root {
+    --hrm-sidebar-width: 260px;
+    --hrm-sidebar-bg: #1e293b;
+    --hrm-sidebar-hover: #334155;
+    --hrm-sidebar-active: #0d6efd;
+}
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+body {
+    background-color: #f4f6f9;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 0.925rem;
+}
+
+.hrm-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.hrm-sidebar {
+    width: var(--hrm-sidebar-width);
+    background-color: var(--hrm-sidebar-bg);
+    color: #cbd5e1;
+    flex-shrink: 0;
+    transition: margin-left 0.25s ease;
+}
+
+.hrm-sidebar.collapsed {
+    margin-left: calc(-1 * var(--hrm-sidebar-width));
+}
+
+.hrm-sidebar .brand-link {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1rem 1.25rem;
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hrm-sidebar .nav-section-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    padding: 1rem 1.25rem 0.35rem;
+    font-weight: 600;
+}
+
+.hrm-sidebar .nav-link {
+    color: #cbd5e1;
+    padding: 0.55rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    border-radius: 0;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.hrm-sidebar .nav-link:hover {
+    background-color: var(--hrm-sidebar-hover);
+    color: #fff;
+}
+
+.hrm-sidebar .nav-link.active {
+    background-color: var(--hrm-sidebar-active);
+    color: #fff;
+    font-weight: 600;
+}
+
+.hrm-sidebar .nav-link i {
+    width: 18px;
+    text-align: center;
+}
+
+.hrm-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.hrm-topbar {
+    background-color: #fff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.65rem 1.25rem;
+}
+
+.hrm-content {
+    flex: 1;
+    padding: 1.25rem;
+}
+
+.card {
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }

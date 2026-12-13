@@ -2,18 +2,57 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\Company;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
+    use RefreshDatabase;
+
+    public function test_root_redirects_to_login_when_guest(): void
     {
         $response = $this->get('/');
 
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_login_page_is_accessible(): void
+    {
+        $response = $this->get(route('login'));
+
         $response->assertStatus(200);
+    }
+
+    public function test_authenticated_user_can_view_dashboard_and_switch_company(): void
+    {
+        $garments = Company::create([
+            'name' => 'Test Garments',
+            'code' => 'TG-01',
+            'industry_type' => Company::INDUSTRY_GARMENTS,
+        ]);
+
+        $bank = Company::create([
+            'name' => 'Test Bank',
+            'code' => 'TB-01',
+            'industry_type' => Company::INDUSTRY_BANK,
+        ]);
+
+        $user = User::factory()->create([
+            'company_id' => $garments->id,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Test Garments');
+
+        $this->actingAs($user)
+            ->post(route('company.switch'), ['company_id' => $bank->id])
+            ->assertRedirect();
+
+        $this->assertEquals($bank->id, session('active_company_id'));
     }
 }
