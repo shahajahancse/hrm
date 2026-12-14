@@ -84,11 +84,11 @@ class AccessLayerSecurityTest extends TestCase
         $service->seedForCompany($bank);
         $service->seedForCompany($corp);
 
-        foreach (['Actual Mode User', '7PM Compliance User', '9PM Mode User', '10PM Mode User', '12AM Mode User', 'All Mode User'] as $r) {
+        foreach (['Actual Mode User', '7PM Compliance User', '9PM Mode User', '10PM Mode User', '12AM Mode User', 'All Mode User', 'Store Keeper'] as $r) {
             $this->assertDatabaseHas('roles', ['company_id' => $garments->id, 'name' => $r]);
         }
 
-        foreach (['HR', 'Accounts', 'Finance', 'DG / Executive'] as $r) {
+        foreach (['HR', 'Accounts', 'Finance', 'DG / Executive', 'Store Keeper'] as $r) {
             $this->assertDatabaseHas('roles', ['company_id' => $bank->id, 'name' => $r]);
         }
 

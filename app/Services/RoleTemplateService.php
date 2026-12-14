@@ -99,6 +99,7 @@ class RoleTemplateService
                 '9PM Mode User' => ['employees.view', 'attendance.view', 'payroll.compliance', 'mode.9pm', 'reports.view'],
                 '10PM Mode User' => ['employees.view', 'attendance.view', 'payroll.compliance', 'mode.10pm', 'reports.view'],
                 '12AM Mode User' => ['employees.view', 'attendance.view', 'payroll.compliance', 'mode.12am', 'reports.view'],
+                'Store Keeper' => ['store.view', 'store.manage', 'assets.manage', 'requisition.view', 'reports.view'],
                 'Employee' => $commonEmployee,
             ],
             Company::INDUSTRY_BANK => [
@@ -107,6 +108,7 @@ class RoleTemplateService
                 'Accounts' => ['employees.view', 'payroll.view', 'payroll.process', 'accounts.view', 'accounts.manage', 'loans.view', 'loans.manage', 'pf.view', 'pf.manage', 'reports.view'],
                 'Finance' => ['employees.view', 'payroll.view', 'accounts.view', 'accounts.manage', 'loans.view', 'loans.approve', 'pf.view', 'reports.view'],
                 'DG / Executive' => ['org.view', 'employees.view', 'attendance.view', 'leave.view', 'leave.approve', 'payroll.view', 'accounts.view', 'welfare.view', 'loans.approve', 'kpi.manage', 'reports.view'],
+                'Store Keeper' => ['store.view', 'store.manage', 'assets.manage', 'requisition.view', 'reports.view'],
                 'Employee' => $commonEmployee,
             ],
             default => [
