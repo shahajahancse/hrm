@@ -103,5 +103,5 @@
 @endsection
 
 @push('scripts')
-<script>$(function () { $('#leaveTable').DataTable({ pageLength: 15 }); });</script>
+<script>document.addEventListener('DOMContentLoaded', function () { $('#leaveTable').DataTable({ pageLength: 15 }); });</script>
 @endpush

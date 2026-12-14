@@ -58,7 +58,7 @@
 
 @push('scripts')
 <script>
-    $(function () {
+    document.addEventListener('DOMContentLoaded', function () {
         $('#checkAllPerms').on('click', () => $('.perm-checkbox').prop('checked', true));
         $('#uncheckAllPerms').on('click', () => $('.perm-checkbox').prop('checked', false));
     });

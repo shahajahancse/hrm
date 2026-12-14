@@ -224,6 +224,6 @@
 
 @push('scripts')
 <script>
-    $(function () { $('.org-dt').DataTable({ pageLength: 10 }); });
+    document.addEventListener('DOMContentLoaded', function () { $('.org-dt').DataTable({ pageLength: 10 }); });
 </script>
 @endpush

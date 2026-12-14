@@ -110,7 +110,7 @@
 
 @push('scripts')
 <script>
-    $(function () {
+    document.addEventListener('DOMContentLoaded', function () {
         $('#companiesTable').DataTable({ pageLength: 10, order: [[1, 'asc']] });
     });
 </script>

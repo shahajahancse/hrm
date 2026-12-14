@@ -107,7 +107,7 @@
 
 @push('scripts')
 <script>
-    $(function () {
+    document.addEventListener('DOMContentLoaded', function () {
         $('#usersTable').DataTable({ pageLength: 10 });
     });
 </script>

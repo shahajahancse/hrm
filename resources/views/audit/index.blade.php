@@ -74,7 +74,7 @@
 
 @push('scripts')
 <script>
-    $(function () {
+    document.addEventListener('DOMContentLoaded', function () {
         $('#activityTable, #loginTable').DataTable({ pageLength: 15, order: [[0, 'desc']] });
     });
 </script>

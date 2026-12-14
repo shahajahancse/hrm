@@ -77,7 +77,7 @@
 
 @push('scripts')
 <script>
-    $(function () {
+    document.addEventListener('DOMContentLoaded', function () {
         $('#rolesTable').DataTable({ pageLength: 10 });
     });
 </script>

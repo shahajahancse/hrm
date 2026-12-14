@@ -57,12 +57,24 @@
 
 @push('scripts')
 <script>
-    $(function () {
-        $('#presetSmartHrm').on('click', function () {
-            $('#primary_color').val('#0177bc');
-            $('#sidebar_bg').val('#1a2226');
-            $('#sidebar_text').val('#b8c7ce');
-            $('#topbar_bg').val('#ffffff');
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('presetSmartHrm')?.addEventListener('click', function () {
+            document.getElementById('primary_color').value = '#0177bc';
+            document.getElementById('sidebar_bg').value = '#1a2226';
+            document.getElementById('sidebar_text').value = '#b8c7ce';
+            document.getElementById('topbar_bg').value = '#ffffff';
+            document.querySelector('select[name="layout_mode"]').value = 'expanded';
+
+            if (window.Swal) {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'info',
+                    title: 'Smart HRM preset applied — click Save Theme to persist.',
+                    showConfirmButton: false,
+                    timer: 2500
+                });
+            }
         });
     });
 </script>

@@ -71,6 +71,6 @@
 
 @push('scripts')
 <script>
-    $(function () { $('#employeesTable').DataTable({ pageLength: 15 }); });
+    document.addEventListener('DOMContentLoaded', function () { $('#employeesTable').DataTable({ pageLength: 15 }); });
 </script>
 @endpush

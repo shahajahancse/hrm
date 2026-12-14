@@ -113,6 +113,6 @@
 
 @push('scripts')
 <script>
-    $(function () { $('#attnTable').DataTable({ pageLength: 25 }); });
+    document.addEventListener('DOMContentLoaded', function () { $('#attnTable').DataTable({ pageLength: 25 }); });
 </script>
 @endpush
