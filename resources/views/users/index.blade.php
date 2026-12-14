@@ -57,7 +57,7 @@
                             <th>Code</th>
                             <th>Name</th>
                             <th>Email</th>
-                            <th>Role</th>
+                            <th>Role &amp; Direct</th>
                             <th>Status</th>
                             <th>Action</th>
                         </tr>
@@ -72,6 +72,9 @@
                                     @foreach($u->roles as $r)
                                         <span class="badge bg-primary">{{ $r->name }}</span>
                                     @endforeach
+                                    @if($u->permissions->count() > 0)
+                                        <span class="badge bg-info text-dark">+{{ $u->permissions->count() }} direct</span>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="badge {{ $u->is_active ? 'bg-success' : 'bg-danger' }}">
@@ -79,6 +82,9 @@
                                     </span>
                                 </td>
                                 <td>
+                                    <a href="{{ route('users.permissions', $u) }}" class="btn btn-sm btn-outline-primary py-0 px-2" title="Single / Direct Permissions">
+                                        <i class="fa-solid fa-user-lock"></i> Direct Perms
+                                    </a>
                                     @if($u->id !== auth()->id())
                                         <form action="{{ route('users.toggle', $u) }}" method="POST" class="d-inline">
                                             @csrf

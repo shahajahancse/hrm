@@ -112,4 +112,55 @@ class DoubleRbacAndThemeTest extends TestCase
         $this->assertEquals('Gamma HRM', $resolved->app_title);
         $this->assertEquals('#0177bc', $resolved->primary_color);
     }
+
+    public function test_company_admin_can_grant_single_direct_permission_within_license_only(): void
+    {
+        $company = Company::create([
+            'name' => 'Delta Textiles',
+            'code' => 'DEL-01',
+            'industry_type' => Company::INDUSTRY_GARMENTS,
+        ]);
+
+        $usersPerm = Permission::firstOrCreate(['name' => 'users.manage', 'guard_name' => 'web']);
+        $settingsPerm = Permission::firstOrCreate(['name' => 'settings.manage', 'guard_name' => 'web']);
+        $payrollPerm = Permission::firstOrCreate(['name' => 'payroll.process', 'guard_name' => 'web']);
+
+        // Company is licensed for users.manage and settings.manage (NOT payroll.process)
+        $service = app(CompanyPermissionService::class);
+        $service->syncCompanyPermissions($company, [$usersPerm->id, $settingsPerm->id]);
+
+        $adminRole = Role::create(['company_id' => $company->id, 'name' => 'Company Admin', 'guard_name' => 'web']);
+        $adminRole->syncPermissions([$usersPerm->id]);
+
+        $employeeRole = Role::create(['company_id' => $company->id, 'name' => 'Employee', 'guard_name' => 'web']);
+
+        $companyAdmin = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $companyAdmin->assignRole($adminRole);
+
+        $staff = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $staff->assignRole($employeeRole);
+
+        // Staff cannot access theme.edit initially
+        $this->actingAs($staff)->get(route('theme.edit'))->assertStatus(403);
+
+        // Admin cannot grant unlicensed payroll.process directly
+        $this->actingAs($companyAdmin)
+            ->post(route('users.permissions.sync', $staff), [
+                'permissions' => [$payrollPerm->id],
+            ])
+            ->assertSessionHasErrors('permissions.0');
+
+        // Admin grants licensed settings.manage as a single direct permission
+        $this->actingAs($companyAdmin)
+            ->post(route('users.permissions.sync', $staff), [
+                'permissions' => [$settingsPerm->id],
+            ])
+            ->assertRedirect(route('users.index'));
+
+        $this->actingAs($staff->fresh())->get(route('theme.edit'))->assertStatus(200);
+
+        // Revoking from company license also prunes direct user permission
+        $service->syncCompanyPermissions($company, [$usersPerm->id]);
+        $this->actingAs($staff->fresh())->get(route('theme.edit'))->assertStatus(403);
+    }
 }

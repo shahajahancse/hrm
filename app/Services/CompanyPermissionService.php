@@ -57,6 +57,14 @@ class CompanyPermissionService
             $role->syncPermissions($keptIds);
         }
 
+        // Also prune revoked direct/single permissions from users of this company.
+        foreach ($company->users as $user) {
+            if ($user->permissions()->exists()) {
+                $keptUserPermIds = $user->permissions()->whereIn('permissions.id', $ids)->pluck('permissions.id')->all();
+                $user->syncPermissions($keptUserPermIds);
+            }
+        }
+
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
     }
 

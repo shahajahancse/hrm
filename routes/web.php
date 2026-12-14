@@ -50,6 +50,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::patch('/users/{user}/toggle', [UserController::class, 'toggleStatus'])->name('users.toggle');
+        Route::get('/users/{user}/permissions', [UserController::class, 'editPermissions'])->name('users.permissions');
+        Route::post('/users/{user}/permissions', [UserController::class, 'syncPermissions'])->name('users.permissions.sync');
     });
 
     // Dynamic Theme & Audit Logs

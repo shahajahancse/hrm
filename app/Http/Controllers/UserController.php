@@ -9,7 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class UserController extends Controller
 {
@@ -20,7 +22,7 @@ class UserController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $users = User::with('roles')
+        $users = User::with('roles', 'permissions')
             ->where('company_id', $company->id)
             ->orderBy('name')
             ->get();
@@ -75,5 +77,57 @@ class UserController extends Controller
         $this->permissionService->audit('user.status_toggled', "Toggled active status for {$user->email}", User::class, $user->id);
 
         return redirect()->route('users.index')->with('success', 'User status updated.');
+    }
+
+    public function editPermissions(User $user): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $user->company_id !== $company->id, 403);
+
+        $availablePermissions = auth()->user()->hasRole('Super Admin')
+            ? Permission::orderBy('name')->get()
+            : $company->permissions()->orderBy('name')->get();
+
+        $groupedPermissions = $availablePermissions->groupBy(
+            fn (Permission $p) => explode('.', $p->name)[0] ?? 'general'
+        );
+
+        $rolePermissionIds = $user->getPermissionsViaRoles()->pluck('id')->all();
+        $directPermissionIds = $user->permissions()->pluck('id')->all();
+
+        return view('users.permissions', compact(
+            'company',
+            'user',
+            'groupedPermissions',
+            'rolePermissionIds',
+            'directPermissionIds'
+        ));
+    }
+
+    public function syncPermissions(Request $request, User $user): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $user->company_id !== $company->id, 403);
+
+        $allowedPermissionIds = auth()->user()->hasRole('Super Admin')
+            ? Permission::pluck('id')->all()
+            : $company->permissions()->pluck('permissions.id')->all();
+
+        $validated = $request->validate([
+            'permissions' => ['nullable', 'array'],
+            'permissions.*' => ['integer', Rule::in($allowedPermissionIds)],
+        ]);
+
+        $user->syncPermissions($validated['permissions'] ?? []);
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+        $this->permissionService->audit(
+            'user.direct_permissions_synced',
+            "Updated direct permissions for {$user->email}",
+            User::class,
+            $user->id
+        );
+
+        return redirect()->route('users.index')->with('success', "Direct permissions updated for {$user->name}.");
     }
 }
