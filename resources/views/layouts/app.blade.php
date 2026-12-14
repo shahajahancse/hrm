@@ -130,11 +130,42 @@
             @endcompanyCan
             @endif
 
+            @if(config('hrm_modules.modules.payroll.enabled', true))
             @companyCan('payroll.view')
-            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
-                <span class="nav-label"><i class="fa-solid fa-money-check-dollar menu-icon"></i> Payroll &amp; PF (Phase 3)</span>
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuPayroll" role="button" aria-expanded="{{ request()->routeIs('payroll.*', 'loans.*', 'pf.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-money-check-dollar menu-icon"></i> Payroll, PF &amp; Loans</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
+            <div class="collapse treeview-menu {{ request()->routeIs('payroll.*', 'loans.*', 'pf.*') ? 'show' : '' }}" id="menuPayroll">
+                <a class="nav-link menu-searchable {{ request()->routeIs('payroll.index') ? 'active' : '' }}" href="{{ route('payroll.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Salary Sheet &amp; Payslip</span>
+                </a>
+                @companyCan('payroll.process')
+                <a class="nav-link menu-searchable {{ request()->routeIs('payroll.settings') ? 'active' : '' }}" href="{{ route('payroll.settings') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Allowance, Bonus &amp; PF Rules</span>
+                </a>
+                @if($navCompany?->hasFeature('piece_rate_production'))
+                <a class="nav-link menu-searchable {{ request()->routeIs('payroll.production') ? 'active' : '' }}" href="{{ route('payroll.production') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Piece-Rate Production</span>
+                </a>
+                @endif
+                @endcompanyCan
+                <a class="nav-link menu-searchable {{ request()->routeIs('payroll.festival-bonus') ? 'active' : '' }}" href="{{ route('payroll.festival-bonus') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Festival Bonus</span>
+                </a>
+                @companyCan('loans.view')
+                <a class="nav-link menu-searchable {{ request()->routeIs('loans.*') ? 'active' : '' }}" href="{{ route('loans.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Loans &amp; Advance</span>
+                </a>
+                @endcompanyCan
+                @companyCan('pf.view')
+                <a class="nav-link menu-searchable {{ request()->routeIs('pf.*') ? 'active' : '' }}" href="{{ route('pf.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> PF &amp; Gratuity Ledger</span>
+                </a>
+                @endcompanyCan
+            </div>
             @endcompanyCan
+            @endif
         </nav>
     </aside>
 

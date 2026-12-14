@@ -17,9 +17,9 @@ class Employee extends Model
         'proximity_card_no', 'biometric_id', 'desk_no', 'tin_no',
         'join_date', 'probation_end_date', 'confirmation_date',
         'employment_type', 'status',
-        'basic_salary', 'gross_salary',
-        'ot_eligible', 'eot_eligible', 'piece_rate_eligible', 'maternity_eligible',
-        'is_pf_member', 'welfare_fund_deduction', 'ta_applicable',
+        'basic_salary', 'gross_salary', 'com_gross_salary',
+        'ot_eligible', 'eot_eligible', 'com_ot_eligible', 'piece_rate_eligible', 'maternity_eligible',
+        'is_pf_member', 'welfare_fund_deduction', 'ta_applicable', 'religion',
     ];
 
     protected function casts(): array
@@ -31,9 +31,11 @@ class Employee extends Model
             'confirmation_date' => 'date',
             'basic_salary' => 'decimal:2',
             'gross_salary' => 'decimal:2',
+            'com_gross_salary' => 'decimal:2',
             'welfare_fund_deduction' => 'decimal:2',
             'ot_eligible' => 'boolean',
             'eot_eligible' => 'boolean',
+            'com_ot_eligible' => 'boolean',
             'piece_rate_eligible' => 'boolean',
             'maternity_eligible' => 'boolean',
             'is_pf_member' => 'boolean',

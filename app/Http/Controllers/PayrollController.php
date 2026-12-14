@@ -1,0 +1,283 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AllowanceSetting;
+use App\Models\AttendanceBonusRule;
+use App\Models\Employee;
+use App\Models\FestivalBonus;
+use App\Models\Operation;
+use App\Models\PayrollRun;
+use App\Models\PfSetting;
+use App\Models\ProductionLog;
+use App\Models\SalarySheet;
+use App\Services\CompanyPermissionService;
+use App\Services\Payroll\PayrollCalculatorService;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class PayrollController extends Controller
+{
+    public function __construct(
+        private readonly CompanyPermissionService $permissionService,
+        private readonly PayrollCalculatorService $calculator
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $month = $request->query('month', now()->format('Y-m'));
+        $sheetType = $request->query('sheet_type', 'actual');
+
+        if ($sheetType === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
+            abort(403, 'No permission for compliance salary sheet.');
+        }
+
+        $run = PayrollRun::where('company_id', $company->id)->where('salary_month', $month)->first();
+        $sheets = SalarySheet::with(['employee.department', 'employee.designation'])
+            ->where('company_id', $company->id)
+            ->where('salary_month', $month)
+            ->where('sheet_type', $sheetType)
+            ->orderBy('employee_id')
+            ->get();
+
+        return view('payroll.index', compact('company', 'month', 'sheetType', 'run', 'sheets'));
+    }
+
+    public function process(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate(['salary_month' => ['required', 'date_format:Y-m']]);
+        $this->calculator->processMonth($company, $validated['salary_month'], auth()->id());
+
+        $this->permissionService->audit('payroll.processed', "Processed payroll for {$validated['salary_month']}");
+
+        return redirect()->route('payroll.index', ['month' => $validated['salary_month']])
+            ->with('success', "Payroll processed for {$validated['salary_month']}.");
+    }
+
+    public function toggleLock(PayrollRun $run): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $run->company_id !== $company->id, 403);
+
+        $run->update(['is_locked' => ! $run->is_locked]);
+
+        return back()->with('success', $run->is_locked ? 'Payroll locked (Final Block).' : 'Payroll unlocked.');
+    }
+
+    public function toggleStop(SalarySheet $sheet): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $sheet->company_id !== $company->id, 403);
+
+        $sheet->update(['is_stopped' => ! $sheet->is_stopped]);
+
+        return back()->with('success', 'Salary stop status updated.');
+    }
+
+    public function payslip(SalarySheet $sheet): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $sheet->company_id !== $company->id, 403);
+
+        $sheet->load(['employee.department', 'employee.designation', 'employee.unit', 'employee.branch']);
+
+        return view('payroll.payslip', compact('company', 'sheet'));
+    }
+
+    public function bankAdvice(Request $request): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $month = $request->query('month', now()->format('Y-m'));
+        $sheetType = $request->query('sheet_type', 'actual');
+
+        $sheets = SalarySheet::with(['employee.bankAccounts'])
+            ->where('company_id', $company->id)
+            ->where('salary_month', $month)
+            ->where('sheet_type', $sheetType)
+            ->where('is_stopped', false)
+            ->where('net_payable', '>', 0)
+            ->get();
+
+        return view('payroll.bank_advice', compact('company', 'month', 'sheetType', 'sheets'));
+    }
+
+    public function settings(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('payroll.settings', [
+            'company' => $company,
+            'allowances' => AllowanceSetting::where('company_id', $company->id)->get(),
+            'bonusRules' => AttendanceBonusRule::where('company_id', $company->id)->get(),
+            'pfSetting' => PfSetting::where('company_id', $company->id)->first(),
+        ]);
+    }
+
+    public function storeAllowance(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', 'in:percentage,fixed'],
+            'value' => ['required', 'numeric', 'min:0'],
+            'tax_free_limit' => ['nullable', 'numeric', 'min:0'],
+            'city_specific' => ['nullable', 'boolean'],
+            'city_name' => ['nullable', 'string', 'max:60'],
+            'city_value' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        AllowanceSetting::create(['company_id' => $company->id, ...$validated, 'city_specific' => $request->boolean('city_specific')]);
+
+        return redirect()->route('payroll.settings')->with('success', 'Allowance setting added.');
+    }
+
+    public function storeBonusRule(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'max_absent' => ['required', 'integer', 'min:0'],
+            'max_late_days' => ['required', 'integer', 'min:0'],
+            'max_leave_days' => ['required', 'integer', 'min:0'],
+        ]);
+
+        AttendanceBonusRule::create(['company_id' => $company->id, ...$validated]);
+
+        return redirect()->route('payroll.settings')->with('success', 'Attendance bonus rule added.');
+    }
+
+    public function storePfSetting(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'employee_contribution' => ['required', 'numeric', 'min:0', 'max:50'],
+            'employer_contribution' => ['required', 'numeric', 'min:0', 'max:50'],
+            'bank_interest_rate' => ['required', 'numeric', 'min:0', 'max:50'],
+            'salary_basis' => ['required', 'in:basic,gross'],
+            'min_service_months' => ['required', 'integer', 'min:0'],
+        ]);
+
+        PfSetting::updateOrCreate(['company_id' => $company->id], [...$validated, 'is_active' => true]);
+
+        return redirect()->route('payroll.settings')->with('success', 'Provident Fund settings saved.');
+    }
+
+    public function production(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('payroll.production', [
+            'company' => $company,
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->get(),
+            'operations' => Operation::where('company_id', $company->id)->where('is_active', true)->get(),
+            'logs' => ProductionLog::with(['employee', 'operation'])->where('company_id', $company->id)->latest('production_date')->limit(100)->get(),
+        ]);
+    }
+
+    public function storeProduction(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'employee_id' => ['required', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'operation_id' => ['required', Rule::exists('operations', 'id')->where('company_id', $company->id)],
+            'production_date' => ['required', 'date'],
+            'quantity' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $op = Operation::findOrFail($validated['operation_id']);
+        $total = round((float) $op->rate * (int) $validated['quantity'], 2);
+
+        ProductionLog::create([
+            'company_id' => $company->id,
+            ...$validated,
+            'rate' => $op->rate,
+            'total_amount' => $total,
+        ]);
+
+        return redirect()->route('payroll.production')->with('success', 'Production log recorded.');
+    }
+
+    public function festivalBonus(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $bonuses = FestivalBonus::with('employee')->where('company_id', $company->id)->latest('effective_date')->limit(100)->get();
+
+        return view('payroll.festival_bonus', compact('company', 'bonuses'));
+    }
+
+    public function processFestivalBonus(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'festival_name' => ['required', 'string', 'max:100'],
+            'effective_date' => ['required', 'date'],
+            'religion' => ['nullable', 'string', 'max:30'],
+            'min_service_days' => ['required', 'integer', 'min:0'],
+            'bonus_percentage' => ['required', 'numeric', 'min:1', 'max:200'],
+            'basis' => ['required', 'in:basic,gross'],
+        ]);
+
+        $effective = Carbon::parse($validated['effective_date']);
+        $isGarments = $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS;
+
+        $employees = Employee::where('company_id', $company->id)
+            ->where('status', 'active')
+            ->whereDate('join_date', '<=', $effective->toDateString())
+            ->when($validated['religion'] ?? null, fn ($q, $r) => $q->where('religion', $r))
+            ->get();
+
+        $count = 0;
+        foreach ($employees as $emp) {
+            $serviceDays = (int) $emp->join_date->diffInDays($effective) + 1;
+            if ($serviceDays < (int) $validated['min_service_days']) {
+                continue;
+            }
+
+            $gross = (float) $emp->gross_salary;
+            $basic = $isGarments ? $this->calculator->garmentsBreakup($gross)['basic'] : (float) ($emp->basic_salary ?: $gross);
+            $baseAmount = $validated['basis'] === 'gross' ? $gross : $basic;
+            $bonusAmt = round(($baseAmount * (float) $validated['bonus_percentage']) / 100, 2);
+
+            FestivalBonus::create([
+                'company_id' => $company->id,
+                'employee_id' => $emp->id,
+                'festival_name' => $validated['festival_name'],
+                'effective_date' => $effective->toDateString(),
+                'religion' => $emp->religion,
+                'service_days' => $serviceDays,
+                'bonus_percentage' => $validated['bonus_percentage'],
+                'basis' => $validated['basis'],
+                'bonus_amount' => $bonusAmt,
+            ]);
+            $count++;
+        }
+
+        return redirect()->route('payroll.festival-bonus')->with('success', "Festival bonus generated for {$count} employees.");
+    }
+}

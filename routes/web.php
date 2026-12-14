@@ -9,8 +9,10 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeFormConfigController;
 use App\Http\Controllers\EmployeeLifecycleController;
 use App\Http\Controllers\LeaveMaternityController;
+use App\Http\Controllers\LoanPfController;
 use App\Http\Controllers\MovementGatePassController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ShiftHolidayController;
@@ -155,5 +157,34 @@ Route::middleware('auth')->group(function () {
         Route::post('/movement', [MovementGatePassController::class, 'storeMovement'])->name('movement.store');
         Route::post('/movement/{movement}/approve', [MovementGatePassController::class, 'approveMovement'])->name('movement.approve');
         Route::post('/gate-pass', [MovementGatePassController::class, 'storeGatePass'])->name('gatepass.store');
+    });
+
+    // Phase 3: Unified Payroll, Compliance Dual Sheet, PF, Gratuity, Loans & Bonus
+    Route::middleware('company.can:payroll.view')->group(function () {
+        Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
+        Route::get('/payroll/payslip/{sheet}', [PayrollController::class, 'payslip'])->name('payroll.payslip');
+        Route::get('/payroll/bank-advice', [PayrollController::class, 'bankAdvice'])->name('payroll.bank-advice');
+        Route::get('/payroll/festival-bonus', [PayrollController::class, 'festivalBonus'])->name('payroll.festival-bonus');
+    });
+    Route::middleware('company.can:payroll.process')->group(function () {
+        Route::post('/payroll/process', [PayrollController::class, 'process'])->name('payroll.process');
+        Route::post('/payroll/{run}/lock', [PayrollController::class, 'toggleLock'])->name('payroll.lock');
+        Route::post('/payroll/sheet/{sheet}/stop', [PayrollController::class, 'toggleStop'])->name('payroll.stop');
+        Route::get('/payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
+        Route::post('/payroll/settings/allowance', [PayrollController::class, 'storeAllowance'])->name('payroll.settings.allowance');
+        Route::post('/payroll/settings/bonus-rule', [PayrollController::class, 'storeBonusRule'])->name('payroll.settings.bonus-rule');
+        Route::post('/payroll/settings/pf', [PayrollController::class, 'storePfSetting'])->name('payroll.settings.pf');
+        Route::get('/payroll/production', [PayrollController::class, 'production'])->name('payroll.production');
+        Route::post('/payroll/production', [PayrollController::class, 'storeProduction'])->name('payroll.production.store');
+        Route::post('/payroll/festival-bonus', [PayrollController::class, 'processFestivalBonus'])->name('payroll.festival-bonus.process');
+    });
+    Route::middleware('company.can:loans.view')->group(function () {
+        Route::get('/loans', [LoanPfController::class, 'loans'])->name('loans.index');
+    });
+    Route::middleware('company.can:loans.manage')->group(function () {
+        Route::post('/loans', [LoanPfController::class, 'storeLoan'])->name('loans.store');
+    });
+    Route::middleware('company.can:pf.view')->group(function () {
+        Route::get('/pf-gratuity', [LoanPfController::class, 'pfAndGratuity'])->name('pf.index');
     });
 });
