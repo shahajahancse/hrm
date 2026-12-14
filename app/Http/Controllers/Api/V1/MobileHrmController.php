@@ -5,12 +5,17 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\DailyAttendance;
 use App\Models\Employee;
+use App\Models\Holiday;
 use App\Models\LeaveApplication;
+use App\Models\LeaveBalance;
+use App\Models\LunchOffRequest;
 use App\Models\Movement;
+use App\Models\Notice;
 use App\Models\RawAttendanceLog;
 use App\Models\Requisition;
 use App\Models\SalarySheet;
 use App\Models\User;
+use App\Services\CompanyPermissionService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -213,6 +218,113 @@ class MobileHrmController extends Controller
         ]);
 
         return response()->json(['message' => 'Requisition submitted.', 'data' => $req], 201);
+    }
+
+    public function dashboard(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $employee = $this->resolveEmployee($user);
+        $companyId = $employee?->company_id ?? $user->company_id;
+
+        return response()->json([
+            'today_attendance' => $employee
+                ? DailyAttendance::where('employee_id', $employee->id)->whereDate('attendance_date', now()->toDateString())->first()
+                : null,
+            'leave_balances' => $employee
+                ? LeaveBalance::with('leaveType')->where('employee_id', $employee->id)->where('year', now()->year)->get()
+                : [],
+            'notices' => Notice::where('company_id', $companyId)->where('is_active', true)->latest('publish_date')->limit(5)->get(),
+            'upcoming_holidays' => Holiday::where('company_id', $companyId)->whereDate('holiday_date', '>=', now()->toDateString())->orderBy('holiday_date')->limit(5)->get(),
+        ]);
+    }
+
+    public function myMovements(Request $request): JsonResponse
+    {
+        $employee = $this->resolveEmployee($request->user());
+
+        return response()->json([
+            'data' => $employee ? Movement::where('employee_id', $employee->id)->latest('movement_date')->get() : [],
+        ]);
+    }
+
+    public function myRequisitions(Request $request): JsonResponse
+    {
+        $employee = $this->resolveEmployee($request->user());
+
+        return response()->json([
+            'data' => $employee ? Requisition::where('employee_id', $employee->id)->latest('req_date')->get() : [],
+        ]);
+    }
+
+    public function notices(Request $request): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+
+        return response()->json([
+            'data' => Notice::where('company_id', $companyId)->where('is_active', true)->latest('publish_date')->get(),
+        ]);
+    }
+
+    public function holidays(Request $request): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+
+        return response()->json([
+            'data' => Holiday::where('company_id', $companyId)->orderBy('holiday_date')->get(),
+        ]);
+    }
+
+    public function lunchRequest(Request $request): JsonResponse
+    {
+        $employee = $this->resolveEmployee($request->user());
+        if (! $employee) {
+            return response()->json(['message' => 'No employee profile linked.'], 422);
+        }
+
+        $validated = $request->validate([
+            'request_date' => ['required', 'date'],
+            'request_type' => ['required', 'in:off,extra'],
+            'extra_qty' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $req = LunchOffRequest::create([
+            'company_id' => $employee->company_id,
+            'employee_id' => $employee->id,
+            'request_date' => $validated['request_date'],
+            'request_type' => $validated['request_type'],
+            'extra_qty' => $validated['extra_qty'] ?? 0,
+            'status' => 'pending',
+        ]);
+
+        return response()->json(['message' => 'Lunch request submitted.', 'data' => $req], 201);
+    }
+
+    public function pendingApprovals(Request $request, CompanyPermissionService $permissionService): JsonResponse
+    {
+        $user = $request->user();
+        $company = $user->company;
+
+        $leaves = $permissionService->userCan($user, 'leave.approve', $company)
+            ? LeaveApplication::with(['employee', 'leaveType'])->where('company_id', $company?->id)->where('status', 'pending')->latest()->get()
+            : collect();
+
+        $movements = $permissionService->userCan($user, 'movement.manage', $company)
+            ? Movement::with('employee')->where('company_id', $company?->id)->where('status', 'pending')->latest()->get()
+            : collect();
+
+        return response()->json(['leaves' => $leaves, 'movements' => $movements]);
+    }
+
+    public function approveLeave(Request $request, LeaveApplication $application, CompanyPermissionService $permissionService): JsonResponse
+    {
+        $user = $request->user();
+        if (! $permissionService->userCan($user, 'leave.approve', $user->company) || $application->company_id !== $user->company_id) {
+            return response()->json(['message' => 'Forbidden.'], 403);
+        }
+
+        $application->update(['status' => 'approved', 'approved_by' => $user->id, 'approved_at' => now()]);
+
+        return response()->json(['message' => 'Leave approved.', 'data' => $application]);
     }
 
     private function resolveEmployee(User $user): ?Employee

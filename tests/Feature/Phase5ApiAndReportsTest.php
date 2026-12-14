@@ -72,7 +72,14 @@ class Phase5ApiAndReportsTest extends TestCase
             'reason' => 'Family work',
         ])->assertStatus(201);
 
-        // 4. Dynamic Report Export
+        // 4. Mobile Dashboard, Notices, Holidays & Lunch Request
+        $this->withToken($token)->getJson('/api/v1/dashboard')->assertStatus(200)->assertJsonStructure(['notices', 'upcoming_holidays']);
+        $this->withToken($token)->postJson('/api/v1/lunch/request', [
+            'request_date' => '2026-12-22',
+            'request_type' => 'off',
+        ])->assertStatus(201);
+
+        // 5. Dynamic Report Export
         $this->actingAs($user)
             ->get(route('reports.attendance', ['date' => '2026-12-14']))
             ->assertStatus(200)
