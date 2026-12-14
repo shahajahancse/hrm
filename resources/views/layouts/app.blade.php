@@ -166,6 +166,43 @@
             </div>
             @endcompanyCan
             @endif
+            @if(config('hrm_modules.modules.welfare_discipline.enabled', true))
+            @companyCan('welfare.view')
+            <a class="nav-link menu-searchable {{ request()->routeIs('welfare.*') ? 'active' : '' }}" href="{{ route('welfare.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-hand-holding-heart menu-icon"></i> Welfare &amp; Discipline</span>
+            </a>
+            @endcompanyCan
+            @endif
+
+            @if(config('hrm_modules.modules.lunch_meeting.enabled', true))
+            @companyCan('lunch.manage')
+            <a class="nav-link menu-searchable {{ request()->routeIs('ops.lunch') ? 'active' : '' }}" href="{{ route('ops.lunch') }}">
+                <span class="nav-label"><i class="fa-solid fa-utensils menu-icon"></i> Lunch &amp; Meeting Rooms</span>
+            </a>
+            @endcompanyCan
+            @endif
+
+            @if(config('hrm_modules.modules.store_assets.enabled', true))
+            @companyCan('store.view')
+            <a class="nav-link menu-searchable {{ request()->routeIs('ops.store') ? 'active' : '' }}" href="{{ route('ops.store') }}">
+                <span class="nav-label"><i class="fa-solid fa-boxes-stacked menu-icon"></i> Store, Assets &amp; Req.</span>
+            </a>
+            @endcompanyCan
+            @endif
+
+            @if(config('hrm_modules.modules.talent_kpi_ats.enabled', true))
+            @companyCan('kpi.manage')
+            <a class="nav-link menu-searchable {{ request()->routeIs('talent.*') ? 'active' : '' }}" href="{{ route('talent.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-chart-line menu-icon"></i> KPI &amp; Recruitment</span>
+            </a>
+            @endcompanyCan
+            @endif
+
+            @if(config('hrm_modules.modules.comms_calendar.enabled', true))
+            <a class="nav-link menu-searchable {{ request()->routeIs('comms.*') ? 'active' : '' }}" href="{{ route('comms.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-bullhorn menu-icon"></i> Notices, Calendar &amp; Tickets</span>
+            </a>
+            @endif
         </nav>
     </aside>
 

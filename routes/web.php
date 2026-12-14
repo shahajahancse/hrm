@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeFormConfigController;
 use App\Http\Controllers\EmployeeLifecycleController;
+use App\Http\Controllers\FacilityOpsController;
 use App\Http\Controllers\LeaveMaternityController;
 use App\Http\Controllers\LoanPfController;
 use App\Http\Controllers\MovementGatePassController;
@@ -16,8 +17,10 @@ use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ShiftHolidayController;
+use App\Http\Controllers\TalentCommsController;
 use App\Http\Controllers\ThemeSettingController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WelfareDisciplineController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -187,4 +190,47 @@ Route::middleware('auth')->group(function () {
     Route::middleware('company.can:pf.view')->group(function () {
         Route::get('/pf-gratuity', [LoanPfController::class, 'pfAndGratuity'])->name('pf.index');
     });
+
+    // Phase 4: Bank Welfare & Discipline
+    Route::middleware('company.can:welfare.view')->group(function () {
+        Route::get('/welfare-discipline', [WelfareDisciplineController::class, 'index'])->name('welfare.index');
+        Route::post('/welfare-discipline/welfare', [WelfareDisciplineController::class, 'storeWelfare'])->name('welfare.store');
+    });
+    Route::middleware('company.can:welfare.manage')->group(function () {
+        Route::post('/welfare-discipline/welfare/{welfare}/approve', [WelfareDisciplineController::class, 'approveWelfare'])->name('welfare.approve');
+    });
+    Route::middleware('company.can:discipline.manage')->group(function () {
+        Route::post('/welfare-discipline/discipline', [WelfareDisciplineController::class, 'storeDiscipline'])->name('discipline.store');
+    });
+
+    // Phase 4: Lunch/Snacks, Meeting Rooms, Store, Assets & Requisitions
+    Route::middleware('company.can:lunch.manage')->group(function () {
+        Route::get('/ops/lunch-meetings', [FacilityOpsController::class, 'lunchAndMeetings'])->name('ops.lunch');
+        Route::post('/ops/lunch', [FacilityOpsController::class, 'storeMeal'])->name('ops.lunch.store');
+        Route::post('/ops/rooms', [FacilityOpsController::class, 'storeMeetingRoom'])->name('ops.rooms.store');
+        Route::post('/ops/bookings', [FacilityOpsController::class, 'storeBooking'])->name('ops.bookings.store');
+    });
+    Route::middleware('company.can:store.view')->group(function () {
+        Route::get('/ops/store-assets', [FacilityOpsController::class, 'storeAndAssets'])->name('ops.store');
+        Route::post('/ops/requisitions', [FacilityOpsController::class, 'storeRequisition'])->name('ops.req.store');
+    });
+    Route::middleware('company.can:store.manage')->group(function () {
+        Route::post('/ops/store/items', [FacilityOpsController::class, 'storeItem'])->name('ops.store.item');
+        Route::post('/ops/store/transactions', [FacilityOpsController::class, 'storeTransaction'])->name('ops.store.txn');
+        Route::post('/ops/assets', [FacilityOpsController::class, 'storeAsset'])->name('ops.assets.store');
+    });
+    Route::middleware('company.can:requisition.approve')->group(function () {
+        Route::post('/ops/requisitions/{requisition}/approve', [FacilityOpsController::class, 'approveRequisition'])->name('ops.req.approve');
+    });
+
+    // Phase 4: KPI, Appraisal, Recruitment, Notices, Calendar & Tickets
+    Route::middleware('company.can:kpi.manage')->group(function () {
+        Route::get('/talent', [TalentCommsController::class, 'talent'])->name('talent.index');
+        Route::post('/talent/kpi', [TalentCommsController::class, 'storeKpi'])->name('talent.kpi.store');
+        Route::post('/talent/jobs', [TalentCommsController::class, 'storeJob'])->name('talent.jobs.store');
+        Route::post('/talent/applications', [TalentCommsController::class, 'storeApplication'])->name('talent.apps.store');
+    });
+    Route::get('/comms-calendar', [TalentCommsController::class, 'commsAndCalendar'])->name('comms.index');
+    Route::post('/comms-calendar/notices', [TalentCommsController::class, 'storeNotice'])->name('comms.notices.store');
+    Route::post('/comms-calendar/tickets', [TalentCommsController::class, 'storeTicket'])->name('comms.tickets.store');
 });

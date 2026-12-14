@@ -39,5 +39,30 @@ return [
             'enabled' => true,
             'permission' => 'payroll.view',
         ],
+        'welfare_discipline' => [
+            'name' => 'Welfare & Discipline',
+            'enabled' => true,
+            'permission' => 'welfare.view',
+        ],
+        'lunch_meeting' => [
+            'name' => 'Lunch, Snacks & Meeting Rooms',
+            'enabled' => true,
+            'permission' => 'lunch.manage',
+        ],
+        'store_assets' => [
+            'name' => 'Store, Assets & Requisitions',
+            'enabled' => true,
+            'permission' => 'store.view',
+        ],
+        'talent_kpi_ats' => [
+            'name' => 'KPI, Appraisal & Recruitment',
+            'enabled' => true,
+            'permission' => 'kpi.manage',
+        ],
+        'comms_calendar' => [
+            'name' => 'Notices, Calendar & Tickets',
+            'enabled' => true,
+            'permission' => 'reports.view',
+        ],
     ],
 ];
