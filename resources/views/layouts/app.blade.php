@@ -242,17 +242,24 @@
             </div>
             @endif
 
-            @menuCan('lunch.manage')
-            <a class="nav-link menu-searchable {{ request()->routeIs('ops.lunch') ? 'active' : '' }}" href="{{ route('ops.lunch') }}">
-                <span class="nav-label"><i class="fa-solid fa-utensils menu-icon"></i> Lunch Management</span>
+            @if($canMenu('lunch.manage') || $canMenu('snacks.manage'))
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuLunchSnacks" role="button" aria-expanded="{{ request()->routeIs('ops.lunch', 'ops.snacks') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-utensils menu-icon"></i> Lunch &amp; Snacks</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            @endmenuCan
-
-            @menuCan('snacks.manage')
-            <a class="nav-link menu-searchable {{ request()->routeIs('ops.snacks') ? 'active' : '' }}" href="{{ route('ops.snacks') }}">
-                <span class="nav-label"><i class="fa-solid fa-mug-hot menu-icon"></i> Snacks &amp; Curd</span>
-            </a>
-            @endmenuCan
+            <div class="collapse treeview-menu {{ request()->routeIs('ops.lunch', 'ops.snacks') ? 'show' : '' }}" id="menuLunchSnacks">
+                @menuCan('lunch.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.lunch') ? 'active' : '' }}" href="{{ route('ops.lunch') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Lunch Management</span>
+                </a>
+                @endmenuCan
+                @menuCan('snacks.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.snacks') ? 'active' : '' }}" href="{{ route('ops.snacks') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Snacks &amp; Curd</span>
+                </a>
+                @endmenuCan
+            </div>
+            @endif
 
             @if($canMenu('kpi.manage') || $canMenu('recruitment.manage'))
             <a class="nav-link" data-bs-toggle="collapse" href="#menuTalent" role="button" aria-expanded="{{ request()->routeIs('talent.*') ? 'true' : 'false' }}">
