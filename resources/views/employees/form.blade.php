@@ -1,0 +1,230 @@
+@extends('layouts.app')
+
+@section('title', $employee ? 'Edit Employee' : 'Add Employee')
+@section('page-title', $employee ? "Edit Employee: {$employee->full_name}" : "Add Employee — {$company->name}")
+
+@section('content')
+@php
+    $has = fn (string $key) => $visibleFields->has($key);
+    $req = fn (string $key) => $visibleFields->get($key)?->is_required ? 'required' : '';
+    $star = fn (string $key) => $visibleFields->get($key)?->is_required ? ' *' : '';
+@endphp
+
+<form action="{{ $employee ? route('employees.update', $employee) : route('employees.store') }}" method="POST" enctype="multipart/form-data">
+    @csrf
+    @if($employee) @method('PUT') @endif
+
+    <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold">Core &amp; Basic Information</div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label small">Employee Code *</label>
+                    <input type="text" name="employee_code" value="{{ old('employee_code', $employee?->employee_code) }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">First Name *</label>
+                    <input type="text" name="first_name" value="{{ old('first_name', $employee?->first_name) }}" class="form-control form-control-sm" required>
+                </div>
+                @if($has('last_name'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Last Name{{ $star('last_name') }}</label>
+                        <input type="text" name="last_name" value="{{ old('last_name', $employee?->last_name) }}" class="form-control form-control-sm" {{ $req('last_name') }}>
+                    </div>
+                @endif
+                @if($has('phone'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Phone{{ $star('phone') }}</label>
+                        <input type="text" name="phone" value="{{ old('phone', $employee?->phone) }}" class="form-control form-control-sm" {{ $req('phone') }}>
+                    </div>
+                @endif
+                @if($has('email'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Email{{ $star('email') }}</label>
+                        <input type="email" name="email" value="{{ old('email', $employee?->email) }}" class="form-control form-control-sm" {{ $req('email') }}>
+                    </div>
+                @endif
+                @if($has('gender'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Gender{{ $star('gender') }}</label>
+                        <select name="gender" class="form-select form-select-sm" {{ $req('gender') }}>
+                            <option value="">-- Select --</option>
+                            @foreach(['male' => 'Male', 'female' => 'Female', 'other' => 'Other'] as $k => $v)
+                                <option value="{{ $k }}" @selected(old('gender', $employee?->gender) === $k)>{{ $v }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+                @if($has('date_of_birth'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Date of Birth{{ $star('date_of_birth') }}</label>
+                        <input type="date" name="date_of_birth" value="{{ old('date_of_birth', $employee?->date_of_birth?->format('Y-m-d')) }}" class="form-control form-control-sm" {{ $req('date_of_birth') }}>
+                    </div>
+                @endif
+                @if($has('nid_no'))
+                    <div class="col-md-3">
+                        <label class="form-label small">NID No{{ $star('nid_no') }}</label>
+                        <input type="text" name="nid_no" value="{{ old('nid_no', $employee?->nid_no) }}" class="form-control form-control-sm" {{ $req('nid_no') }}>
+                    </div>
+                @endif
+                <div class="col-md-3">
+                    <label class="form-label small">Join Date *</label>
+                    <input type="date" name="join_date" value="{{ old('join_date', $employee?->join_date?->format('Y-m-d') ?? now()->format('Y-m-d')) }}" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Employment Type *</label>
+                    <select name="employment_type" class="form-select form-select-sm" required>
+                        @foreach(['permanent', 'probation', 'contractual', 'daily'] as $t)
+                            <option value="{{ $t }}" @selected(old('employment_type', $employee?->employment_type ?? 'permanent') === $t)>{{ ucfirst($t) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Status *</label>
+                    <select name="status" class="form-select form-select-sm" required>
+                        @foreach(['active', 'inactive', 'resigned', 'terminated', 'left'] as $s)
+                            <option value="{{ $s }}" @selected(old('status', $employee?->status ?? 'active') === $s)>{{ ucfirst($s) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Photo</label>
+                    <input type="file" name="photo" class="form-control form-control-sm" accept="image/*">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold">Organization &amp; Assignment</div>
+        <div class="card-body">
+            <div class="row g-3">
+                @if($has('unit_id'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Unit{{ $star('unit_id') }}</label>
+                        <select name="unit_id" class="form-select form-select-sm select2" {{ $req('unit_id') }}>
+                            <option value="">-- Select --</option>
+                            @foreach($units as $u)<option value="{{ $u->id }}" @selected(old('unit_id', $employee?->unit_id) == $u->id)>{{ $u->name }}</option>@endforeach
+                        </select>
+                    </div>
+                @endif
+                @if($has('branch_id'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Branch{{ $star('branch_id') }}</label>
+                        <select name="branch_id" class="form-select form-select-sm select2" {{ $req('branch_id') }}>
+                            <option value="">-- Select --</option>
+                            @foreach($branches as $b)<option value="{{ $b->id }}" @selected(old('branch_id', $employee?->branch_id) == $b->id)>{{ $b->name }}</option>@endforeach
+                        </select>
+                    </div>
+                @endif
+                <div class="col-md-3">
+                    <label class="form-label small">Department</label>
+                    <select name="department_id" class="form-select form-select-sm select2">
+                        <option value="">-- Select --</option>
+                        @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id', $employee?->department_id) == $d->id)>{{ $d->name }}</option>@endforeach
+                    </select>
+                </div>
+                @if($has('section_id'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Section{{ $star('section_id') }}</label>
+                        <select name="section_id" class="form-select form-select-sm select2" {{ $req('section_id') }}>
+                            <option value="">-- Select --</option>
+                            @foreach($sections as $s)<option value="{{ $s->id }}" @selected(old('section_id', $employee?->section_id) == $s->id)>{{ $s->name }}</option>@endforeach
+                        </select>
+                    </div>
+                @endif
+                @if($has('line_id'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Line{{ $star('line_id') }}</label>
+                        <select name="line_id" class="form-select form-select-sm select2" {{ $req('line_id') }}>
+                            <option value="">-- Select --</option>
+                            @foreach($lines as $l)<option value="{{ $l->id }}" @selected(old('line_id', $employee?->line_id) == $l->id)>{{ $l->name }}</option>@endforeach
+                        </select>
+                    </div>
+                @endif
+                <div class="col-md-3">
+                    <label class="form-label small">Designation</label>
+                    <select name="designation_id" class="form-select form-select-sm select2">
+                        <option value="">-- Select --</option>
+                        @foreach($designations as $des)<option value="{{ $des->id }}" @selected(old('designation_id', $employee?->designation_id) == $des->id)>{{ $des->name }}</option>@endforeach
+                    </select>
+                </div>
+                @if($has('salary_grade_id'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Salary Grade{{ $star('salary_grade_id') }}</label>
+                        <select name="salary_grade_id" class="form-select form-select-sm select2" {{ $req('salary_grade_id') }}>
+                            <option value="">-- Select --</option>
+                            @foreach($salaryGrades as $g)<option value="{{ $g->id }}" @selected(old('salary_grade_id', $employee?->salary_grade_id) == $g->id)>{{ $g->name }}</option>@endforeach
+                        </select>
+                    </div>
+                @endif
+                @if($has('biometric_id'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Biometric ID{{ $star('biometric_id') }}</label>
+                        <input type="text" name="biometric_id" value="{{ old('biometric_id', $employee?->biometric_id) }}" class="form-control form-control-sm" {{ $req('biometric_id') }}>
+                    </div>
+                @endif
+                @if($has('proximity_card_no'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Proximity Card No{{ $star('proximity_card_no') }}</label>
+                        <input type="text" name="proximity_card_no" value="{{ old('proximity_card_no', $employee?->proximity_card_no) }}" class="form-control form-control-sm" {{ $req('proximity_card_no') }}>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+
+    @if($has('basic_salary') || $has('gross_salary') || $has('ot_eligible') || $has('is_pf_member'))
+    <div class="card mb-3">
+        <div class="card-header bg-white fw-semibold">Payroll &amp; Benefits</div>
+        <div class="card-body">
+            <div class="row g-3">
+                @if($has('basic_salary'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Basic Salary{{ $star('basic_salary') }}</label>
+                        <input type="number" step="0.01" name="basic_salary" value="{{ old('basic_salary', $employee?->basic_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('basic_salary') }}>
+                    </div>
+                @endif
+                @if($has('gross_salary'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Gross Salary{{ $star('gross_salary') }}</label>
+                        <input type="number" step="0.01" name="gross_salary" value="{{ old('gross_salary', $employee?->gross_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('gross_salary') }}>
+                    </div>
+                @endif
+                @if($has('welfare_fund_deduction'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Welfare Deduction{{ $star('welfare_fund_deduction') }}</label>
+                        <input type="number" step="0.01" name="welfare_fund_deduction" value="{{ old('welfare_fund_deduction', $employee?->welfare_fund_deduction ?? 0) }}" class="form-control form-control-sm" {{ $req('welfare_fund_deduction') }}>
+                    </div>
+                @endif
+                @if($has('tin_no'))
+                    <div class="col-md-3">
+                        <label class="form-label small">TIN No{{ $star('tin_no') }}</label>
+                        <input type="text" name="tin_no" value="{{ old('tin_no', $employee?->tin_no) }}" class="form-control form-control-sm" {{ $req('tin_no') }}>
+                    </div>
+                @endif
+            </div>
+
+            <div class="d-flex flex-wrap gap-4 mt-3">
+                @foreach(['ot_eligible' => 'OT Eligible', 'eot_eligible' => 'EOT Eligible', 'piece_rate_eligible' => 'Piece-Rate', 'maternity_eligible' => 'Maternity Eligible', 'is_pf_member' => 'PF Member', 'ta_applicable' => 'TA Applicable'] as $flag => $label)
+                    @if($has($flag))
+                        <div class="form-check">
+                            <input type="hidden" name="{{ $flag }}" value="0">
+                            <input class="form-check-input" type="checkbox" name="{{ $flag }}" value="1" id="{{ $flag }}" @checked(old($flag, $employee?->$flag))>
+                            <label class="form-check-label small" for="{{ $flag }}">{{ $label }}</label>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm">
+            <i class="fa-solid fa-save me-1"></i> {{ $employee ? 'Update Employee' : 'Save Employee' }}
+        </button>
+        <a href="{{ route('employees.index') }}" class="btn btn-outline-secondary btn-sm">Cancel</a>
+    </div>
+</form>
+@endsection

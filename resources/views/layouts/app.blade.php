@@ -76,16 +76,16 @@
                 @endcompanyCan
             </div>
 
-            <!-- Upcoming Phases Preview (Gated by Double RBAC) -->
-            <div class="nav-section-title">HR Modules (Roadmap)</div>
+            <!-- HR Modules -->
+            <div class="nav-section-title">Organization &amp; HR</div>
             @companyCan('org.view')
-            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
-                <span class="nav-label"><i class="fa-solid fa-sitemap menu-icon"></i> Organization (Phase 1)</span>
+            <a class="nav-link menu-searchable {{ request()->routeIs('org.*') ? 'active' : '' }}" href="{{ route('org.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-sitemap menu-icon"></i> Organization &amp; Chart</span>
             </a>
             @endcompanyCan
             @companyCan('employees.view')
-            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
-                <span class="nav-label"><i class="fa-solid fa-users menu-icon"></i> Employees (Phase 1)</span>
+            <a class="nav-link menu-searchable {{ request()->routeIs('employees.*', 'employee-form-config.*') ? 'active' : '' }}" href="{{ route('employees.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-users menu-icon"></i> Employees 360</span>
             </a>
             @endcompanyCan
             @companyCan('attendance.view')

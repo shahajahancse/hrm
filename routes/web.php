@@ -4,6 +4,10 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\EmployeeFormConfigController;
+use App\Http\Controllers\EmployeeLifecycleController;
+use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ThemeSettingController;
@@ -59,5 +63,35 @@ Route::middleware('auth')->group(function () {
         Route::get('/theme', [ThemeSettingController::class, 'edit'])->name('theme.edit');
         Route::put('/theme', [ThemeSettingController::class, 'update'])->name('theme.update');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/employee-form-config', [EmployeeFormConfigController::class, 'index'])->name('employee-form-config.index');
+        Route::put('/employee-form-config', [EmployeeFormConfigController::class, 'update'])->name('employee-form-config.update');
+    });
+
+    // Phase 1: Organization Structure & Visual Org Chart
+    Route::middleware('company.can:org.view')->group(function () {
+        Route::get('/organization', [OrganizationController::class, 'index'])->name('org.index');
+        Route::get('/organization/chart', [OrganizationController::class, 'chart'])->name('org.chart');
+    });
+    Route::middleware('company.can:org.manage')->group(function () {
+        Route::post('/organization/{type}', [OrganizationController::class, 'store'])->name('org.store');
+    });
+
+    // Phase 1: Dynamic Employee 360, Sub-modules, ID Card & Lifecycle
+    Route::middleware('company.can:employees.view')->group(function () {
+        Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+        Route::get('/employees/{employee}/id-card', [EmployeeController::class, 'idCard'])->name('employees.id-card');
+    });
+    Route::middleware('company.can:employees.create')->group(function () {
+        Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
+        Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+    });
+    Route::middleware('company.can:employees.view')->group(function () {
+        Route::get('/employees/{employee}', [EmployeeController::class, 'show'])->name('employees.show');
+    });
+    Route::middleware('company.can:employees.edit')->group(function () {
+        Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
+        Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+        Route::post('/employees/{employee}/submodules/{type}', [EmployeeLifecycleController::class, 'storeSubmodule'])->name('employees.submodules.store');
+        Route::post('/employees/{employee}/lifecycle/{type}', [EmployeeLifecycleController::class, 'storeLifecycle'])->name('employees.lifecycle.store');
     });
 });

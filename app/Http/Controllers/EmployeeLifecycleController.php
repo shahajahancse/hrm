@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Employee;
+use App\Services\CompanyPermissionService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class EmployeeLifecycleController extends Controller
+{
+    public function __construct(private readonly CompanyPermissionService $permissionService) {}
+
+    public function storeSubmodule(Request $request, Employee $employee, string $type): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $employee->company_id !== $company->id, 403);
+
+        match ($type) {
+            'education' => $employee->educations()->create($request->validate([
+                'degree' => ['required', 'string', 'max:120'],
+                'institution' => ['required', 'string', 'max:255'],
+                'passing_year' => ['nullable', 'string', 'max:10'],
+                'result' => ['nullable', 'string', 'max:50'],
+            ])),
+            'experience' => $employee->experiences()->create($request->validate([
+                'company_name' => ['required', 'string', 'max:255'],
+                'designation' => ['required', 'string', 'max:120'],
+                'from_date' => ['nullable', 'date'],
+                'to_date' => ['nullable', 'date'],
+                'responsibilities' => ['nullable', 'string'],
+            ])),
+            'training' => $employee->trainings()->create($request->validate([
+                'title' => ['required', 'string', 'max:255'],
+                'provider' => ['nullable', 'string', 'max:255'],
+                'completion_date' => ['nullable', 'date'],
+                'duration' => ['nullable', 'string', 'max:50'],
+            ])),
+            'nominee' => $employee->nominees()->create($request->validate([
+                'name' => ['required', 'string', 'max:255'],
+                'relation' => ['required', 'string', 'max:60'],
+                'phone' => ['nullable', 'string', 'max:30'],
+                'nid_no' => ['nullable', 'string', 'max:50'],
+                'share_percentage' => ['required', 'numeric', 'min:1', 'max:100'],
+            ])),
+            'document' => $this->storeDocument($request, $employee),
+            'bank' => $employee->bankAccounts()->create($request->validate([
+                'bank_name' => ['required', 'string', 'max:255'],
+                'branch_name' => ['nullable', 'string', 'max:255'],
+                'account_name' => ['required', 'string', 'max:255'],
+                'account_number' => ['required', 'string', 'max:60'],
+                'routing_number' => ['nullable', 'string', 'max:30'],
+            ])),
+            default => abort(404),
+        };
+
+        return redirect()->route('employees.show', $employee)->with('success', ucfirst($type).' record added.');
+    }
+
+    public function storeLifecycle(Request $request, Employee $employee, string $type): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $employee->company_id !== $company->id, 403);
+
+        match ($type) {
+            'increment' => $this->handleIncrement($request, $employee),
+            'promotion' => $this->handlePromotion($request, $employee),
+            'transfer' => $this->handleTransfer($request, $employee),
+            'exit' => $this->handleExit($request, $employee),
+            default => abort(404),
+        };
+
+        $this->permissionService->audit("employee.{$type}", "Recorded {$type} for {$employee->employee_code}", Employee::class, $employee->id);
+
+        return redirect()->route('employees.show', $employee)->with('success', ucfirst($type).' recorded & profile updated.');
+    }
+
+    private function storeDocument(Request $request, Employee $employee): void
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'document_type' => ['nullable', 'string', 'max:60'],
+            'file' => ['required', 'file', 'max:5120'],
+        ]);
+
+        $path = $request->file('file')->store('employees/documents', 'public');
+
+        $employee->documents()->create([
+            'title' => $validated['title'],
+            'document_type' => $validated['document_type'] ?? null,
+            'file_path' => $path,
+        ]);
+    }
+
+    private function handleIncrement(Request $request, Employee $employee): void
+    {
+        $validated = $request->validate([
+            'increment_amount' => ['required', 'numeric', 'min:1'],
+            'effective_date' => ['required', 'date'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $previous = (float) $employee->gross_salary;
+        $newGross = $previous + (float) $validated['increment_amount'];
+
+        $employee->increments()->create([
+            'company_id' => $employee->company_id,
+            'previous_gross' => $previous,
+            'increment_amount' => $validated['increment_amount'],
+            'new_gross' => $newGross,
+            'effective_date' => $validated['effective_date'],
+            'reason' => $validated['reason'] ?? null,
+            'approved_by' => auth()->id(),
+        ]);
+
+        $employee->update(['gross_salary' => $newGross]);
+    }
+
+    private function handlePromotion(Request $request, Employee $employee): void
+    {
+        $validated = $request->validate([
+            'to_designation_id' => ['required', 'exists:designations,id'],
+            'effective_date' => ['required', 'date'],
+            'remarks' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $employee->promotions()->create([
+            'company_id' => $employee->company_id,
+            'from_designation_id' => $employee->designation_id,
+            'to_designation_id' => $validated['to_designation_id'],
+            'effective_date' => $validated['effective_date'],
+            'remarks' => $validated['remarks'] ?? null,
+        ]);
+
+        $employee->update(['designation_id' => $validated['to_designation_id']]);
+    }
+
+    private function handleTransfer(Request $request, Employee $employee): void
+    {
+        $validated = $request->validate([
+            'transfer_type' => ['required', 'in:unit,branch,department'],
+            'to_unit_id' => ['nullable', 'exists:units,id'],
+            'to_branch_id' => ['nullable', 'exists:branches,id'],
+            'to_department_id' => ['nullable', 'exists:departments,id'],
+            'effective_date' => ['required', 'date'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $employee->transfers()->create([
+            'company_id' => $employee->company_id,
+            'transfer_type' => $validated['transfer_type'],
+            'from_unit_id' => $employee->unit_id,
+            'to_unit_id' => $validated['to_unit_id'] ?? $employee->unit_id,
+            'from_branch_id' => $employee->branch_id,
+            'to_branch_id' => $validated['to_branch_id'] ?? $employee->branch_id,
+            'from_department_id' => $employee->department_id,
+            'to_department_id' => $validated['to_department_id'] ?? $employee->department_id,
+            'effective_date' => $validated['effective_date'],
+            'reason' => $validated['reason'] ?? null,
+        ]);
+
+        $employee->update(array_filter([
+            'unit_id' => $validated['to_unit_id'] ?? null,
+            'branch_id' => $validated['to_branch_id'] ?? null,
+            'department_id' => $validated['to_department_id'] ?? null,
+        ], fn ($v) => ! is_null($v)));
+    }
+
+    private function handleExit(Request $request, Employee $employee): void
+    {
+        $validated = $request->validate([
+            'exit_type' => ['required', 'in:resigned,terminated,left,retired'],
+            'exit_date' => ['required', 'date'],
+            'reason' => ['nullable', 'string'],
+        ]);
+
+        $employee->exits()->create([
+            'company_id' => $employee->company_id,
+            'exit_type' => $validated['exit_type'],
+            'exit_date' => $validated['exit_date'],
+            'reason' => $validated['reason'] ?? null,
+        ]);
+
+        $employee->update(['status' => $validated['exit_type'] === 'retired' ? 'inactive' : $validated['exit_type']]);
+    }
+}
