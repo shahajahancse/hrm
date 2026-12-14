@@ -15,6 +15,7 @@ use App\Models\WorkProcess;
 use App\Services\CompanyPermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class OrganizationController extends Controller
@@ -52,18 +53,19 @@ class OrganizationController extends Controller
         abort_if(! $company, 404);
 
         $common = ['name' => ['required', 'string', 'max:255'], 'code' => ['nullable', 'string', 'max:40']];
+        $companyId = $company->id;
 
         match ($type) {
-            'units' => Unit::create(['company_id' => $company->id] + $request->validate($common + ['address' => ['nullable', 'string']])),
-            'branches' => Branch::create(['company_id' => $company->id] + $request->validate($common + ['address' => ['nullable', 'string'], 'ta_rate_per_km' => ['nullable', 'numeric', 'min:0']])),
-            'departments' => Department::create(['company_id' => $company->id] + $request->validate($common)),
-            'sections' => Section::create(['company_id' => $company->id] + $request->validate($common + ['department_id' => ['nullable', 'exists:departments,id']])),
-            'lines' => Line::create(['company_id' => $company->id] + $request->validate($common + ['section_id' => ['nullable', 'exists:sections,id']])),
-            'salary_grades' => SalaryGrade::create(['company_id' => $company->id] + $request->validate(['name' => ['required', 'string', 'max:255'], 'min_salary' => ['nullable', 'numeric', 'min:0'], 'max_salary' => ['nullable', 'numeric', 'min:0']])),
-            'designations' => Designation::create(['company_id' => $company->id] + $request->validate($common + ['salary_grade_id' => ['nullable', 'exists:salary_grades,id']])),
-            'operations' => Operation::create(['company_id' => $company->id] + $request->validate(['name' => ['required', 'string', 'max:255'], 'rate' => ['nullable', 'numeric', 'min:0']])),
-            'work_processes' => WorkProcess::create(['company_id' => $company->id] + $request->validate(['name' => ['required', 'string', 'max:255']])),
-            'skills' => Skill::create(['company_id' => $company->id] + $request->validate(['name' => ['required', 'string', 'max:255']])),
+            'units' => Unit::create(['company_id' => $companyId] + $request->validate($common + ['address' => ['nullable', 'string']])),
+            'branches' => Branch::create(['company_id' => $companyId] + $request->validate($common + ['address' => ['nullable', 'string'], 'ta_rate_per_km' => ['nullable', 'numeric', 'min:0']])),
+            'departments' => Department::create(['company_id' => $companyId] + $request->validate($common)),
+            'sections' => Section::create(['company_id' => $companyId] + $request->validate($common + ['department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)]])),
+            'lines' => Line::create(['company_id' => $companyId] + $request->validate($common + ['section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $companyId)]])),
+            'salary_grades' => SalaryGrade::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255'], 'min_salary' => ['nullable', 'numeric', 'min:0'], 'max_salary' => ['nullable', 'numeric', 'min:0']])),
+            'designations' => Designation::create(['company_id' => $companyId] + $request->validate($common + ['salary_grade_id' => ['nullable', Rule::exists('salary_grades', 'id')->where('company_id', $companyId)]])),
+            'operations' => Operation::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255'], 'rate' => ['nullable', 'numeric', 'min:0']])),
+            'work_processes' => WorkProcess::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255']])),
+            'skills' => Skill::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255']])),
             default => abort(404),
         };
 

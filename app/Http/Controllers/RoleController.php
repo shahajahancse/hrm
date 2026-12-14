@@ -25,10 +25,8 @@ class RoleController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Ceiling: Company Admin can only see/assign permissions licensed to this company
-        $availablePermissions = auth()->user()->hasRole('Super Admin')
-            ? Permission::orderBy('name')->get()
-            : $company->permissions()->orderBy('name')->get();
+        // Ceiling: Company-scoped roles can only use permissions licensed to this company
+        $availablePermissions = $company->permissions()->orderBy('name')->get();
 
         $groupedPermissions = $availablePermissions->groupBy(
             fn (Permission $p) => explode('.', $p->name)[0] ?? 'general'

@@ -28,6 +28,8 @@ class DashboardController extends Controller
 
     public function switchCompany(Request $request): RedirectResponse
     {
+        abort_if(! Auth::user()?->hasRole('Super Admin'), 403, 'Only Super Admin can switch company context.');
+
         $request->validate([
             'company_id' => ['required', 'exists:companies,id'],
         ]);

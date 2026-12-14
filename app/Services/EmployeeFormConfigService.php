@@ -123,18 +123,20 @@ class EmployeeFormConfigService
      */
     public function validationRules(Company $company, User $user, ?Employee $employee = null): array
     {
+        $companyId = $company->id;
+
         $rules = [
             'employee_code' => [
                 'required',
                 'string',
                 'max:50',
                 Rule::unique('employees', 'employee_code')
-                    ->where('company_id', $company->id)
+                    ->where('company_id', $companyId)
                     ->ignore($employee?->id),
             ],
             'first_name' => ['required', 'string', 'max:100'],
-            'department_id' => ['nullable', 'exists:departments,id'],
-            'designation_id' => ['nullable', 'exists:designations,id'],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)],
+            'designation_id' => ['nullable', Rule::exists('designations', 'id')->where('company_id', $companyId)],
             'join_date' => ['required', 'date'],
             'employment_type' => ['required', 'in:permanent,contractual,probation,daily'],
             'status' => ['required', 'in:active,inactive,resigned,terminated,left'],
@@ -156,14 +158,14 @@ class EmployeeFormConfigService
             'maternity_eligible' => ['boolean'],
             'is_pf_member' => ['boolean'],
             'ta_applicable' => ['boolean'],
-            'unit_id' => ['exists:units,id'],
-            'branch_id' => ['exists:branches,id'],
-            'section_id' => ['exists:sections,id'],
-            'line_id' => ['exists:lines,id'],
-            'salary_grade_id' => ['exists:salary_grades,id'],
-            'operation_id' => ['exists:operations,id'],
-            'work_process_id' => ['exists:work_processes,id'],
-            'skill_id' => ['exists:skills,id'],
+            'unit_id' => [Rule::exists('units', 'id')->where('company_id', $companyId)],
+            'branch_id' => [Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'section_id' => [Rule::exists('sections', 'id')->where('company_id', $companyId)],
+            'line_id' => [Rule::exists('lines', 'id')->where('company_id', $companyId)],
+            'salary_grade_id' => [Rule::exists('salary_grades', 'id')->where('company_id', $companyId)],
+            'operation_id' => [Rule::exists('operations', 'id')->where('company_id', $companyId)],
+            'work_process_id' => [Rule::exists('work_processes', 'id')->where('company_id', $companyId)],
+            'skill_id' => [Rule::exists('skills', 'id')->where('company_id', $companyId)],
         ];
 
         foreach ($visible as $key => $cfg) {

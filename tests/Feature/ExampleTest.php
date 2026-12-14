@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -39,10 +40,13 @@ class ExampleTest extends TestCase
             'industry_type' => Company::INDUSTRY_BANK,
         ]);
 
+        $superAdmin = Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web', 'company_id' => null]);
+
         $user = User::factory()->create([
             'company_id' => $garments->id,
             'is_active' => true,
         ]);
+        $user->assignRole($superAdmin);
 
         $this->actingAs($user)
             ->get(route('dashboard'))

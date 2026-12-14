@@ -49,6 +49,11 @@
             </a>
             @endrole
 
+            @php
+                $canAccessMenu = collect(['roles.manage', 'users.manage', 'settings.manage'])
+                    ->contains(fn ($p) => $permissionService->userCan(auth()->user(), $p, $navCompany));
+            @endphp
+            @if($canAccessMenu)
             <!-- Access & Security Treeview -->
             <div class="nav-section-title">Access &amp; Settings</div>
             <a class="nav-link" data-bs-toggle="collapse" href="#menuAccess" role="button" aria-expanded="{{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'true' : 'false' }}">
@@ -75,6 +80,7 @@
                 </a>
                 @endcompanyCan
             </div>
+            @endif
 
             <!-- HR Modules -->
             <div class="nav-section-title">Organization &amp; HR</div>

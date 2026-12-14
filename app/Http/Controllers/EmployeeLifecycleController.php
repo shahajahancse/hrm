@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Services\CompanyPermissionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class EmployeeLifecycleController extends Controller
 {
@@ -119,7 +120,7 @@ class EmployeeLifecycleController extends Controller
     private function handlePromotion(Request $request, Employee $employee): void
     {
         $validated = $request->validate([
-            'to_designation_id' => ['required', 'exists:designations,id'],
+            'to_designation_id' => ['required', Rule::exists('designations', 'id')->where('company_id', $employee->company_id)],
             'effective_date' => ['required', 'date'],
             'remarks' => ['nullable', 'string', 'max:255'],
         ]);
@@ -137,11 +138,12 @@ class EmployeeLifecycleController extends Controller
 
     private function handleTransfer(Request $request, Employee $employee): void
     {
+        $companyId = $employee->company_id;
         $validated = $request->validate([
             'transfer_type' => ['required', 'in:unit,branch,department'],
-            'to_unit_id' => ['nullable', 'exists:units,id'],
-            'to_branch_id' => ['nullable', 'exists:branches,id'],
-            'to_department_id' => ['nullable', 'exists:departments,id'],
+            'to_unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $companyId)],
+            'to_branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'to_department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)],
             'effective_date' => ['required', 'date'],
             'reason' => ['nullable', 'string', 'max:255'],
         ]);
