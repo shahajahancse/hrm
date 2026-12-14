@@ -40,6 +40,22 @@
                         <label class="form-label small">Address</label>
                         <textarea name="address" class="form-control form-control-sm" rows="2"></textarea>
                     </div>
+                    <hr class="my-2">
+                    <div class="small fw-semibold text-primary mb-2">
+                        <i class="fa-solid fa-user-shield me-1"></i> Company Admin Login (Optional)
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Admin Name</label>
+                        <input type="text" name="admin_name" class="form-control form-control-sm" placeholder="e.g. Company Admin">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Admin Login Email</label>
+                        <input type="email" name="admin_email" class="form-control form-control-sm" placeholder="admin@company.com">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Admin Password</label>
+                        <input type="password" name="admin_password" class="form-control form-control-sm" placeholder="Min 6 characters">
+                    </div>
                     <button type="submit" class="btn btn-primary btn-sm w-100">
                         <i class="fa-solid fa-plus me-1"></i> Create Company
                     </button>
