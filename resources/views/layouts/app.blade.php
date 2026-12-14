@@ -5,6 +5,17 @@
         ? \App\Models\Company::where('is_active', true)->orderBy('name')->get()
         : collect([$navCompany])->filter();
     $activeTheme = \App\Models\ThemeSetting::resolveFor($navCompany?->id);
+    $canMenu = function (string $perm) use ($permissionService, $navCompany): bool {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+        if ($user->hasRole('Super Admin')) {
+            return $navCompany ? $navCompany->hasLicensedPermission($perm) : true;
+        }
+
+        return $permissionService->userCan($user, $perm, $navCompany);
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -26,7 +37,7 @@
 </head>
 <body>
 <div class="hrm-wrapper">
-    <!-- Smart HRM-style Left Menu Sidebar -->
+    <!-- Smart HRM-style Grouped Left Menu Sidebar -->
     <aside id="hrmSidebar" class="hrm-sidebar {{ $activeTheme->layout_mode === 'compact' ? 'collapsed' : '' }}">
         <a href="{{ route('dashboard') }}" class="brand-link">
             <i class="fa-solid fa-building-user text-info"></i>
@@ -38,7 +49,7 @@
         </div>
 
         <nav class="nav flex-column pb-4">
-            <div class="nav-section-title">Main</div>
+            <div class="nav-section-title">Core</div>
             <a class="nav-link menu-searchable {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                 <span class="nav-label"><i class="fa-solid fa-gauge-high menu-icon"></i> Dashboard</span>
             </a>
@@ -49,60 +60,79 @@
             </a>
             @endrole
 
-            @php
-                $canAccessMenu = collect(['roles.manage', 'users.manage', 'settings.manage'])
-                    ->contains(fn ($p) => $permissionService->userCan(auth()->user(), $p, $navCompany));
-            @endphp
-            @if($canAccessMenu)
-            <!-- Access & Security Treeview -->
-            <div class="nav-section-title">Access &amp; Settings</div>
+            @if($canMenu('roles.manage') || $canMenu('users.manage') || $canMenu('settings.manage'))
             <a class="nav-link" data-bs-toggle="collapse" href="#menuAccess" role="button" aria-expanded="{{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'true' : 'false' }}">
                 <span class="nav-label"><i class="fa-solid fa-user-shield menu-icon"></i> Access &amp; Theme</span>
                 <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
             <div class="collapse treeview-menu {{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'show' : '' }}" id="menuAccess">
-                @companyCan('roles.manage')
+                @menuCan('roles.manage')
                 <a class="nav-link menu-searchable {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Roles &amp; Permissions</span>
                 </a>
-                @endcompanyCan
-                @companyCan('users.manage')
+                @endmenuCan
+                @menuCan('users.manage')
                 <a class="nav-link menu-searchable {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Users</span>
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Users &amp; Direct Perms</span>
                 </a>
-                @endcompanyCan
-                @companyCan('settings.manage')
+                @endmenuCan
+                @menuCan('settings.manage')
                 <a class="nav-link menu-searchable {{ request()->routeIs('theme.*') ? 'active' : '' }}" href="{{ route('theme.edit') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Theme &amp; Branding</span>
                 </a>
                 <a class="nav-link menu-searchable {{ request()->routeIs('audit.*') ? 'active' : '' }}" href="{{ route('audit.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Audit &amp; Login Logs</span>
                 </a>
-                @endcompanyCan
+                @endmenuCan
             </div>
             @endif
 
-            <!-- HR Modules -->
-            <div class="nav-section-title">Organization &amp; HR</div>
-            @companyCan('org.view')
-            <a class="nav-link menu-searchable {{ request()->routeIs('org.*') ? 'active' : '' }}" href="{{ route('org.index') }}">
-                <span class="nav-label"><i class="fa-solid fa-sitemap menu-icon"></i> Organization &amp; Chart</span>
+            <div class="nav-section-title">HR Department</div>
+            @if(config('hrm_modules.modules.organization.enabled', true) && $canMenu('org.view'))
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuOrg" role="button" aria-expanded="{{ request()->routeIs('org.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-sitemap menu-icon"></i> Organization</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            @endcompanyCan
-            @companyCan('employees.view')
-            <a class="nav-link menu-searchable {{ request()->routeIs('employees.*', 'employee-form-config.*') ? 'active' : '' }}" href="{{ route('employees.index') }}">
-                <span class="nav-label"><i class="fa-solid fa-users menu-icon"></i> Employees 360</span>
+            <div class="collapse treeview-menu {{ request()->routeIs('org.*') ? 'show' : '' }}" id="menuOrg">
+                <a class="nav-link menu-searchable {{ request()->routeIs('org.index') ? 'active' : '' }}" href="{{ route('org.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Org Structure Setup</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('org.chart') ? 'active' : '' }}" href="{{ route('org.chart') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Visual Org Chart</span>
+                </a>
+            </div>
+            @endif
+
+            @if(config('hrm_modules.modules.employees.enabled', true) && $canMenu('employees.view'))
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuEmployees" role="button" aria-expanded="{{ request()->routeIs('employees.*', 'employee-form-config.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-users menu-icon"></i> Employees</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            @endcompanyCan
-            @if(config('hrm_modules.modules.attendance.enabled', true))
-            @companyCan('attendance.view')
+            <div class="collapse treeview-menu {{ request()->routeIs('employees.*', 'employee-form-config.*') ? 'show' : '' }}" id="menuEmployees">
+                <a class="nav-link menu-searchable {{ request()->routeIs('employees.index', 'employees.show', 'employees.edit') ? 'active' : '' }}" href="{{ route('employees.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Employee Directory</span>
+                </a>
+                @menuCan('employees.create')
+                <a class="nav-link menu-searchable {{ request()->routeIs('employees.create') ? 'active' : '' }}" href="{{ route('employees.create') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Add Employee</span>
+                </a>
+                @endmenuCan
+                @menuCan('settings.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('employee-form-config.*') ? 'active' : '' }}" href="{{ route('employee-form-config.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Form Field Config</span>
+                </a>
+                @endmenuCan
+            </div>
+            @endif
+
+            @if(config('hrm_modules.modules.attendance.enabled', true) && $canMenu('attendance.view'))
             <a class="nav-link" data-bs-toggle="collapse" href="#menuAttendance" role="button" aria-expanded="{{ request()->routeIs('shifts.*', 'attendance.*') ? 'true' : 'false' }}">
                 <span class="nav-label"><i class="fa-solid fa-fingerprint menu-icon"></i> Time &amp; Attendance</span>
                 <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
             <div class="collapse treeview-menu {{ request()->routeIs('shifts.*', 'attendance.*') ? 'show' : '' }}" id="menuAttendance">
                 <a class="nav-link menu-searchable {{ request()->routeIs('shifts.*') ? 'active' : '' }}" href="{{ route('shifts.index') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Shifts, Holidays &amp; Devices</span>
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Shifts, Roster &amp; Ramadan</span>
                 </a>
                 <a class="nav-link menu-searchable {{ request()->routeIs('attendance.index') ? 'active' : '' }}" href="{{ route('attendance.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Daily &amp; Manual Entry</span>
@@ -111,27 +141,34 @@
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Job Card (Mode-Wise)</span>
                 </a>
             </div>
-            @endcompanyCan
             @endif
 
-            @if(config('hrm_modules.modules.leave_maternity.enabled', true))
-            @companyCan('leave.view')
-            <a class="nav-link menu-searchable {{ request()->routeIs('leave.*', 'maternity.*') ? 'active' : '' }}" href="{{ route('leave.index') }}">
-                <span class="nav-label"><i class="fa-solid fa-calendar-check menu-icon"></i> Leave &amp; Maternity</span>
+            @if(config('hrm_modules.modules.leave_maternity.enabled', true) && ($canMenu('leave.view') || $canMenu('movement.manage')))
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuLeave" role="button" aria-expanded="{{ request()->routeIs('leave.*', 'maternity.*', 'movement.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-calendar-check menu-icon"></i> Leave &amp; Movement</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            @endcompanyCan
+            <div class="collapse treeview-menu {{ request()->routeIs('leave.*', 'maternity.*', 'movement.*') ? 'show' : '' }}" id="menuLeave">
+                @menuCan('leave.view')
+                <a class="nav-link menu-searchable {{ request()->routeIs('leave.*') ? 'active' : '' }}" href="{{ route('leave.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Leave &amp; Earn Leave</span>
+                </a>
+                @endmenuCan
+                @menuCan('maternity.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('maternity.*') ? 'active' : '' }}" href="{{ route('maternity.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Maternity Entry</span>
+                </a>
+                @endmenuCan
+                @menuCan('movement.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('movement.*') ? 'active' : '' }}" href="{{ route('movement.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Movement &amp; Gate Pass</span>
+                </a>
+                @endmenuCan
+            </div>
             @endif
 
-            @if(config('hrm_modules.modules.movement_gatepass.enabled', true))
-            @companyCan('movement.manage')
-            <a class="nav-link menu-searchable {{ request()->routeIs('movement.*') ? 'active' : '' }}" href="{{ route('movement.index') }}">
-                <span class="nav-label"><i class="fa-solid fa-route menu-icon"></i> Movement &amp; Gate Pass</span>
-            </a>
-            @endcompanyCan
-            @endif
-
-            @if(config('hrm_modules.modules.payroll.enabled', true))
-            @companyCan('payroll.view')
+            @if(config('hrm_modules.modules.payroll.enabled', true) && $canMenu('payroll.view'))
+            <div class="nav-section-title">Payroll &amp; Finance</div>
             <a class="nav-link" data-bs-toggle="collapse" href="#menuPayroll" role="button" aria-expanded="{{ request()->routeIs('payroll.*', 'loans.*', 'pf.*') ? 'true' : 'false' }}">
                 <span class="nav-label"><i class="fa-solid fa-money-check-dollar menu-icon"></i> Payroll, PF &amp; Loans</span>
                 <i class="fa-solid fa-chevron-right nav-chevron"></i>
@@ -140,7 +177,7 @@
                 <a class="nav-link menu-searchable {{ request()->routeIs('payroll.index') ? 'active' : '' }}" href="{{ route('payroll.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Salary Sheet &amp; Payslip</span>
                 </a>
-                @companyCan('payroll.process')
+                @menuCan('payroll.process')
                 <a class="nav-link menu-searchable {{ request()->routeIs('payroll.settings') ? 'active' : '' }}" href="{{ route('payroll.settings') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Allowance, Bonus &amp; PF Rules</span>
                 </a>
@@ -149,66 +186,106 @@
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Piece-Rate Production</span>
                 </a>
                 @endif
-                @endcompanyCan
+                @endmenuCan
                 <a class="nav-link menu-searchable {{ request()->routeIs('payroll.festival-bonus') ? 'active' : '' }}" href="{{ route('payroll.festival-bonus') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Festival Bonus</span>
                 </a>
-                @companyCan('loans.view')
+                @menuCan('loans.view')
                 <a class="nav-link menu-searchable {{ request()->routeIs('loans.*') ? 'active' : '' }}" href="{{ route('loans.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Loans &amp; Advance</span>
                 </a>
-                @endcompanyCan
-                @companyCan('pf.view')
+                @endmenuCan
+                @menuCan('pf.view')
                 <a class="nav-link menu-searchable {{ request()->routeIs('pf.*') ? 'active' : '' }}" href="{{ route('pf.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> PF &amp; Gratuity Ledger</span>
                 </a>
-                @endcompanyCan
+                @endmenuCan
             </div>
-            @endcompanyCan
             @endif
-            @if(config('hrm_modules.modules.welfare_discipline.enabled', true))
-            @companyCan('welfare.view')
+
+            @if($canMenu('welfare.view') || $canMenu('lunch.manage') || $canMenu('store.view') || $canMenu('assets.manage') || $canMenu('requisition.view') || $canMenu('kpi.manage') || $canMenu('recruitment.manage'))
+            <div class="nav-section-title">Operations &amp; Talent</div>
+            @endif
+
+            @menuCan('welfare.view')
             <a class="nav-link menu-searchable {{ request()->routeIs('welfare.*') ? 'active' : '' }}" href="{{ route('welfare.index') }}">
                 <span class="nav-label"><i class="fa-solid fa-hand-holding-heart menu-icon"></i> Welfare &amp; Discipline</span>
             </a>
-            @endcompanyCan
-            @endif
+            @endmenuCan
 
-            @if(config('hrm_modules.modules.lunch_meeting.enabled', true))
-            @companyCan('lunch.manage')
-            <a class="nav-link menu-searchable {{ request()->routeIs('ops.lunch') ? 'active' : '' }}" href="{{ route('ops.lunch') }}">
-                <span class="nav-label"><i class="fa-solid fa-utensils menu-icon"></i> Lunch &amp; Meeting Rooms</span>
+            @if($canMenu('lunch.manage') || $canMenu('store.view') || $canMenu('assets.manage') || $canMenu('requisition.view'))
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuOps" role="button" aria-expanded="{{ request()->routeIs('ops.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-boxes-stacked menu-icon"></i> Store, Assets &amp; Facility</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            @endcompanyCan
+            <div class="collapse treeview-menu {{ request()->routeIs('ops.*') ? 'show' : '' }}" id="menuOps">
+                @menuCan('store.view')
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.store') ? 'active' : '' }}" href="{{ route('ops.store') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Store &amp; Inventory</span>
+                </a>
+                @endmenuCan
+                @menuCan('assets.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.assets') ? 'active' : '' }}" href="{{ route('ops.assets') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Assets &amp; Accessories</span>
+                </a>
+                @endmenuCan
+                @menuCan('requisition.view')
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.requisitions') ? 'active' : '' }}" href="{{ route('ops.requisitions') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Bill &amp; Travel Requisitions</span>
+                </a>
+                @endmenuCan
+                @menuCan('lunch.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.lunch') ? 'active' : '' }}" href="{{ route('ops.lunch') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Lunch &amp; Snacks</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.meeting-rooms') ? 'active' : '' }}" href="{{ route('ops.meeting-rooms') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Meeting Rooms</span>
+                </a>
+                @endmenuCan
+            </div>
             @endif
 
-            @if(config('hrm_modules.modules.store_assets.enabled', true))
-            @companyCan('store.view')
-            <a class="nav-link menu-searchable {{ request()->routeIs('ops.store') ? 'active' : '' }}" href="{{ route('ops.store') }}">
-                <span class="nav-label"><i class="fa-solid fa-boxes-stacked menu-icon"></i> Store, Assets &amp; Req.</span>
-            </a>
-            @endcompanyCan
-            @endif
-
-            @if(config('hrm_modules.modules.talent_kpi_ats.enabled', true))
-            @companyCan('kpi.manage')
-            <a class="nav-link menu-searchable {{ request()->routeIs('talent.*') ? 'active' : '' }}" href="{{ route('talent.index') }}">
+            @if($canMenu('kpi.manage') || $canMenu('recruitment.manage'))
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuTalent" role="button" aria-expanded="{{ request()->routeIs('talent.*') ? 'true' : 'false' }}">
                 <span class="nav-label"><i class="fa-solid fa-chart-line menu-icon"></i> KPI &amp; Recruitment</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            @endcompanyCan
+            <div class="collapse treeview-menu {{ request()->routeIs('talent.*') ? 'show' : '' }}" id="menuTalent">
+                @menuCan('kpi.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('talent.kpi') ? 'active' : '' }}" href="{{ route('talent.kpi') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> KPI &amp; Appraisal</span>
+                </a>
+                @endmenuCan
+                @menuCan('recruitment.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('talent.recruitment') ? 'active' : '' }}" href="{{ route('talent.recruitment') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Recruitment / ATS</span>
+                </a>
+                @endmenuCan
+            </div>
             @endif
 
-            @if(config('hrm_modules.modules.comms_calendar.enabled', true))
-            <a class="nav-link menu-searchable {{ request()->routeIs('comms.*') ? 'active' : '' }}" href="{{ route('comms.index') }}">
-                <span class="nav-label"><i class="fa-solid fa-bullhorn menu-icon"></i> Notices, Calendar &amp; Tickets</span>
+            <div class="nav-section-title">Comms &amp; Reports</div>
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuComms" role="button" aria-expanded="{{ request()->routeIs('comms.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-bullhorn menu-icon"></i> Notices &amp; Calendar</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            @endif
+            <div class="collapse treeview-menu {{ request()->routeIs('comms.*') ? 'show' : '' }}" id="menuComms">
+                <a class="nav-link menu-searchable {{ request()->routeIs('comms.notices') ? 'active' : '' }}" href="{{ route('comms.notices') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Notices &amp; Policies</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('comms.calendar') ? 'active' : '' }}" href="{{ route('comms.calendar') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Unified HR Calendar</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('comms.tickets') ? 'active' : '' }}" href="{{ route('comms.tickets') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Support Tickets</span>
+                </a>
+            </div>
 
-            @companyCan('reports.view')
+            @menuCan('reports.view')
             <a class="nav-link menu-searchable {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">
                 <span class="nav-label"><i class="fa-solid fa-file-export menu-icon"></i> Reports &amp; Exports</span>
             </a>
-            @endcompanyCan
+            @endmenuCan
         </nav>
     </aside>
 

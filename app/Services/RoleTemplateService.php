@@ -58,10 +58,7 @@ class RoleTemplateService
      */
     public function seedForCompany(Company $company): void
     {
-        $clientPermNames = array_values(array_diff(
-            self::allPermissions(),
-            ['companies.view', 'companies.manage']
-        ));
+        $clientPermNames = $this->defaultPermissionsForIndustry($company->industry_type);
 
         $permMap = Permission::whereIn('name', $clientPermNames)->pluck('id', 'name');
         $this->permissionService->syncCompanyPermissions($company, $permMap->values()->all());
@@ -78,6 +75,46 @@ class RoleTemplateService
             $ids = collect($permNames)->map(fn ($n) => $permMap[$n] ?? null)->filter()->values()->all();
             $role->syncPermissions($ids);
         }
+    }
+
+    /**
+     * Clean, non-cluttered default permissions per industry (Super Admin can still toggle any permission).
+     *
+     * @return array<int, string>
+     */
+    public function defaultPermissionsForIndustry(string $industryType): array
+    {
+        $core = [
+            'roles.manage', 'users.manage', 'settings.manage',
+            'org.view', 'org.manage',
+            'employees.view', 'employees.create', 'employees.edit', 'employees.delete', 'docs.submission',
+            'attendance.view', 'attendance.process', 'attendance.import', 'attendance.manual',
+            'leave.view', 'leave.apply', 'leave.approve', 'leave.manual', 'movement.manage',
+            'payroll.view', 'payroll.process', 'loans.view', 'loans.manage', 'loans.approve',
+            'pf.view', 'pf.manage', 'store.view', 'store.manage', 'reports.view',
+        ];
+
+        return match ($industryType) {
+            Company::INDUSTRY_GARMENTS => array_values(array_unique(array_merge($core, [
+                'maternity.manage', 'payroll.compliance',
+                'mode.actual', 'mode.7pm', 'mode.9pm', 'mode.10pm', 'mode.12am', 'mode.all',
+                'lunch.manage',
+            ]))),
+            Company::INDUSTRY_BANK => array_values(array_unique(array_merge($core, [
+                'accounts.view', 'accounts.manage',
+                'welfare.view', 'welfare.manage', 'discipline.manage',
+                'kpi.manage', 'recruitment.manage',
+            ]))),
+            Company::INDUSTRY_CORPORATE => array_values(array_unique(array_merge($core, [
+                'accounts.view', 'accounts.manage',
+                'lunch.manage', 'assets.manage', 'requisition.view', 'requisition.approve',
+                'kpi.manage', 'recruitment.manage',
+            ]))),
+            default => array_values(array_diff(
+                self::allPermissions(),
+                ['companies.view', 'companies.manage']
+            )),
+        };
     }
 
     /**

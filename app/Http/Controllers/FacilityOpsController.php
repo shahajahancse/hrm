@@ -20,18 +20,33 @@ class FacilityOpsController extends Controller
 {
     public function __construct(private readonly CompanyPermissionService $permissionService) {}
 
-    public function lunchAndMeetings(): View
+    public function lunch(): View
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        return view('ops.lunch_meeting', [
+        return view('ops.lunch', [
             'company' => $company,
             'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
             'meals' => LunchSnackLog::with('employee')->where('company_id', $company->id)->latest('meal_date')->limit(100)->get(),
+        ]);
+    }
+
+    public function meetingRooms(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('ops.meeting_rooms', [
+            'company' => $company,
             'rooms' => MeetingRoom::where('company_id', $company->id)->orderBy('name')->get(),
             'bookings' => MeetingBooking::with(['room', 'user'])->where('company_id', $company->id)->latest('booking_date')->limit(50)->get(),
         ]);
+    }
+
+    public function lunchAndMeetings(): View
+    {
+        return $this->lunch();
     }
 
     public function storeMeal(Request $request): RedirectResponse
@@ -53,7 +68,7 @@ class FacilityOpsController extends Controller
             'total_cost' => round((int) $validated['quantity'] * (float) $validated['unit_cost'], 2),
         ]);
 
-        return redirect()->route('ops.lunch')->with('success', 'Meal / Snack log recorded.');
+        return back()->with('success', 'Meal / Snack log recorded.');
     }
 
     public function storeMeetingRoom(Request $request): RedirectResponse
@@ -68,7 +83,7 @@ class FacilityOpsController extends Controller
 
         MeetingRoom::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('ops.lunch')->with('success', 'Meeting room added.');
+        return back()->with('success', 'Meeting room added.');
     }
 
     public function storeBooking(Request $request): RedirectResponse
@@ -86,22 +101,49 @@ class FacilityOpsController extends Controller
 
         MeetingBooking::create(['company_id' => $company->id, 'booked_by' => auth()->id(), ...$validated]);
 
-        return redirect()->route('ops.lunch')->with('success', 'Meeting room booked.');
+        return back()->with('success', 'Meeting room booked.');
     }
 
-    public function storeAndAssets(): View
+    public function store(): View
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        return view('ops.store_assets_req', [
+        return view('ops.store', [
             'company' => $company,
             'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
             'items' => StoreItem::where('company_id', $company->id)->orderBy('name')->get(),
             'transactions' => StoreTransaction::with(['item', 'employee'])->where('company_id', $company->id)->latest('txn_date')->limit(50)->get(),
+        ]);
+    }
+
+    public function assets(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('ops.assets', [
+            'company' => $company,
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
             'assets' => Asset::with('employee')->where('company_id', $company->id)->orderBy('name')->get(),
+        ]);
+    }
+
+    public function requisitions(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('ops.requisitions', [
+            'company' => $company,
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
             'requisitions' => Requisition::with('employee')->where('company_id', $company->id)->latest('req_date')->limit(50)->get(),
         ]);
+    }
+
+    public function storeAndAssets(): View
+    {
+        return $this->store();
     }
 
     public function storeItem(Request $request): RedirectResponse
@@ -119,7 +161,7 @@ class FacilityOpsController extends Controller
 
         StoreItem::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('ops.store')->with('success', 'Store item added.');
+        return back()->with('success', 'Store item added.');
     }
 
     public function storeTransaction(Request $request): RedirectResponse
@@ -145,7 +187,7 @@ class FacilityOpsController extends Controller
 
         StoreTransaction::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('ops.store')->with('success', 'Store transaction recorded.');
+        return back()->with('success', 'Store transaction recorded.');
     }
 
     public function storeAsset(Request $request): RedirectResponse
@@ -167,7 +209,7 @@ class FacilityOpsController extends Controller
             'status' => ! empty($validated['assigned_employee_id']) ? 'assigned' : 'available',
         ]);
 
-        return redirect()->route('ops.store')->with('success', 'Asset saved.');
+        return back()->with('success', 'Asset saved.');
     }
 
     public function storeRequisition(Request $request): RedirectResponse
@@ -186,7 +228,7 @@ class FacilityOpsController extends Controller
 
         Requisition::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('ops.store')->with('success', 'Requisition submitted.');
+        return back()->with('success', 'Requisition submitted.');
     }
 
     public function approveRequisition(Requisition $requisition): RedirectResponse
@@ -196,6 +238,6 @@ class FacilityOpsController extends Controller
 
         $requisition->update(['status' => 'approved', 'approved_by' => auth()->id()]);
 
-        return redirect()->route('ops.store')->with('success', 'Requisition approved.');
+        return back()->with('success', 'Requisition approved.');
     }
 }

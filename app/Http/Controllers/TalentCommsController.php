@@ -21,19 +21,34 @@ class TalentCommsController extends Controller
 {
     public function __construct(private readonly CompanyPermissionService $permissionService) {}
 
-    public function talent(): View
+    public function kpi(): View
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        return view('talent.index', [
+        return view('talent.kpi', [
             'company' => $company,
             'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
-            'departments' => Department::where('company_id', $company->id)->orderBy('name')->get(),
             'kpis' => KpiAppraisal::with('employee')->where('company_id', $company->id)->latest()->get(),
+        ]);
+    }
+
+    public function recruitment(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('talent.recruitment', [
+            'company' => $company,
+            'departments' => Department::where('company_id', $company->id)->orderBy('name')->get(),
             'jobs' => JobPost::with(['department', 'applications'])->where('company_id', $company->id)->latest()->get(),
             'applications' => JobApplication::with('jobPost')->where('company_id', $company->id)->latest()->get(),
         ]);
+    }
+
+    public function talent(): View
+    {
+        return $this->kpi();
     }
 
     public function storeKpi(Request $request): RedirectResponse
@@ -52,7 +67,7 @@ class TalentCommsController extends Controller
 
         KpiAppraisal::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('talent.index')->with('success', 'KPI / Appraisal recorded.');
+        return back()->with('success', 'KPI / Appraisal recorded.');
     }
 
     public function storeJob(Request $request): RedirectResponse
@@ -69,7 +84,7 @@ class TalentCommsController extends Controller
 
         JobPost::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('talent.index')->with('success', 'Job post published.');
+        return back()->with('success', 'Job post published.');
     }
 
     public function storeApplication(Request $request): RedirectResponse
@@ -87,21 +102,47 @@ class TalentCommsController extends Controller
 
         JobApplication::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('talent.index')->with('success', 'Candidate added to ATS.');
+        return back()->with('success', 'Candidate added to ATS.');
     }
 
-    public function commsAndCalendar(): View
+    public function notices(): View
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        return view('comms.index', [
+        return view('comms.notices', [
             'company' => $company,
             'notices' => Notice::where('company_id', $company->id)->latest('publish_date')->get(),
-            'tickets' => SupportTicket::with('user')->where('company_id', $company->id)->latest()->get(),
-            'holidays' => Holiday::where('company_id', $company->id)->orderBy('holiday_date')->get(),
-            'leaves' => LeaveApplication::with('employee')->where('company_id', $company->id)->where('status', 'approved')->latest('from_date')->limit(30)->get(),
         ]);
+    }
+
+    public function calendar(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('comms.calendar', [
+            'company' => $company,
+            'holidays' => Holiday::where('company_id', $company->id)->orderBy('holiday_date')->get(),
+            'leaves' => LeaveApplication::with('employee')->where('company_id', $company->id)->where('status', 'approved')->latest('from_date')->limit(50)->get(),
+            'notices' => Notice::where('company_id', $company->id)->where('notice_type', 'event')->latest('publish_date')->get(),
+        ]);
+    }
+
+    public function tickets(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        return view('comms.tickets', [
+            'company' => $company,
+            'tickets' => SupportTicket::with('user')->where('company_id', $company->id)->latest()->get(),
+        ]);
+    }
+
+    public function commsAndCalendar(): View
+    {
+        return $this->notices();
     }
 
     public function storeNotice(Request $request): RedirectResponse
@@ -118,7 +159,7 @@ class TalentCommsController extends Controller
 
         Notice::create(['company_id' => $company->id, ...$validated]);
 
-        return redirect()->route('comms.index')->with('success', 'Published successfully.');
+        return back()->with('success', 'Published successfully.');
     }
 
     public function storeTicket(Request $request): RedirectResponse
@@ -134,6 +175,6 @@ class TalentCommsController extends Controller
 
         SupportTicket::create(['company_id' => $company->id, 'user_id' => auth()->id(), ...$validated]);
 
-        return redirect()->route('comms.index')->with('success', 'Support ticket opened.');
+        return back()->with('success', 'Support ticket opened.');
     }
 }

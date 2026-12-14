@@ -31,5 +31,22 @@ class AppServiceProvider extends ServiceProvider
 
             return $service->userCan($user, $permission, $service->activeCompany());
         });
+
+        // Sidebar menu visibility: respects the active company's license even for Super Admin
+        Blade::if('menuCan', function (string $permission): bool {
+            $user = auth()->user();
+            if (! $user) {
+                return false;
+            }
+
+            $service = app(CompanyPermissionService::class);
+            $company = $service->activeCompany();
+
+            if ($user->hasRole('Super Admin')) {
+                return $company ? $company->hasLicensedPermission($permission) : true;
+            }
+
+            return $service->userCan($user, $permission, $company);
+        });
     }
 }
