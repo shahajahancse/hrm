@@ -118,6 +118,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/biometric-devices', [ShiftHolidayController::class, 'storeDevice'])->name('devices.store');
         Route::delete('/biometric-devices/{device}', [ShiftHolidayController::class, 'destroyDevice'])->name('devices.destroy');
         Route::post('/leave-settings', [ShiftHolidayController::class, 'storeLeaveSetting'])->name('leave-settings.store');
+        Route::post('/ramadan-schedules', [ShiftHolidayController::class, 'storeRamadan'])->name('ramadan.store');
+        Route::delete('/ramadan-schedules/{ramadanSchedule}', [ShiftHolidayController::class, 'destroyRamadan'])->name('ramadan.destroy');
     });
     Route::middleware('company.can:attendance.import')->group(function () {
         Route::post('/attendance/upload', [AttendanceController::class, 'uploadFile'])->name('attendance.upload');

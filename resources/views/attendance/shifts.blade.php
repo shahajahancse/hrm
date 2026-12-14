@@ -8,6 +8,7 @@
     <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabShifts" type="button">Shift Schedule</button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRoster" type="button">Bulk Roster Assign</button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabHolidays" type="button">Holidays</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRamadan" type="button">Ramadan / Seasonal</button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabDevices" type="button">Biometric Devices</button></li>
     <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabLeaveSetting" type="button">Late Deduction Rule</button></li>
 </ul>
@@ -220,6 +221,55 @@
                         <tbody>@foreach($devices as $d)<tr><td>{{ $d->name }}</td><td><code>{{ $d->serial_number }}</code></td><td>{{ $d->protocol }}</td><td>{{ $d->last_sync_at?->diffForHumans() ?? 'Never' }}</td>
                             <td><form action="{{ route('devices.destroy', $d) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete device?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td>
                         </tr>@endforeach</tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ramadan / Seasonal Schedule -->
+    <div class="tab-pane fade" id="tabRamadan">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <div class="card"><div class="card-header bg-white fw-semibold">Add Ramadan / Seasonal Schedule</div><div class="card-body">
+                    <p class="small text-muted">Automatically overrides normal shifts between From &amp; To dates, then reverts automatically when ended.</p>
+                    <form action="{{ route('ramadan.store') }}" method="POST">@csrf
+                        <div class="mb-2"><label class="form-label small">Title *</label><input type="text" name="title" class="form-control form-control-sm" placeholder="e.g. Ramadan 2027" required></div>
+                        <div class="mb-2"><label class="form-label small">Ramadan Shift Schedule *</label>
+                            <select name="shift_id" class="form-select form-select-sm" required>
+                                @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ $s->start_time }} - {{ $s->end_time }})</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small">From Date *</label><input type="date" name="from_date" class="form-control form-control-sm" required></div>
+                            <div class="col-6"><label class="form-label small">To Date *</label><input type="date" name="to_date" class="form-control form-control-sm" required></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small">Unit (Optional)</label>
+                                <select name="unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
+                            </div>
+                            <div class="col-6"><label class="form-label small">Iftar Break (Min)</label>
+                                <input type="number" name="iftar_break_minutes" class="form-control form-control-sm" value="30">
+                            </div>
+                        </div>
+                        <div class="form-check mb-2"><input type="checkbox" name="override_roster" value="1" class="form-check-input" id="ovRoster" checked><label class="form-check-label small" for="ovRoster">Override existing rosters during this period</label></div>
+                        <button class="btn btn-primary btn-sm w-100">Save Seasonal Schedule</button>
+                    </form>
+                </div></div>
+            </div>
+            <div class="col-md-7">
+                <div class="card"><div class="card-body">
+                    <table class="table table-bordered table-sm">
+                        <thead><tr><th>Title</th><th>Period</th><th>Shift</th><th>Iftar</th><th>Action</th></tr></thead>
+                        <tbody>@foreach($ramadanSchedules as $rs)
+                            <tr>
+                                <td class="fw-semibold">{{ $rs->title }}</td>
+                                <td class="small">{{ $rs->from_date->format('Y-m-d') }} &rarr; {{ $rs->to_date->format('Y-m-d') }}</td>
+                                <td>{{ $rs->shift?->name }}</td>
+                                <td>{{ $rs->iftar_break_minutes }}m</td>
+                                <td><form action="{{ route('ramadan.destroy', $rs) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td>
+                            </tr>
+                        @endforeach</tbody>
                     </table>
                 </div></div>
             </div>

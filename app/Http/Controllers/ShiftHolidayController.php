@@ -9,6 +9,7 @@ use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveSetting;
 use App\Models\Line;
+use App\Models\RamadanSchedule;
 use App\Models\Section;
 use App\Models\Shift;
 use App\Models\ShiftRoster;
@@ -42,6 +43,7 @@ class ShiftHolidayController extends Controller
             'lines' => Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
             'rosters' => ShiftRoster::with(['employee', 'shift'])->where('company_id', $company->id)->latest('roster_date')->limit(80)->get(),
+            'ramadanSchedules' => RamadanSchedule::with(['shift', 'unit', 'branch'])->where('company_id', $company->id)->latest('from_date')->get(),
             'leaveSetting' => LeaveSetting::where('company_id', $company->id)->first(),
         ]);
     }
@@ -271,5 +273,42 @@ class ShiftHolidayController extends Controller
         );
 
         return redirect()->route('shifts.index')->with('success', 'Late-to-Leave deduction setting saved.');
+    }
+
+    public function storeRamadan(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'shift_id' => ['required', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
+            'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'iftar_break_minutes' => ['nullable', 'integer', 'min:0'],
+            'override_roster' => ['nullable', 'boolean'],
+        ]);
+
+        RamadanSchedule::create([
+            'company_id' => $company->id,
+            ...$validated,
+            'iftar_break_minutes' => $validated['iftar_break_minutes'] ?? 0,
+            'override_roster' => $request->boolean('override_roster', true),
+            'is_active' => true,
+        ]);
+
+        return redirect()->route('shifts.index')->with('success', 'Ramadan / Seasonal schedule saved.');
+    }
+
+    public function destroyRamadan(RamadanSchedule $ramadanSchedule): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $ramadanSchedule->company_id !== $company->id, 403);
+
+        $ramadanSchedule->delete();
+
+        return redirect()->route('shifts.index')->with('success', 'Ramadan / Seasonal schedule deleted.');
     }
 }

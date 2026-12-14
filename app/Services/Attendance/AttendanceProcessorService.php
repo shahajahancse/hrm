@@ -7,6 +7,7 @@ use App\Models\DailyAttendance;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveApplication;
+use App\Models\RamadanSchedule;
 use App\Models\RawAttendanceLog;
 use App\Models\Shift;
 use App\Models\ShiftRoster;
@@ -57,10 +58,15 @@ class AttendanceProcessorService
                 ->orderBy('punched_at')
                 ->get();
 
-            $shift = $roster?->shift
-                ?? $employee->shift
-                ?? $this->autoDetectShift($company, $targetDate, $logs->first()?->punched_at)
-                ?? $defaultShift;
+            $ramadanShift = $this->resolveRamadanShift($company, $employee, $targetDate);
+
+            $shift = ($ramadanShift && $ramadanShift->override_roster)
+                ? $ramadanShift->shift
+                : ($roster?->shift
+                    ?? $ramadanShift?->shift
+                    ?? $employee->shift
+                    ?? $this->autoDetectShift($company, $targetDate, $logs->first()?->punched_at)
+                    ?? $defaultShift);
 
             $onLeave = LeaveApplication::where('employee_id', $employee->id)
                 ->where('status', 'approved')
@@ -247,5 +253,22 @@ class AttendanceProcessorService
         }
 
         return null;
+    }
+
+    private function resolveRamadanShift(Company $company, Employee $employee, string $date): ?RamadanSchedule
+    {
+        return RamadanSchedule::with('shift')
+            ->where('company_id', $company->id)
+            ->where('is_active', true)
+            ->whereDate('from_date', '<=', $date)
+            ->whereDate('to_date', '>=', $date)
+            ->where(function ($q) use ($employee) {
+                $q->whereNull('unit_id')->orWhere('unit_id', $employee->unit_id);
+            })
+            ->where(function ($q) use ($employee) {
+                $q->whereNull('branch_id')->orWhere('branch_id', $employee->branch_id);
+            })
+            ->latest('id')
+            ->first();
     }
 }

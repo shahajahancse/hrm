@@ -261,4 +261,47 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $this->assertEquals($morning->id, $day1->shift_id);
         $this->assertEquals($evening->id, $day3->shift_id);
     }
+
+    public function test_ramadan_schedule_overrides_during_ramadan_and_reverts_after(): void
+    {
+        $company = Company::create(['name' => 'Ramadan Co', 'code' => 'RC-01', 'industry_type' => Company::INDUSTRY_BANK]);
+
+        $normalShift = Shift::create(['company_id' => $company->id, 'name' => 'Normal', 'in_start' => '08:00', 'start_time' => '10:00', 'late_start' => '10:15', 'in_end' => '12:00', 'out_start' => '17:00', 'end_time' => '18:00', 'out_end' => '21:00', 'is_default' => true]);
+        $ramadanShift = Shift::create(['company_id' => $company->id, 'name' => 'Ramadan', 'in_start' => '07:30', 'start_time' => '09:30', 'late_start' => '09:45', 'in_end' => '11:30', 'out_start' => '15:00', 'end_time' => '15:30', 'out_end' => '18:00']);
+
+        \App\Models\RamadanSchedule::create([
+            'company_id' => $company->id,
+            'shift_id' => $ramadanShift->id,
+            'title' => 'Ramadan Test',
+            'from_date' => '2026-03-01',
+            'to_date' => '2026-03-30',
+            'override_roster' => true,
+            'is_active' => true,
+        ]);
+
+        $emp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'RM-1',
+            'first_name' => 'Amina',
+            'biometric_id' => '701',
+            'shift_id' => $normalShift->id,
+            'join_date' => '2026-01-01',
+            'status' => 'active',
+        ]);
+
+        // During Ramadan: punches at 09:20 -> On time for Ramadan (09:30), NOT normal (10:00)
+        \App\Models\RawAttendanceLog::create(['company_id' => $company->id, 'employee_id' => $emp->id, 'biometric_id' => '701', 'punched_at' => '2026-03-15 09:20:00', 'source' => 'device']);
+        // After Ramadan: punches at 09:50 -> On time for Normal (10:00)
+        \App\Models\RawAttendanceLog::create(['company_id' => $company->id, 'employee_id' => $emp->id, 'biometric_id' => '701', 'punched_at' => '2026-04-02 09:50:00', 'source' => 'device']);
+
+        $processor = app(AttendanceProcessorService::class);
+        $processor->processDate($company, '2026-03-15');
+        $processor->processDate($company, '2026-04-02');
+
+        $during = DailyAttendance::where('employee_id', $emp->id)->whereDate('attendance_date', '2026-03-15')->firstOrFail();
+        $after = DailyAttendance::where('employee_id', $emp->id)->whereDate('attendance_date', '2026-04-02')->firstOrFail();
+
+        $this->assertEquals($ramadanShift->id, $during->shift_id);
+        $this->assertEquals($normalShift->id, $after->shift_id);
+    }
 }
