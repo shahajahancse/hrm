@@ -87,6 +87,78 @@ class ShiftHolidayController extends Controller
         return redirect()->route('shifts.index')->with('success', 'Shift schedule created.');
     }
 
+    public function updateShift(Request $request, Shift $shift): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $shift->company_id !== $company->id, 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'code' => ['nullable', 'string', 'max:30'],
+            'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
+            'in_start' => ['required'],
+            'start_time' => ['required'],
+            'late_start' => ['required'],
+            'in_end' => ['required'],
+            'lunch_time' => ['nullable'],
+            'lunch_minute' => ['nullable', 'integer', 'min:0'],
+            'out_start' => ['required'],
+            'end_time' => ['required'],
+            'out_end' => ['required'],
+            'is_night_shift' => ['nullable', 'boolean'],
+            'is_default' => ['nullable', 'boolean'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        if ($request->boolean('is_default')) {
+            Shift::where('company_id', $company->id)->where('id', '!=', $shift->id)->update(['is_default' => false]);
+        }
+
+        $grace = (int) Carbon::parse($validated['start_time'])->diffInMinutes(Carbon::parse($validated['late_start']), false);
+
+        $shift->update([
+            ...$validated,
+            'grace_minutes' => max(0, $grace),
+            'lunch_minute' => $validated['lunch_minute'] ?? 60,
+            'is_night_shift' => $request->boolean('is_night_shift'),
+            'is_default' => $request->boolean('is_default'),
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        return redirect()->route('shifts.index')->with('success', 'Shift schedule updated.');
+    }
+
+    public function destroyShift(Shift $shift): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $shift->company_id !== $company->id, 403);
+
+        $shift->delete();
+
+        return redirect()->route('shifts.index')->with('success', 'Shift schedule deleted.');
+    }
+
+    public function destroyHoliday(Holiday $holiday): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $holiday->company_id !== $company->id, 403);
+
+        $holiday->delete();
+
+        return redirect()->route('shifts.index')->with('success', 'Holiday deleted.');
+    }
+
+    public function destroyDevice(BiometricDevice $device): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $device->company_id !== $company->id, 403);
+
+        $device->delete();
+
+        return redirect()->route('shifts.index')->with('success', 'Biometric device deleted.');
+    }
+
     public function storeHoliday(Request $request): RedirectResponse
     {
         $company = $this->permissionService->activeCompany();

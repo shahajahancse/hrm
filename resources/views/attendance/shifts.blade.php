@@ -66,7 +66,7 @@
             <div class="col-lg-7">
                 <div class="card"><div class="card-body">
                     <table class="table table-bordered table-sm">
-                        <thead><tr><th>Shift</th><th>In Window</th><th>Late</th><th>Lunch</th><th>Out Window</th><th>Default</th></tr></thead>
+                        <thead><tr><th>Shift</th><th>In Window</th><th>Late</th><th>Lunch</th><th>Out Window</th><th>Default</th><th>Actions</th></tr></thead>
                         <tbody>
                             @foreach($shifts as $s)
                                 <tr>
@@ -76,6 +76,17 @@
                                     <td class="small">{{ $s->lunch_time ?? '-' }} ({{ $s->lunch_minute }}m)</td>
                                     <td class="small">{{ $s->out_start }} &rarr; <strong>{{ $s->end_time }}</strong> &rarr; {{ $s->out_end }}</td>
                                     <td>{{ $s->is_default ? 'Yes' : 'No' }}</td>
+                                    <td class="text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-shift"
+                                            data-action="{{ route('shifts.update', $s) }}"
+                                            data-shift='@json($s)'>
+                                            <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <form action="{{ route('shifts.destroy', $s) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this shift?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button>
+                                        </form>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -160,8 +171,10 @@
             </div>
             <div class="col-md-8">
                 <div class="card"><div class="card-body">
-                    <table class="table table-bordered table-sm"><thead><tr><th>Date</th><th>Title</th><th>Type</th></tr></thead>
-                        <tbody>@foreach($holidays as $h)<tr><td>{{ $h->holiday_date->format('Y-m-d') }}</td><td>{{ $h->title }}</td><td>{{ ucfirst($h->type) }}</td></tr>@endforeach</tbody>
+                    <table class="table table-bordered table-sm"><thead><tr><th>Date</th><th>Title</th><th>Type</th><th>Action</th></tr></thead>
+                        <tbody>@foreach($holidays as $h)<tr><td>{{ $h->holiday_date->format('Y-m-d') }}</td><td>{{ $h->title }}</td><td>{{ ucfirst($h->type) }}</td>
+                            <td><form action="{{ route('holidays.destroy', $h) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete holiday?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td>
+                        </tr>@endforeach</tbody>
                     </table>
                 </div></div>
             </div>
@@ -185,8 +198,10 @@
             </div>
             <div class="col-md-8">
                 <div class="card"><div class="card-body">
-                    <table class="table table-bordered table-sm"><thead><tr><th>Name</th><th>Serial</th><th>Protocol</th><th>Last Sync</th></tr></thead>
-                        <tbody>@foreach($devices as $d)<tr><td>{{ $d->name }}</td><td><code>{{ $d->serial_number }}</code></td><td>{{ $d->protocol }}</td><td>{{ $d->last_sync_at?->diffForHumans() ?? 'Never' }}</td></tr>@endforeach</tbody>
+                    <table class="table table-bordered table-sm"><thead><tr><th>Name</th><th>Serial</th><th>Protocol</th><th>Last Sync</th><th>Action</th></tr></thead>
+                        <tbody>@foreach($devices as $d)<tr><td>{{ $d->name }}</td><td><code>{{ $d->serial_number }}</code></td><td>{{ $d->protocol }}</td><td>{{ $d->last_sync_at?->diffForHumans() ?? 'Never' }}</td>
+                            <td><form action="{{ route('devices.destroy', $d) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete device?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td>
+                        </tr>@endforeach</tbody>
                     </table>
                 </div></div>
             </div>
@@ -216,4 +231,76 @@
         </div>
     </div>
 </div>
+
+<!-- Edit Shift Modal -->
+<div class="modal fade" id="editShiftModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="editShiftForm" method="POST">
+                @csrf @method('PUT')
+                <div class="modal-header">
+                    <h6 class="modal-title fw-semibold">Edit Shift Schedule</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-2">
+                        <div class="col-6"><label class="form-label small">Shift Name *</label><input type="text" name="name" id="es_name" class="form-control form-control-sm" required></div>
+                        <div class="col-6"><label class="form-label small">Code</label><input type="text" name="code" id="es_code" class="form-control form-control-sm"></div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-3"><label class="form-label small">In Start *</label><input type="time" name="in_start" id="es_in_start" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">In Time *</label><input type="time" name="start_time" id="es_start_time" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">Late Start *</label><input type="time" name="late_start" id="es_late_start" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">In End *</label><input type="time" name="in_end" id="es_in_end" class="form-control form-control-sm" required></div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-4"><label class="form-label small">Lunch Time</label><input type="time" name="lunch_time" id="es_lunch_time" class="form-control form-control-sm"></div>
+                        <div class="col-4"><label class="form-label small">Lunch Min</label><input type="number" name="lunch_minute" id="es_lunch_minute" class="form-control form-control-sm"></div>
+                        <div class="col-4 d-flex align-items-end gap-3">
+                            <div class="form-check"><input type="checkbox" name="is_default" value="1" class="form-check-input" id="es_is_default"><label class="form-check-label small" for="es_is_default">Default</label></div>
+                            <div class="form-check"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="es_is_night"><label class="form-check-label small" for="es_is_night">Night</label></div>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-4"><label class="form-label small">Out Start *</label><input type="time" name="out_start" id="es_out_start" class="form-control form-control-sm" required></div>
+                        <div class="col-4"><label class="form-label small">Out Time *</label><input type="time" name="end_time" id="es_end_time" class="form-control form-control-sm" required></div>
+                        <div class="col-4"><label class="form-label small">Out End *</label><input type="time" name="out_end" id="es_out_end" class="form-control form-control-sm" required></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Update Shift</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.btn-edit-shift').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const s = JSON.parse(this.dataset.shift);
+                const trimTime = (t) => t ? t.substring(0, 5) : '';
+                document.getElementById('editShiftForm').action = this.dataset.action;
+                document.getElementById('es_name').value = s.name || '';
+                document.getElementById('es_code').value = s.code || '';
+                document.getElementById('es_in_start').value = trimTime(s.in_start);
+                document.getElementById('es_start_time').value = trimTime(s.start_time);
+                document.getElementById('es_late_start').value = trimTime(s.late_start);
+                document.getElementById('es_in_end').value = trimTime(s.in_end);
+                document.getElementById('es_lunch_time').value = trimTime(s.lunch_time);
+                document.getElementById('es_lunch_minute').value = s.lunch_minute ?? 60;
+                document.getElementById('es_out_start').value = trimTime(s.out_start);
+                document.getElementById('es_end_time').value = trimTime(s.end_time);
+                document.getElementById('es_out_end').value = trimTime(s.out_end);
+                document.getElementById('es_is_default').checked = !!s.is_default;
+                document.getElementById('es_is_night').checked = !!s.is_night_shift;
+                new bootstrap.Modal(document.getElementById('editShiftModal')).show();
+            });
+        });
+    });
+</script>
+@endpush
