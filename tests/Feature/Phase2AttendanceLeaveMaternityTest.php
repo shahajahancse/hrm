@@ -218,4 +218,47 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $this->assertTrue($fridayRoster->is_off_day);
         $this->assertEquals($shift->id, $emp->fresh()->shift_id);
     }
+
+    public function test_rotating_roster_and_auto_shift_detection(): void
+    {
+        $company = Company::create(['name' => 'Rotate Factory', 'code' => 'RF-01', 'industry_type' => Company::INDUSTRY_GARMENTS]);
+        $perms = collect(['org.manage', 'attendance.view'])->map(fn ($n) => Permission::firstOrCreate(['name' => $n, 'guard_name' => 'web']));
+
+        app(CompanyPermissionService::class)->syncCompanyPermissions($company, $perms->pluck('id')->all());
+        $role = Role::create(['company_id' => $company->id, 'name' => 'Admin', 'guard_name' => 'web']);
+        $role->syncPermissions($perms->pluck('id')->all());
+
+        $user = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $user->assignRole($role);
+
+        $morning = Shift::create(['company_id' => $company->id, 'name' => 'Morning', 'in_start' => '05:00', 'start_time' => '06:00', 'late_start' => '06:15', 'in_end' => '08:30', 'out_start' => '13:30', 'end_time' => '14:00', 'out_end' => '17:00']);
+        $evening = Shift::create(['company_id' => $company->id, 'name' => 'Evening', 'in_start' => '13:00', 'start_time' => '14:00', 'late_start' => '14:15', 'in_end' => '16:30', 'out_start' => '21:30', 'end_time' => '22:00', 'out_end' => '23:59']);
+
+        $emp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'R-01',
+            'first_name' => 'Hasan',
+            'biometric_id' => '501',
+            'join_date' => '2026-01-01',
+            'status' => 'active',
+        ]);
+
+        // Rotate every 2 days: Dec 1-2 Morning, Dec 3-4 Evening
+        $this->actingAs($user)
+            ->post(route('rosters.store'), [
+                'shift_id' => $morning->id,
+                'rotation_shift_ids' => [$morning->id, $evening->id],
+                'rotate_every_days' => 2,
+                'from_date' => '2026-12-01',
+                'to_date' => '2026-12-04',
+                'employee_id' => $emp->id,
+            ])
+            ->assertRedirect(route('shifts.index'));
+
+        $day1 = \App\Models\ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-01')->firstOrFail();
+        $day3 = \App\Models\ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-03')->firstOrFail();
+
+        $this->assertEquals($morning->id, $day1->shift_id);
+        $this->assertEquals($evening->id, $day3->shift_id);
+    }
 }

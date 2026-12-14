@@ -43,6 +43,11 @@ class Company extends Model
         return $this->hasMany(User::class);
     }
 
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(Shift::class);
+    }
+
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class, 'company_permissions')->withTimestamps();

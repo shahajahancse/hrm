@@ -137,6 +137,7 @@ class EmployeeFormConfigService
             'first_name' => ['required', 'string', 'max:100'],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)],
             'designation_id' => ['nullable', Rule::exists('designations', 'id')->where('company_id', $companyId)],
+            'shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $companyId)],
             'join_date' => ['required', 'date'],
             'employment_type' => ['required', 'in:permanent,contractual,probation,daily'],
             'status' => ['required', 'in:active,inactive,resigned,terminated,left'],

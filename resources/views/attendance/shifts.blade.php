@@ -102,10 +102,20 @@
             <div class="col-md-5">
                 <div class="card"><div class="card-header bg-white fw-semibold">Bulk Shift / Roster Assignment</div><div class="card-body">
                     <form action="{{ route('rosters.store') }}" method="POST">@csrf
-                        <div class="mb-2"><label class="form-label small">Shift Schedule *</label>
+                        <div class="mb-2"><label class="form-label small">Primary Shift Schedule *</label>
                             <select name="shift_id" class="form-select form-select-sm" required>
                                 @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ $s->start_time }} - {{ $s->end_time }})</option>@endforeach
                             </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-8"><label class="form-label small">Rotating Shifts (Optional, Multi-Select)</label>
+                                <select name="rotation_shift_ids[]" class="form-select form-select-sm select2" multiple>
+                                    @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
+                                </select>
+                            </div>
+                            <div class="col-4"><label class="form-label small">Rotate Every (Days)</label>
+                                <input type="number" name="rotate_every_days" class="form-control form-control-sm" value="7" min="1" max="31">
+                            </div>
                         </div>
                         <div class="row g-2 mb-2">
                             <div class="col-6"><label class="form-label small">From Date *</label><input type="date" name="from_date" class="form-control form-control-sm" value="{{ now()->startOfMonth()->toDateString() }}" required></div>

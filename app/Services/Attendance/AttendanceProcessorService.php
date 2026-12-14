@@ -46,14 +46,6 @@ class AttendanceProcessorService
                 ->whereDate('roster_date', $targetDate)
                 ->first();
 
-            $shift = $roster?->shift ?? $employee->shift ?? $defaultShift;
-
-            $onLeave = LeaveApplication::where('employee_id', $employee->id)
-                ->where('status', 'approved')
-                ->whereDate('from_date', '<=', $targetDate)
-                ->whereDate('to_date', '>=', $targetDate)
-                ->exists();
-
             $logs = RawAttendanceLog::where('company_id', $company->id)
                 ->whereDate('punched_at', $targetDate)
                 ->where(function ($q) use ($employee) {
@@ -64,6 +56,17 @@ class AttendanceProcessorService
                 })
                 ->orderBy('punched_at')
                 ->get();
+
+            $shift = $roster?->shift
+                ?? $employee->shift
+                ?? $this->autoDetectShift($company, $targetDate, $logs->first()?->punched_at)
+                ?? $defaultShift;
+
+            $onLeave = LeaveApplication::where('employee_id', $employee->id)
+                ->where('status', 'approved')
+                ->whereDate('from_date', '<=', $targetDate)
+                ->whereDate('to_date', '>=', $targetDate)
+                ->exists();
 
             $inTime = $this->resolveInPunch($logs, $targetDate, $shift);
             $outTime = $this->resolveOutPunch($logs, $targetDate, $shift, $inTime);
@@ -221,5 +224,28 @@ class AttendanceProcessorService
         }
 
         return $logs->last()->punched_at;
+    }
+
+    /**
+     * Auto-detect matching shift from punch-in window (General, Morning, Evening, Night).
+     */
+    private function autoDetectShift(Company $company, string $date, ?Carbon $firstPunch): ?Shift
+    {
+        if (! $firstPunch) {
+            return null;
+        }
+
+        $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get();
+        foreach ($shifts as $shift) {
+            if ($shift->in_start && $shift->in_end) {
+                $winStart = Carbon::parse("{$date} {$shift->in_start}");
+                $winEnd = Carbon::parse("{$date} {$shift->in_end}");
+                if ($firstPunch->between($winStart, $winEnd)) {
+                    return $shift;
+                }
+            }
+        }
+
+        return null;
     }
 }

@@ -182,6 +182,9 @@ class ShiftHolidayController extends Controller
 
         $validated = $request->validate([
             'shift_id' => ['required', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
+            'rotation_shift_ids' => ['nullable', 'array'],
+            'rotation_shift_ids.*' => ['integer', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
+            'rotate_every_days' => ['nullable', 'integer', 'min:1', 'max:31'],
             'from_date' => ['required', 'date'],
             'to_date' => ['required', 'date', 'after_or_equal:from_date'],
             'employee_id' => ['nullable', Rule::exists('employees', 'id')->where('company_id', $company->id)],
@@ -203,19 +206,27 @@ class ShiftHolidayController extends Controller
         $period = CarbonPeriod::create($validated['from_date'], $validated['to_date']);
         $offDay = isset($validated['off_weekday']) && $validated['off_weekday'] !== '' ? (int) $validated['off_weekday'] : null;
 
+        $rotationPool = ! empty($validated['rotation_shift_ids'])
+            ? array_values(array_map('intval', $validated['rotation_shift_ids']))
+            : [(int) $validated['shift_id']];
+        $rotateEvery = max(1, (int) ($validated['rotate_every_days'] ?? 7));
+
         foreach ($employees as $emp) {
             if ($request->boolean('set_as_default_shift')) {
                 $emp->update(['shift_id' => $validated['shift_id']]);
             }
+            $dayIndex = 0;
             foreach ($period as $date) {
+                $poolIdx = intdiv($dayIndex, $rotateEvery) % count($rotationPool);
                 ShiftRoster::updateOrCreate(
                     ['employee_id' => $emp->id, 'roster_date' => $date->toDateString()],
                     [
                         'company_id' => $company->id,
-                        'shift_id' => $validated['shift_id'],
+                        'shift_id' => $rotationPool[$poolIdx],
                         'is_off_day' => $offDay !== null && $date->dayOfWeek === $offDay,
                     ]
                 );
+                $dayIndex++;
             }
         }
 

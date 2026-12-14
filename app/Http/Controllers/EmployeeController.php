@@ -11,6 +11,7 @@ use App\Models\Line;
 use App\Models\Operation;
 use App\Models\SalaryGrade;
 use App\Models\Section;
+use App\Models\Shift;
 use App\Models\Skill;
 use App\Models\Unit;
 use App\Models\WorkProcess;
@@ -153,6 +154,7 @@ class EmployeeController extends Controller
             'lines' => Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'designations' => Designation::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'salaryGrades' => SalaryGrade::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
+            'shifts' => Shift::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'operations' => Operation::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'workProcesses' => WorkProcess::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'skills' => Skill::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),

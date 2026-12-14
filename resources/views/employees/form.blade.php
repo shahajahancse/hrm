@@ -149,6 +149,13 @@
                         @foreach($designations as $des)<option value="{{ $des->id }}" @selected(old('designation_id', $employee?->designation_id) == $des->id)>{{ $des->name }}</option>@endforeach
                     </select>
                 </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Default Shift</label>
+                    <select name="shift_id" class="form-select form-select-sm select2">
+                        <option value="">-- Auto / Company Default --</option>
+                        @foreach($shifts as $sh)<option value="{{ $sh->id }}" @selected(old('shift_id', $employee?->shift_id) == $sh->id)>{{ $sh->name }}</option>@endforeach
+                    </select>
+                </div>
                 @if($has('salary_grade_id'))
                     <div class="col-md-3">
                         <label class="form-label small">Salary Grade{{ $star('salary_grade_id') }}</label>
