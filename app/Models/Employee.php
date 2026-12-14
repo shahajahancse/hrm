@@ -19,7 +19,7 @@ class Employee extends Model
         'employment_type', 'status',
         'basic_salary', 'gross_salary', 'com_gross_salary',
         'ot_eligible', 'eot_eligible', 'com_ot_eligible', 'piece_rate_eligible', 'maternity_eligible',
-        'is_pf_member', 'welfare_fund_deduction', 'ta_applicable', 'religion',
+        'is_pf_member', 'welfare_fund_deduction', 'ta_applicable', 'active_lunch', 'religion',
     ];
 
     protected function casts(): array
@@ -40,6 +40,7 @@ class Employee extends Model
             'maternity_eligible' => 'boolean',
             'is_pf_member' => 'boolean',
             'ta_applicable' => 'boolean',
+            'active_lunch' => 'boolean',
         ];
     }
 
