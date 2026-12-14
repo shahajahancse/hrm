@@ -188,6 +188,8 @@ class ShiftHolidayController extends Controller
             'from_date' => ['required', 'date'],
             'to_date' => ['required', 'date', 'after_or_equal:from_date'],
             'employee_id' => ['nullable', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $company->id)],
             'section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $company->id)],
             'line_id' => ['nullable', Rule::exists('lines', 'id')->where('company_id', $company->id)],
@@ -198,6 +200,8 @@ class ShiftHolidayController extends Controller
         $employees = Employee::where('company_id', $company->id)
             ->where('status', 'active')
             ->when($validated['employee_id'] ?? null, fn ($q, $id) => $q->where('id', $id))
+            ->when($validated['unit_id'] ?? null, fn ($q, $id) => $q->where('unit_id', $id))
+            ->when($validated['branch_id'] ?? null, fn ($q, $id) => $q->where('branch_id', $id))
             ->when($validated['department_id'] ?? null, fn ($q, $id) => $q->where('department_id', $id))
             ->when($validated['section_id'] ?? null, fn ($q, $id) => $q->where('section_id', $id))
             ->when($validated['line_id'] ?? null, fn ($q, $id) => $q->where('line_id', $id))

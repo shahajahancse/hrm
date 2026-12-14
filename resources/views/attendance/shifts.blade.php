@@ -122,6 +122,14 @@
                             <div class="col-6"><label class="form-label small">To Date *</label><input type="date" name="to_date" class="form-control form-control-sm" value="{{ now()->endOfMonth()->toDateString() }}" required></div>
                         </div>
                         <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small">Unit</label>
+                                <select name="unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
+                            </div>
+                            <div class="col-6"><label class="form-label small">Branch</label>
+                                <select name="branch_id" class="form-select form-select-sm"><option value="">-- All Branches --</option>@foreach($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
                             <div class="col-6"><label class="form-label small">Department</label>
                                 <select name="department_id" class="form-select form-select-sm"><option value="">-- All --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
                             </div>
@@ -144,9 +152,9 @@
                             </div>
                         </div>
                         @endif
-                        <div class="mb-2"><label class="form-label small">Specific Employee (Optional)</label>
+                        <div class="mb-2"><label class="form-label small">Specific Employee (Only for 1-Person Override)</label>
                             <select name="employee_id" class="form-select form-select-sm select2">
-                                <option value="">-- All Matching Employees --</option>
+                                <option value="">-- Bulk: All Matching Employees --</option>
                                 @foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                             </select>
                         </div>
