@@ -1,9 +1,10 @@
 @php
-    $currentCompanyId = session('active_company_id') ?? auth()->user()?->company_id;
-    $navCompany = $currentCompanyId
-        ? \App\Models\Company::find($currentCompanyId)
-        : \App\Models\Company::where('is_active', true)->first();
-    $navCompanies = \App\Models\Company::where('is_active', true)->orderBy('name')->get();
+    $permissionService = app(\App\Services\CompanyPermissionService::class);
+    $navCompany = $permissionService->activeCompany();
+    $navCompanies = auth()->user()?->hasRole('Super Admin')
+        ? \App\Models\Company::where('is_active', true)->orderBy('name')->get()
+        : collect([$navCompany])->filter();
+    $activeTheme = \App\Models\ThemeSetting::resolveFor($navCompany?->id);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -11,64 +12,102 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') — {{ config('app.name', 'Unified HRM') }}</title>
+    <title>@yield('title', 'Dashboard') — {{ $activeTheme->app_title }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        :root {
+            --hrm-primary: {{ $activeTheme->primary_color }};
+            --hrm-sidebar-bg: {{ $activeTheme->sidebar_bg }};
+            --hrm-sidebar-text: {{ $activeTheme->sidebar_text }};
+            --hrm-topbar-bg: {{ $activeTheme->topbar_bg }};
+        }
+    </style>
     @stack('styles')
 </head>
 <body>
 <div class="hrm-wrapper">
-    <!-- Sidebar -->
-    <aside id="hrmSidebar" class="hrm-sidebar">
+    <!-- Smart HRM-style Left Menu Sidebar -->
+    <aside id="hrmSidebar" class="hrm-sidebar {{ $activeTheme->layout_mode === 'compact' ? 'collapsed' : '' }}">
         <a href="{{ route('dashboard') }}" class="brand-link">
-            <i class="fa-solid fa-building-user text-primary"></i>
-            <span>Unified HRM</span>
+            <i class="fa-solid fa-building-user text-info"></i>
+            <span>{{ $activeTheme->app_title }}</span>
         </a>
 
+        <div class="sidebar-search">
+            <input id="sidebarMenuSearch" type="text" class="form-control form-control-sm" placeholder="Search menu...">
+        </div>
+
         <nav class="nav flex-column pb-4">
-            <div class="nav-section-title">Core</div>
-            <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
-                <i class="fa-solid fa-gauge-high"></i> Dashboard
-            </a>
-            <a class="nav-link {{ request()->routeIs('companies.*') ? 'active' : '' }}" href="{{ route('companies.index') }}">
-                <i class="fa-solid fa-city"></i> Companies & Profiles
+            <div class="nav-section-title">Main</div>
+            <a class="nav-link menu-searchable {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
+                <span class="nav-label"><i class="fa-solid fa-gauge-high menu-icon"></i> Dashboard</span>
             </a>
 
-            <div class="nav-section-title">Organization & HR (Phase 1)</div>
-            <a class="nav-link disabled opacity-50" href="#">
-                <i class="fa-solid fa-sitemap"></i> Org Hierarchy
+            @role('Super Admin')
+            <a class="nav-link menu-searchable {{ request()->routeIs('companies.*') ? 'active' : '' }}" href="{{ route('companies.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-city menu-icon"></i> Companies &amp; Licensing</span>
             </a>
-            <a class="nav-link disabled opacity-50" href="#">
-                <i class="fa-solid fa-users"></i> Employees
-            </a>
+            @endrole
 
-            <div class="nav-section-title">Time & Leave (Phase 2)</div>
-            <a class="nav-link disabled opacity-50" href="#">
-                <i class="fa-solid fa-fingerprint"></i> Attendance & Shifts
+            <!-- Access & Security Treeview -->
+            <div class="nav-section-title">Access &amp; Settings</div>
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuAccess" role="button" aria-expanded="{{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-user-shield menu-icon"></i> Access &amp; Theme</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
-            <a class="nav-link disabled opacity-50" href="#">
-                <i class="fa-solid fa-calendar-check"></i> Leave & Movement
-            </a>
-
-            <div class="nav-section-title">Payroll & Finance (Phase 3)</div>
-            <a class="nav-link disabled opacity-50" href="#">
-                <i class="fa-solid fa-money-check-dollar"></i> Payroll Engine
-            </a>
-            @if($navCompany?->hasFeature('compliance_dual_payroll'))
-                <a class="nav-link disabled opacity-50" href="#">
-                    <i class="fa-solid fa-shield-halved"></i> Compliance Sheet
+            <div class="collapse treeview-menu {{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'show' : '' }}" id="menuAccess">
+                @companyCan('roles.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Roles &amp; Permissions</span>
                 </a>
-            @endif
-            @if($navCompany?->hasFeature('provident_fund'))
-                <a class="nav-link disabled opacity-50" href="#">
-                    <i class="fa-solid fa-piggy-bank"></i> PF & Loans
+                @endcompanyCan
+                @companyCan('users.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Users</span>
                 </a>
-            @endif
+                @endcompanyCan
+                @companyCan('settings.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('theme.*') ? 'active' : '' }}" href="{{ route('theme.edit') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Theme &amp; Branding</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('audit.*') ? 'active' : '' }}" href="{{ route('audit.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Audit &amp; Login Logs</span>
+                </a>
+                @endcompanyCan
+            </div>
+
+            <!-- Upcoming Phases Preview (Gated by Double RBAC) -->
+            <div class="nav-section-title">HR Modules (Roadmap)</div>
+            @companyCan('org.view')
+            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
+                <span class="nav-label"><i class="fa-solid fa-sitemap menu-icon"></i> Organization (Phase 1)</span>
+            </a>
+            @endcompanyCan
+            @companyCan('employees.view')
+            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
+                <span class="nav-label"><i class="fa-solid fa-users menu-icon"></i> Employees (Phase 1)</span>
+            </a>
+            @endcompanyCan
+            @companyCan('attendance.view')
+            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
+                <span class="nav-label"><i class="fa-solid fa-fingerprint menu-icon"></i> Attendance (Phase 2)</span>
+            </a>
+            @endcompanyCan
+            @companyCan('leave.view')
+            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
+                <span class="nav-label"><i class="fa-solid fa-calendar-check menu-icon"></i> Leave &amp; Maternity</span>
+            </a>
+            @endcompanyCan
+            @companyCan('payroll.view')
+            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
+                <span class="nav-label"><i class="fa-solid fa-money-check-dollar menu-icon"></i> Payroll &amp; PF (Phase 3)</span>
+            </a>
+            @endcompanyCan
         </nav>
     </aside>
 
     <!-- Main Area -->
     <div class="hrm-main">
-        <!-- Topbar -->
         <header class="hrm-topbar d-flex align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
                 <button id="sidebarToggle" class="btn btn-sm btn-outline-secondary" type="button" title="Toggle Sidebar">
@@ -76,17 +115,15 @@
                 </button>
                 <h5 class="mb-0 fw-semibold">@yield('page-title', 'Dashboard')</h5>
                 @if($navCompany)
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle text-uppercase">
-                        {{ $navCompany->industry_type }}
-                    </span>
+                    <span class="badge bg-primary text-uppercase">{{ $navCompany->industry_type }}</span>
                 @endif
             </div>
 
             <div class="d-flex align-items-center gap-3">
-                @if($navCompanies->count() > 0)
+                @if(auth()->user()->hasRole('Super Admin') && $navCompanies->count() > 0)
                     <form action="{{ route('company.switch') }}" method="POST" class="d-flex align-items-center gap-2">
                         @csrf
-                        <select name="company_id" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width: 200px;">
+                        <select name="company_id" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width: 210px;">
                             @foreach($navCompanies as $comp)
                                 <option value="{{ $comp->id }}" @selected($navCompany?->id === $comp->id)>
                                     {{ $comp->name }} ({{ strtoupper($comp->industry_type) }})
@@ -94,6 +131,8 @@
                             @endforeach
                         </select>
                     </form>
+                @elseif($navCompany)
+                    <span class="small text-muted fw-semibold d-none d-md-inline">{{ $navCompany->name }}</span>
                 @endif
 
                 <div class="dropdown">
@@ -102,6 +141,11 @@
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li class="dropdown-header small text-muted">{{ auth()->user()->email }}</li>
+                        <li>
+                            <a class="dropdown-item" href="{{ route('profile.edit') }}">
+                                <i class="fa-solid fa-id-badge me-1"></i> My Profile &amp; Password
+                            </a>
+                        </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form action="{{ route('logout') }}" method="POST">
@@ -116,7 +160,6 @@
             </div>
         </header>
 
-        <!-- Content -->
         <main class="hrm-content">
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">

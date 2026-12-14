@@ -6,16 +6,18 @@
 @import "sweetalert2/dist/sweetalert2.min.css";
 
 :root {
-    --hrm-sidebar-width: 260px;
-    --hrm-sidebar-bg: #1e293b;
-    --hrm-sidebar-hover: #334155;
-    --hrm-sidebar-active: #0d6efd;
+    --hrm-sidebar-width: 265px;
+    --hrm-primary: #0177bc;
+    --hrm-sidebar-bg: #1a2226;
+    --hrm-sidebar-text: #b8c7ce;
+    --hrm-sidebar-hover: #2c3b41;
+    --hrm-topbar-bg: #ffffff;
 }
 
 body {
-    background-color: #f4f6f9;
+    background-color: #ecf0f5;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    font-size: 0.925rem;
+    font-size: 0.9rem;
 }
 
 .hrm-wrapper {
@@ -26,9 +28,11 @@ body {
 .hrm-sidebar {
     width: var(--hrm-sidebar-width);
     background-color: var(--hrm-sidebar-bg);
-    color: #cbd5e1;
+    color: var(--hrm-sidebar-text);
     flex-shrink: 0;
     transition: margin-left 0.25s ease;
+    display: flex;
+    flex-direction: column;
 }
 
 .hrm-sidebar.collapsed {
@@ -38,48 +42,106 @@ body {
 .hrm-sidebar .brand-link {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 1rem 1.25rem;
+    gap: 0.65rem;
+    padding: 0.9rem 1.15rem;
     color: #fff;
+    background-color: rgba(0, 0, 0, 0.18);
     font-weight: 700;
-    font-size: 1.1rem;
+    font-size: 1.05rem;
     text-decoration: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.hrm-sidebar .sidebar-search {
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.hrm-sidebar .sidebar-search input {
+    background-color: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 0.82rem;
+}
+
+.hrm-sidebar .sidebar-search input::placeholder {
+    color: rgba(255, 255, 255, 0.5);
+}
+
 .hrm-sidebar .nav-section-title {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    color: #64748b;
-    padding: 1rem 1.25rem 0.35rem;
-    font-weight: 600;
+    color: #6c8089;
+    padding: 0.85rem 1.15rem 0.3rem;
+    font-weight: 700;
 }
 
 .hrm-sidebar .nav-link {
-    color: #cbd5e1;
-    padding: 0.55rem 1.25rem;
+    color: var(--hrm-sidebar-text);
+    padding: 0.52rem 1rem;
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    border-radius: 0;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    justify-content: space-between;
+    font-size: 0.87rem;
+    font-weight: 500;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hrm-sidebar .nav-link .nav-label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
 }
 
 .hrm-sidebar .nav-link:hover {
     background-color: var(--hrm-sidebar-hover);
     color: #fff;
+    border-left-color: var(--hrm-primary);
 }
 
 .hrm-sidebar .nav-link.active {
-    background-color: var(--hrm-sidebar-active);
+    background-color: var(--hrm-sidebar-hover);
     color: #fff;
     font-weight: 600;
+    border-left-color: var(--hrm-primary);
 }
 
-.hrm-sidebar .nav-link i {
+.hrm-sidebar .nav-link i.menu-icon {
     width: 18px;
     text-align: center;
+    color: var(--hrm-primary);
+}
+
+/* Smart HRM-style Treeview Submenu */
+.hrm-sidebar .treeview-menu {
+    border-left: 3px solid color-mix(in srgb, var(--hrm-primary) 35%, transparent);
+    margin-left: 1rem;
+    padding-left: 0;
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+.hrm-sidebar .treeview-menu .nav-link {
+    padding: 0.42rem 0.85rem 0.42rem 1rem;
+    font-size: 0.83rem;
+    font-weight: 400;
+    border-left: none;
+}
+
+.hrm-sidebar .treeview-menu .nav-link:hover,
+.hrm-sidebar .treeview-menu .nav-link.active {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.hrm-sidebar .nav-chevron {
+    font-size: 0.72rem;
+    transition: transform 0.2s ease;
+}
+
+.hrm-sidebar .nav-link[aria-expanded="true"] .nav-chevron {
+    transform: rotate(90deg);
 }
 
 .hrm-main {
@@ -90,9 +152,9 @@ body {
 }
 
 .hrm-topbar {
-    background-color: #fff;
-    border-bottom: 1px solid #e2e8f0;
-    padding: 0.65rem 1.25rem;
+    background-color: var(--hrm-topbar-bg);
+    border-bottom: 1px solid #d2d6de;
+    padding: 0.6rem 1.25rem;
 }
 
 .hrm-content {
@@ -100,7 +162,17 @@ body {
     padding: 1.25rem;
 }
 
+.btn-primary, .bg-primary {
+    background-color: var(--hrm-primary) !important;
+    border-color: var(--hrm-primary) !important;
+}
+
+.text-primary {
+    color: var(--hrm-primary) !important;
+}
+
 .card {
-    border: 1px solid #e2e8f0;
+    border: 1px solid #d2d6de;
+    border-top: 3px solid var(--hrm-primary);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }

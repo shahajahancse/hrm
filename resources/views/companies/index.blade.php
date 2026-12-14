@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Companies & Industry Profiles')
-@section('page-title', 'Companies & Industry Profiles')
+@section('title', 'Companies & Licensing')
+@section('page-title', 'Companies & Licensing')
 
 @section('content')
 <div class="row g-3">
@@ -58,7 +58,10 @@
                             <th>Code</th>
                             <th>Name</th>
                             <th>Industry</th>
+                            <th>Licensed</th>
+                            <th>Users</th>
                             <th>Status</th>
+                            <th style="width: 150px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -66,11 +69,18 @@
                             <tr>
                                 <td><code>{{ $company->code }}</code></td>
                                 <td>{{ $company->name }}</td>
-                                <td><span class="badge bg-primary-subtle text-primary text-uppercase">{{ $company->industry_type }}</span></td>
+                                <td><span class="badge bg-primary text-uppercase">{{ $company->industry_type }}</span></td>
+                                <td><span class="badge bg-info text-dark">{{ $company->permissions_count }} perms</span></td>
+                                <td>{{ $company->users_count }}</td>
                                 <td>
                                     <span class="badge {{ $company->is_active ? 'bg-success' : 'bg-danger' }}">
                                         {{ $company->is_active ? 'Active' : 'Inactive' }}
                                     </span>
+                                </td>
+                                <td>
+                                    <a href="{{ route('companies.permissions', $company) }}" class="btn btn-xs btn-sm btn-outline-primary py-0 px-2" title="License Permissions">
+                                        <i class="fa-solid fa-key"></i> License
+                                    </a>
                                 </td>
                             </tr>
                         @endforeach
@@ -85,10 +95,7 @@
 @push('scripts')
 <script>
     $(function () {
-        $('#companiesTable').DataTable({
-            pageLength: 10,
-            order: [[1, 'asc']]
-        });
+        $('#companiesTable').DataTable({ pageLength: 10, order: [[1, 'asc']] });
     });
 </script>
 @endpush

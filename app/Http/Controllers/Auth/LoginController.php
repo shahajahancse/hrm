@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\LoginHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,14 @@ class LoginController extends Controller
             if (Auth::user()->company_id) {
                 $request->session()->put('active_company_id', Auth::user()->company_id);
             }
+
+            LoginHistory::create([
+                'user_id' => Auth::id(),
+                'company_id' => Auth::user()->company_id,
+                'ip_address' => $request->ip(),
+                'user_agent' => substr((string) $request->userAgent(), 0, 250),
+                'logged_in_at' => now(),
+            ]);
 
             return redirect()->intended(route('dashboard'));
         }

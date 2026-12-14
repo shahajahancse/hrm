@@ -4,7 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Spatie\Permission\Models\Permission;
 
 class Company extends Model
 {
@@ -38,6 +41,24 @@ class Company extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    public function permissions(): BelongsToMany
+    {
+        return $this->belongsToMany(Permission::class, 'company_permissions')->withTimestamps();
+    }
+
+    public function themeSetting(): HasOne
+    {
+        return $this->hasOne(ThemeSetting::class);
+    }
+
+    /**
+     * Check if a permission is licensed to this company by Super Admin.
+     */
+    public function hasLicensedPermission(string $permissionName): bool
+    {
+        return $this->permissions()->where('name', $permissionName)->exists();
     }
 
     /**
