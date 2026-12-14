@@ -13,7 +13,7 @@ class Employee extends Model
         'email', 'phone', 'gender', 'date_of_birth', 'blood_group', 'nid_no',
         'present_address', 'permanent_address', 'photo',
         'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id',
-        'designation_id', 'salary_grade_id', 'operation_id', 'work_process_id', 'skill_id',
+        'designation_id', 'salary_grade_id', 'shift_id', 'operation_id', 'work_process_id', 'skill_id',
         'proximity_card_no', 'biometric_id', 'desk_no', 'tin_no',
         'join_date', 'probation_end_date', 'confirmation_date',
         'employment_type', 'status',
@@ -55,6 +55,7 @@ class Employee extends Model
     public function line(): BelongsTo { return $this->belongsTo(Line::class); }
     public function designation(): BelongsTo { return $this->belongsTo(Designation::class); }
     public function salaryGrade(): BelongsTo { return $this->belongsTo(SalaryGrade::class); }
+    public function shift(): BelongsTo { return $this->belongsTo(Shift::class); }
     public function operation(): BelongsTo { return $this->belongsTo(Operation::class); }
     public function workProcess(): BelongsTo { return $this->belongsTo(WorkProcess::class); }
     public function skill(): BelongsTo { return $this->belongsTo(Skill::class); }

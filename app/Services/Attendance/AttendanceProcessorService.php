@@ -46,7 +46,7 @@ class AttendanceProcessorService
                 ->whereDate('roster_date', $targetDate)
                 ->first();
 
-            $shift = $roster?->shift ?? $defaultShift;
+            $shift = $roster?->shift ?? $employee->shift ?? $defaultShift;
 
             $onLeave = LeaveApplication::where('employee_id', $employee->id)
                 ->where('status', 'approved')
@@ -65,8 +65,8 @@ class AttendanceProcessorService
                 ->orderBy('punched_at')
                 ->get();
 
-            $inTime = $logs->first()?->punched_at;
-            $outTime = $logs->count() > 1 ? $logs->last()->punched_at : null;
+            $inTime = $this->resolveInPunch($logs, $targetDate, $shift);
+            $outTime = $this->resolveOutPunch($logs, $targetDate, $shift, $inTime);
 
             if ($onLeave) {
                 $status = 'leave';
@@ -162,7 +162,9 @@ class AttendanceProcessorService
             $shiftEnd->addDay();
         }
 
-        $graceEnd = $shiftStart->copy()->addMinutes($shift->grace_minutes);
+        $graceEnd = $shift->late_start
+            ? Carbon::parse("{$date} {$shift->late_start}")
+            : $shiftStart->copy()->addMinutes($shift->grace_minutes);
         $lateMinutes = $inTime->greaterThan($graceEnd) ? (int) $shiftStart->diffInMinutes($inTime) : 0;
 
         $status = $lateMinutes > 0 ? 'late' : 'present';
@@ -180,5 +182,44 @@ class AttendanceProcessorService
         }
 
         return [$status, $lateMinutes, $otMinutes, $eotMinutes];
+    }
+
+    private function resolveInPunch($logs, string $date, ?Shift $shift): ?Carbon
+    {
+        if ($logs->isEmpty()) {
+            return null;
+        }
+
+        if ($shift && $shift->in_start && $shift->in_end) {
+            $winStart = Carbon::parse("{$date} {$shift->in_start}");
+            $winEnd = Carbon::parse("{$date} {$shift->in_end}");
+            $match = $logs->first(fn ($l) => $l->punched_at->between($winStart, $winEnd));
+            if ($match) {
+                return $match->punched_at;
+            }
+        }
+
+        return $logs->first()->punched_at;
+    }
+
+    private function resolveOutPunch($logs, string $date, ?Shift $shift, ?Carbon $inTime): ?Carbon
+    {
+        if ($logs->count() <= 1) {
+            return null;
+        }
+
+        if ($shift && $shift->out_start && $shift->out_end) {
+            $winStart = Carbon::parse("{$date} {$shift->out_start}");
+            $winEnd = Carbon::parse("{$date} {$shift->out_end}");
+            if ($shift->is_night_shift && $winEnd->lessThanOrEqualTo($winStart)) {
+                $winEnd->addDay();
+            }
+            $match = $logs->reverse()->first(fn ($l) => $l->punched_at->between($winStart, $winEnd));
+            if ($match && (! $inTime || $match->punched_at->greaterThan($inTime))) {
+                return $match->punched_at;
+            }
+        }
+
+        return $logs->last()->punched_at;
     }
 }

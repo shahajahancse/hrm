@@ -113,6 +113,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/holidays', [ShiftHolidayController::class, 'storeHoliday'])->name('holidays.store');
         Route::post('/rosters', [ShiftHolidayController::class, 'storeRoster'])->name('rosters.store');
         Route::post('/biometric-devices', [ShiftHolidayController::class, 'storeDevice'])->name('devices.store');
+        Route::post('/leave-settings', [ShiftHolidayController::class, 'storeLeaveSetting'])->name('leave-settings.store');
     });
     Route::middleware('company.can:attendance.import')->group(function () {
         Route::post('/attendance/upload', [AttendanceController::class, 'uploadFile'])->name('attendance.upload');

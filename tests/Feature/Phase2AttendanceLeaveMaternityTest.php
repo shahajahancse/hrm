@@ -160,4 +160,59 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $this->assertDatabaseHas('movements', ['employee_id' => $emp->id, 'destination' => 'Motijheel Bank']);
         $this->assertDatabaseHas('gate_passes', ['employee_id' => $emp->id, 'pass_type' => 'official']);
     }
+
+    public function test_shift_schedule_punch_windows_and_bulk_roster_assignment(): void
+    {
+        $company = Company::create(['name' => 'Shift Corp', 'code' => 'SC-01', 'industry_type' => Company::INDUSTRY_CORPORATE]);
+        $perms = collect(['org.manage', 'attendance.view'])->map(fn ($n) => Permission::firstOrCreate(['name' => $n, 'guard_name' => 'web']));
+
+        app(CompanyPermissionService::class)->syncCompanyPermissions($company, $perms->pluck('id')->all());
+        $role = Role::create(['company_id' => $company->id, 'name' => 'Admin', 'guard_name' => 'web']);
+        $role->syncPermissions($perms->pluck('id')->all());
+
+        $user = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $user->assignRole($role);
+
+        $emp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'S-01',
+            'first_name' => 'Nabil',
+            'join_date' => '2026-01-01',
+            'status' => 'active',
+        ]);
+
+        // Create Shift Schedule with full Corporate/Garments punch windows
+        $this->actingAs($user)
+            ->post(route('shifts.store'), [
+                'name' => 'General Shift',
+                'in_start' => '07:00',
+                'start_time' => '09:00',
+                'late_start' => '09:15',
+                'in_end' => '12:00',
+                'lunch_time' => '13:00',
+                'lunch_minute' => 60,
+                'out_start' => '17:00',
+                'end_time' => '18:00',
+                'out_end' => '23:59',
+                'is_default' => 1,
+            ])
+            ->assertRedirect(route('shifts.index'));
+
+        $shift = Shift::where('company_id', $company->id)->where('name', 'General Shift')->firstOrFail();
+
+        // Bulk assign roster for 3 days (Thu-Sat, with Friday = 5 as off day)
+        $this->actingAs($user)
+            ->post(route('rosters.store'), [
+                'shift_id' => $shift->id,
+                'from_date' => '2026-12-10',
+                'to_date' => '2026-12-12',
+                'employee_id' => $emp->id,
+                'off_weekday' => 5,
+                'set_as_default_shift' => 1,
+            ])
+            ->assertRedirect(route('shifts.index'));
+
+        $this->assertDatabaseHas('shift_rosters', ['employee_id' => $emp->id, 'roster_date' => '2026-12-11', 'is_off_day' => true]);
+        $this->assertEquals($shift->id, $emp->fresh()->shift_id);
+    }
 }
