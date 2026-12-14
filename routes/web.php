@@ -15,6 +15,7 @@ use App\Http\Controllers\MovementGatePassController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ShiftHolidayController;
 use App\Http\Controllers\TalentCommsController;
@@ -233,4 +234,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/comms-calendar', [TalentCommsController::class, 'commsAndCalendar'])->name('comms.index');
     Route::post('/comms-calendar/notices', [TalentCommsController::class, 'storeNotice'])->name('comms.notices.store');
     Route::post('/comms-calendar/tickets', [TalentCommsController::class, 'storeTicket'])->name('comms.tickets.store');
+
+    // Phase 5: Dynamic Report Center & Exports
+    Route::middleware('company.can:reports.view')->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/attendance', [ReportController::class, 'exportAttendance'])->name('reports.attendance');
+        Route::get('/reports/payroll', [ReportController::class, 'exportPayroll'])->name('reports.payroll');
+        Route::get('/reports/pf', [ReportController::class, 'exportPf'])->name('reports.pf');
+        Route::get('/reports/store-welfare', [ReportController::class, 'exportStoreWelfare'])->name('reports.store-welfare');
+    });
 });

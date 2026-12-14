@@ -203,6 +203,12 @@
                 <span class="nav-label"><i class="fa-solid fa-bullhorn menu-icon"></i> Notices, Calendar &amp; Tickets</span>
             </a>
             @endif
+
+            @companyCan('reports.view')
+            <a class="nav-link menu-searchable {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-file-export menu-icon"></i> Reports &amp; Exports</span>
+            </a>
+            @endcompanyCan
         </nav>
     </aside>
 
