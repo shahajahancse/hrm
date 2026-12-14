@@ -54,39 +54,6 @@
                 <span class="nav-label"><i class="fa-solid fa-gauge-high menu-icon"></i> Dashboard</span>
             </a>
 
-            @role('Super Admin')
-            <a class="nav-link menu-searchable {{ request()->routeIs('companies.*') ? 'active' : '' }}" href="{{ route('companies.index') }}">
-                <span class="nav-label"><i class="fa-solid fa-city menu-icon"></i> Companies &amp; Licensing</span>
-            </a>
-            @endrole
-
-            @if($canMenu('roles.manage') || $canMenu('users.manage') || $canMenu('settings.manage'))
-            <a class="nav-link" data-bs-toggle="collapse" href="#menuAccess" role="button" aria-expanded="{{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'true' : 'false' }}">
-                <span class="nav-label"><i class="fa-solid fa-user-shield menu-icon"></i> Access &amp; Theme</span>
-                <i class="fa-solid fa-chevron-right nav-chevron"></i>
-            </a>
-            <div class="collapse treeview-menu {{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'show' : '' }}" id="menuAccess">
-                @menuCan('roles.manage')
-                <a class="nav-link menu-searchable {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Roles &amp; Permissions</span>
-                </a>
-                @endmenuCan
-                @menuCan('users.manage')
-                <a class="nav-link menu-searchable {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Users &amp; Direct Perms</span>
-                </a>
-                @endmenuCan
-                @menuCan('settings.manage')
-                <a class="nav-link menu-searchable {{ request()->routeIs('theme.*') ? 'active' : '' }}" href="{{ route('theme.edit') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Theme &amp; Branding</span>
-                </a>
-                <a class="nav-link menu-searchable {{ request()->routeIs('audit.*') ? 'active' : '' }}" href="{{ route('audit.index') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Audit &amp; Login Logs</span>
-                </a>
-                @endmenuCan
-            </div>
-            @endif
-
             <div class="nav-section-title">HR Department</div>
             @if(config('hrm_modules.modules.organization.enabled', true) && $canMenu('org.view'))
             <a class="nav-link" data-bs-toggle="collapse" href="#menuOrg" role="button" aria-expanded="{{ request()->routeIs('org.*') ? 'true' : 'false' }}">
@@ -302,6 +269,42 @@
                 <span class="nav-label"><i class="fa-solid fa-file-export menu-icon"></i> Reports &amp; Exports</span>
             </a>
             @endmenuCan
+
+            @if(auth()->user()->hasRole('Super Admin') || $canMenu('roles.manage') || $canMenu('users.manage') || $canMenu('settings.manage'))
+            <div class="nav-section-title">System &amp; Access</div>
+            @role('Super Admin')
+            <a class="nav-link menu-searchable {{ request()->routeIs('companies.*') ? 'active' : '' }}" href="{{ route('companies.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-city menu-icon"></i> Companies &amp; Licensing</span>
+            </a>
+            @endrole
+
+            @if($canMenu('roles.manage') || $canMenu('users.manage') || $canMenu('settings.manage'))
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuAccess" role="button" aria-expanded="{{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-user-shield menu-icon"></i> Access &amp; Theme</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
+            </a>
+            <div class="collapse treeview-menu {{ request()->routeIs('roles.*', 'users.*', 'theme.*', 'audit.*') ? 'show' : '' }}" id="menuAccess">
+                @menuCan('roles.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('roles.*') ? 'active' : '' }}" href="{{ route('roles.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Roles &amp; Permissions</span>
+                </a>
+                @endmenuCan
+                @menuCan('users.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('users.*') ? 'active' : '' }}" href="{{ route('users.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Users &amp; Direct Perms</span>
+                </a>
+                @endmenuCan
+                @menuCan('settings.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('theme.*') ? 'active' : '' }}" href="{{ route('theme.edit') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Theme &amp; Branding</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('audit.*') ? 'active' : '' }}" href="{{ route('audit.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Audit &amp; Login Logs</span>
+                </a>
+                @endmenuCan
+            </div>
+            @endif
+            @endif
         </nav>
     </aside>
 
