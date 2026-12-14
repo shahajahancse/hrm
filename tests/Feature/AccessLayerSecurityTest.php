@@ -7,6 +7,8 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\CompanyPermissionService;
+use App\Services\RoleTemplateService;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -67,5 +69,31 @@ class AccessLayerSecurityTest extends TestCase
                 'status' => 'active',
             ])
             ->assertSessionHasErrors('department_id');
+    }
+
+    public function test_industry_role_templates_seed_mode_and_domain_roles(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $garments = Company::create(['name' => 'Garments Co', 'code' => 'GC-1', 'industry_type' => Company::INDUSTRY_GARMENTS]);
+        $bank = Company::create(['name' => 'Bank Co', 'code' => 'BC-1', 'industry_type' => Company::INDUSTRY_BANK]);
+        $corp = Company::create(['name' => 'Corp Co', 'code' => 'CC-1', 'industry_type' => Company::INDUSTRY_CORPORATE]);
+
+        $service = app(RoleTemplateService::class);
+        $service->seedForCompany($garments);
+        $service->seedForCompany($bank);
+        $service->seedForCompany($corp);
+
+        foreach (['Actual Mode User', '7PM Compliance User', '9PM Mode User', '10PM Mode User', '12AM Mode User', 'All Mode User'] as $r) {
+            $this->assertDatabaseHas('roles', ['company_id' => $garments->id, 'name' => $r]);
+        }
+
+        foreach (['HR', 'Accounts', 'Finance', 'DG / Executive'] as $r) {
+            $this->assertDatabaseHas('roles', ['company_id' => $bank->id, 'name' => $r]);
+        }
+
+        foreach (['Admin', 'HR', 'Accounts', 'Store Keeper', 'Doc Submission'] as $r) {
+            $this->assertDatabaseHas('roles', ['company_id' => $corp->id, 'name' => $r]);
+        }
     }
 }

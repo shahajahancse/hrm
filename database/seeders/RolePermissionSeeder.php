@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\RoleTemplateService;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -13,20 +14,7 @@ class RolePermissionSeeder extends Seeder
     {
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        $permissions = [
-            'companies.view', 'companies.manage',
-            'roles.manage', 'users.manage',
-            'org.view', 'org.manage',
-            'employees.view', 'employees.create', 'employees.edit', 'employees.delete',
-            'attendance.view', 'attendance.process', 'attendance.import',
-            'leave.view', 'leave.apply', 'leave.approve',
-            'payroll.view', 'payroll.process', 'payroll.compliance',
-            'loans.view', 'loans.manage', 'loans.approve',
-            'pf.view', 'pf.manage',
-            'reports.view', 'settings.manage',
-        ];
-
-        foreach ($permissions as $permission) {
+        foreach (RoleTemplateService::allPermissions() as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
 

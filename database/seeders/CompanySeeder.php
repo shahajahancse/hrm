@@ -5,11 +5,9 @@ namespace Database\Seeders;
 use App\Models\Company;
 use App\Models\ThemeSetting;
 use App\Models\User;
-use App\Services\CompanyPermissionService;
+use App\Services\RoleTemplateService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class CompanySeeder extends Seeder
 {
@@ -61,20 +59,10 @@ class CompanySeeder extends Seeder
             ]
         );
 
-        // Seed initial licensed permissions per company (excluding platform-only companies.*)
-        $clientPermIds = Permission::whereNotIn('name', ['companies.view', 'companies.manage'])->pluck('id')->all();
-        $permissionService = app(CompanyPermissionService::class);
+        // Seed licensed permissions and industry-specific role templates per company
+        $roleTemplateService = app(RoleTemplateService::class);
         foreach ([$garments, $bank, $corporate] as $company) {
-            if ($company->permissions()->count() === 0) {
-                $permissionService->syncCompanyPermissions($company, $clientPermIds);
-            }
-
-            $companyAdminRole = Role::firstOrCreate([
-                'company_id' => $company->id,
-                'name' => 'Company Admin',
-                'guard_name' => 'web',
-            ]);
-            $companyAdminRole->syncPermissions($clientPermIds);
+            $roleTemplateService->seedForCompany($company);
         }
 
         $admin = User::firstOrCreate(

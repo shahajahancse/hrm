@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Services\CompanyPermissionService;
+use App\Services\RoleTemplateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -11,7 +12,10 @@ use Spatie\Permission\Models\Permission;
 
 class CompanyController extends Controller
 {
-    public function __construct(private readonly CompanyPermissionService $permissionService) {}
+    public function __construct(
+        private readonly CompanyPermissionService $permissionService,
+        private readonly RoleTemplateService $roleTemplateService
+    ) {}
 
     public function index(): View
     {
@@ -36,6 +40,7 @@ class CompanyController extends Controller
         ];
 
         $company = Company::create($validated);
+        $this->roleTemplateService->seedForCompany($company);
         $this->permissionService->audit('company.created', "Created company {$company->name}", Company::class, $company->id);
 
         return redirect()->route('companies.index')->with('success', 'Company created successfully.');
