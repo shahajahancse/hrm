@@ -11,6 +11,7 @@ use App\Http\Controllers\EmployeeLifecycleController;
 use App\Http\Controllers\FacilityOpsController;
 use App\Http\Controllers\LeaveMaternityController;
 use App\Http\Controllers\LoanPfController;
+use App\Http\Controllers\LunchController;
 use App\Http\Controllers\MovementGatePassController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\PayrollController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\ShiftHolidayController;
+use App\Http\Controllers\SnackCurdController;
 use App\Http\Controllers\TalentCommsController;
 use App\Http\Controllers\ThemeSettingController;
 use App\Http\Controllers\UserController;
@@ -204,14 +206,29 @@ Route::middleware('auth')->group(function () {
         Route::post('/welfare-discipline/discipline', [WelfareDisciplineController::class, 'storeDiscipline'])->name('discipline.store');
     });
 
-    // Phase 4: Lunch/Snacks, Meeting Rooms, Store, Assets & Requisitions
+    // Phase 4: Lunch Management (Separate Module from smart_hrm)
     Route::middleware('company.can:lunch.manage')->group(function () {
-        Route::get('/ops/lunch', [FacilityOpsController::class, 'lunch'])->name('ops.lunch');
-        Route::get('/ops/lunch-meetings', [FacilityOpsController::class, 'lunchAndMeetings'])->name('ops.lunch-meetings');
+        Route::get('/ops/lunch', [LunchController::class, 'index'])->name('ops.lunch');
+        Route::post('/ops/lunch/generate', [LunchController::class, 'generateToday'])->name('lunch.generate');
+        Route::post('/ops/lunch/manual', [LunchController::class, 'storeManualEntry'])->name('lunch.manual');
+        Route::patch('/ops/lunch/subscribe/{employee}', [LunchController::class, 'toggleSubscription'])->name('lunch.subscribe');
+        Route::post('/ops/lunch/packages', [LunchController::class, 'storePackage'])->name('lunch.packages.store');
+        Route::post('/ops/lunch/vendors', [LunchController::class, 'storeVendor'])->name('lunch.vendors.store');
+        Route::post('/ops/lunch/payments', [LunchController::class, 'storeVendorPayment'])->name('lunch.payments.store');
+        Route::post('/ops/lunch/off-requests', [LunchController::class, 'storeOffRequest'])->name('lunch.off-requests.store');
+
         Route::get('/ops/meeting-rooms', [FacilityOpsController::class, 'meetingRooms'])->name('ops.meeting-rooms');
-        Route::post('/ops/lunch', [FacilityOpsController::class, 'storeMeal'])->name('ops.lunch.store');
         Route::post('/ops/rooms', [FacilityOpsController::class, 'storeMeetingRoom'])->name('ops.rooms.store');
         Route::post('/ops/bookings', [FacilityOpsController::class, 'storeBooking'])->name('ops.bookings.store');
+    });
+
+    // Phase 4: Snacks & Curd Management (Separate Module from smart_hrm)
+    Route::middleware('company.can:snacks.manage')->group(function () {
+        Route::get('/ops/snacks', [SnackCurdController::class, 'index'])->name('ops.snacks');
+        Route::post('/ops/snacks/items', [SnackCurdController::class, 'storeItem'])->name('snacks.items.store');
+        Route::post('/ops/snacks/distribute', [SnackCurdController::class, 'distribute'])->name('snacks.distribute');
+        Route::post('/ops/snacks/vendors', [SnackCurdController::class, 'storeVendor'])->name('snacks.vendors.store');
+        Route::post('/ops/snacks/payments', [SnackCurdController::class, 'storePayment'])->name('snacks.payments.store');
     });
     Route::middleware('company.can:store.view')->group(function () {
         Route::get('/ops/store', [FacilityOpsController::class, 'store'])->name('ops.store');

@@ -22,7 +22,7 @@ class Phase4EnterpriseOpsTest extends TestCase
 
         $permNames = [
             'welfare.view', 'welfare.manage', 'discipline.manage',
-            'lunch.manage', 'store.view', 'store.manage', 'requisition.approve', 'kpi.manage',
+            'lunch.manage', 'snacks.manage', 'store.view', 'store.manage', 'requisition.approve', 'kpi.manage',
         ];
         $perms = collect($permNames)->map(fn ($n) => Permission::firstOrCreate(['name' => $n, 'guard_name' => 'web']));
 
@@ -50,15 +50,35 @@ class Phase4EnterpriseOpsTest extends TestCase
         ])->assertRedirect(route('welfare.index'));
         $this->assertDatabaseHas('welfare_supports', ['employee_id' => $emp->id, 'amount' => 5000]);
 
-        // Lunch / Snack
-        $this->actingAs($user)->post(route('ops.lunch.store'), [
-            'employee_id' => $emp->id,
-            'meal_date' => '2026-12-14',
-            'meal_type' => 'snack_curd',
-            'quantity' => 2,
-            'unit_cost' => 50,
+        // Separate Lunch Management (packages + auto-generate) & Snacks/Curd (stock + distribute)
+        $this->actingAs($user)->post(route('lunch.packages.store'), [
+            'name' => 'Standard Lunch',
+            'total_price' => 120,
+            'company_subsidy' => 40,
+            'is_default' => 1,
         ])->assertRedirect();
-        $this->assertDatabaseHas('lunch_snack_logs', ['employee_id' => $emp->id, 'total_cost' => 100]);
+
+        $emp->update(['active_lunch' => true]);
+        $this->actingAs($user)->post(route('lunch.generate'), ['lunch_date' => '2026-12-14'])->assertRedirect();
+        $this->assertDatabaseHas('lunch_daily_entries', ['employee_id' => $emp->id, 'employee_amount' => 80.00]);
+
+        $this->actingAs($user)->post(route('snacks.items.store'), [
+            'name' => 'Sweet Curd',
+            'category' => 'Curd',
+            'unit' => 'cup',
+            'in_qty' => 50,
+            'unit_price' => 35,
+            'entry_date' => '2026-12-14',
+        ])->assertRedirect();
+        $snackItem = \App\Models\SnackItem::where('name', 'Sweet Curd')->firstOrFail();
+
+        $this->actingAs($user)->post(route('snacks.distribute'), [
+            'snack_item_id' => $snackItem->id,
+            'employee_id' => $emp->id,
+            'snack_date' => '2026-12-14',
+            'qty' => 2,
+        ])->assertRedirect();
+        $this->assertEquals(48, $snackItem->fresh()->available_stock);
 
         // Store Item + Out Transaction
         $this->actingAs($user)->post(route('ops.store.item'), [

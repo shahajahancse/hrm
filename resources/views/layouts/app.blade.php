@@ -213,7 +213,7 @@
             </a>
             @endmenuCan
 
-            @if($canMenu('lunch.manage') || $canMenu('store.view') || $canMenu('assets.manage') || $canMenu('requisition.view'))
+            @if($canMenu('lunch.manage') || $canMenu('snacks.manage') || $canMenu('store.view') || $canMenu('assets.manage') || $canMenu('requisition.view'))
             <a class="nav-link" data-bs-toggle="collapse" href="#menuOps" role="button" aria-expanded="{{ request()->routeIs('ops.*') ? 'true' : 'false' }}">
                 <span class="nav-label"><i class="fa-solid fa-boxes-stacked menu-icon"></i> Store, Assets &amp; Facility</span>
                 <i class="fa-solid fa-chevron-right nav-chevron"></i>
@@ -236,10 +236,15 @@
                 @endmenuCan
                 @menuCan('lunch.manage')
                 <a class="nav-link menu-searchable {{ request()->routeIs('ops.lunch') ? 'active' : '' }}" href="{{ route('ops.lunch') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Lunch &amp; Snacks</span>
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Lunch Management</span>
                 </a>
                 <a class="nav-link menu-searchable {{ request()->routeIs('ops.meeting-rooms') ? 'active' : '' }}" href="{{ route('ops.meeting-rooms') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Meeting Rooms</span>
+                </a>
+                @endmenuCan
+                @menuCan('snacks.manage')
+                <a class="nav-link menu-searchable {{ request()->routeIs('ops.snacks') ? 'active' : '' }}" href="{{ route('ops.snacks') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Snacks &amp; Curd</span>
                 </a>
                 @endmenuCan
             </div>

@@ -47,7 +47,7 @@ class RoleTemplateService
             'welfare.view', 'welfare.manage', 'discipline.manage',
 
             // Corporate Facility, Store, Assets, Requisitions & Talent
-            'lunch.manage', 'store.view', 'store.manage', 'assets.manage',
+            'lunch.manage', 'snacks.manage', 'store.view', 'store.manage', 'assets.manage',
             'requisition.view', 'requisition.approve',
             'kpi.manage', 'recruitment.manage', 'reports.view',
         ];
@@ -98,7 +98,7 @@ class RoleTemplateService
             Company::INDUSTRY_GARMENTS => array_values(array_unique(array_merge($core, [
                 'maternity.manage', 'payroll.compliance',
                 'mode.actual', 'mode.7pm', 'mode.9pm', 'mode.10pm', 'mode.12am', 'mode.all',
-                'lunch.manage',
+                'lunch.manage', 'snacks.manage',
             ]))),
             Company::INDUSTRY_BANK => array_values(array_unique(array_merge($core, [
                 'accounts.view', 'accounts.manage',
@@ -107,7 +107,7 @@ class RoleTemplateService
             ]))),
             Company::INDUSTRY_CORPORATE => array_values(array_unique(array_merge($core, [
                 'accounts.view', 'accounts.manage',
-                'lunch.manage', 'assets.manage', 'requisition.view', 'requisition.approve',
+                'lunch.manage', 'snacks.manage', 'assets.manage', 'requisition.view', 'requisition.approve',
                 'kpi.manage', 'recruitment.manage',
             ]))),
             default => array_values(array_diff(
