@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BiometricDevice;
+use App\Models\Company;
+use App\Models\DailyAttendance;
+use App\Models\Employee;
+use App\Models\LeaveType;
+use App\Models\Shift;
+use App\Models\User;
+use App\Services\Attendance\AttendanceProcessorService;
+use App\Services\CompanyPermissionService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class Phase2AttendanceLeaveMaternityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_zkteco_adms_ingestion_processing_and_mode_capping(): void
+    {
+        $company = Company::create(['name' => 'Garments Co', 'code' => 'GC-01', 'industry_type' => Company::INDUSTRY_GARMENTS]);
+        Shift::create([
+            'company_id' => $company->id,
+            'name' => 'Day Shift',
+            'start_time' => '08:00:00',
+            'end_time' => '17:00:00',
+            'grace_minutes' => 15,
+            'is_default' => true,
+        ]);
+
+        $emp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'G-101',
+            'first_name' => 'Karim',
+            'biometric_id' => '101',
+            'join_date' => '2026-01-01',
+            'ot_eligible' => true,
+            'eot_eligible' => true,
+            'status' => 'active',
+        ]);
+
+        BiometricDevice::create([
+            'company_id' => $company->id,
+            'name' => 'Gate 1',
+            'serial_number' => 'ZK-999',
+            'protocol' => 'zkteco_adms',
+        ]);
+
+        // Device pushes IN 08:05 and OUT 21:00 (4 hours extra: 2h OT + 2h EOT)
+        $this->call('POST', '/iclock/cdata?SN=ZK-999&table=ATTLOG', [], [], [], [], "101\t2026-12-14 08:05:00\t0\t1\n101\t2026-12-14 21:00:00\t1\t1")
+            ->assertStatus(200)
+            ->assertSee('OK: 2');
+
+        $processor = app(AttendanceProcessorService::class);
+        $processor->processDate($company, '2026-12-14');
+
+        $row = DailyAttendance::where('employee_id', $emp->id)->whereDate('attendance_date', '2026-12-14')->firstOrFail();
+        $this->assertEquals('present', $row->status);
+        $this->assertEquals(120, $row->ot_minutes);
+        $this->assertEquals(120, $row->eot_minutes);
+
+        // 7pm compliance mode caps OT at 120 minutes and out_time at 19:00
+        $capped7pm = $processor->applyReportModeCap($row, '7pm');
+        $this->assertEquals(120, $capped7pm['total_ot_minutes']);
+        $this->assertEquals('19:00', $capped7pm['out_time']->format('H:i'));
+
+        // Actual mode returns full 240 minutes
+        $actual = $processor->applyReportModeCap($row, 'actual');
+        $this->assertEquals(240, $actual['total_ot_minutes']);
+    }
+
+    public function test_manual_attendance_manual_leave_maternity_and_movement(): void
+    {
+        $company = Company::create(['name' => 'Hybrid Co', 'code' => 'HY-01', 'industry_type' => Company::INDUSTRY_HYBRID]);
+
+        $permNames = ['attendance.view', 'attendance.manual', 'leave.view', 'leave.apply', 'leave.manual', 'leave.approve', 'maternity.manage', 'movement.manage'];
+        $perms = collect($permNames)->map(fn ($n) => Permission::firstOrCreate(['name' => $n, 'guard_name' => 'web']));
+
+        app(CompanyPermissionService::class)->syncCompanyPermissions($company, $perms->pluck('id')->all());
+        $role = Role::create(['company_id' => $company->id, 'name' => 'HR Admin', 'guard_name' => 'web']);
+        $role->syncPermissions($perms->pluck('id')->all());
+
+        $user = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $user->assignRole($role);
+
+        $emp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'H-01',
+            'first_name' => 'Salma',
+            'join_date' => '2026-01-01',
+            'status' => 'active',
+        ]);
+
+        // Manual Present Entry
+        $this->actingAs($user)
+            ->post(route('attendance.manual'), [
+                'employee_id' => $emp->id,
+                'attendance_date' => '2026-12-14',
+                'status' => 'present',
+                'in_time' => '08:00',
+                'out_time' => '18:00',
+                'ot_minutes' => 60,
+                'eot_minutes' => 0,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('daily_attendances', ['employee_id' => $emp->id, 'status' => 'present', 'is_manual' => true]);
+
+        // Manual Leave Entry
+        $leaveType = LeaveType::create(['company_id' => $company->id, 'name' => 'Casual Leave', 'code' => 'CL', 'annual_days' => 10]);
+        $this->actingAs($user)
+            ->post(route('leave.apply'), [
+                'employee_id' => $emp->id,
+                'leave_type_id' => $leaveType->id,
+                'from_date' => '2026-12-15',
+                'to_date' => '2026-12-16',
+                'is_manual_entry' => 1,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('leave_applications', ['employee_id' => $emp->id, 'status' => 'approved', 'is_manual_entry' => true]);
+        $this->assertDatabaseHas('leave_balances', ['employee_id' => $emp->id, 'leave_type_id' => $leaveType->id, 'used_days' => 2.00]);
+
+        // Maternity Entry
+        $this->actingAs($user)
+            ->post(route('maternity.store'), [
+                'employee_id' => $emp->id,
+                'leave_start_date' => '2026-12-20',
+                'leave_end_date' => '2027-04-10',
+                'first_installment_amount' => 15000,
+                'second_installment_amount' => 15000,
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('maternity_records', ['employee_id' => $emp->id, 'first_installment_amount' => 15000]);
+
+        // Movement & Gate Pass
+        $this->actingAs($user)
+            ->post(route('movement.store'), [
+                'employee_id' => $emp->id,
+                'movement_date' => '2026-12-14',
+                'out_time' => '11:00',
+                'destination' => 'Motijheel Bank',
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($user)
+            ->post(route('gatepass.store'), [
+                'employee_id' => $emp->id,
+                'pass_date' => '2026-12-14',
+                'out_time' => '14:00',
+                'pass_type' => 'official',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('movements', ['employee_id' => $emp->id, 'destination' => 'Motijheel Bank']);
+        $this->assertDatabaseHas('gate_passes', ['employee_id' => $emp->id, 'pass_type' => 'official']);
+    }
+}

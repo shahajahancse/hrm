@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Services\Attendance;
+
+use App\Models\Company;
+use App\Models\DailyAttendance;
+use App\Models\Employee;
+use App\Models\Holiday;
+use App\Models\LeaveApplication;
+use App\Models\RawAttendanceLog;
+use App\Models\Shift;
+use App\Models\ShiftRoster;
+use Carbon\Carbon;
+
+class AttendanceProcessorService
+{
+    /**
+     * Process daily attendance for all active employees of a company on a given date.
+     */
+    public function processDate(Company $company, string $date): int
+    {
+        $targetDate = Carbon::parse($date)->toDateString();
+        $defaultShift = Shift::where('company_id', $company->id)->where('is_default', true)->first()
+            ?? Shift::where('company_id', $company->id)->where('is_active', true)->first();
+
+        $isHoliday = Holiday::where('company_id', $company->id)
+            ->whereDate('holiday_date', $targetDate)
+            ->exists();
+
+        $employees = Employee::where('company_id', $company->id)
+            ->where('status', 'active')
+            ->get();
+
+        $processed = 0;
+
+        foreach ($employees as $employee) {
+            // Respect manual overrides unless explicitly re-entered manually
+            $existing = DailyAttendance::where('employee_id', $employee->id)
+                ->whereDate('attendance_date', $targetDate)
+                ->first();
+            if ($existing && $existing->is_manual) {
+                continue;
+            }
+
+            $roster = ShiftRoster::where('employee_id', $employee->id)
+                ->whereDate('roster_date', $targetDate)
+                ->first();
+
+            $shift = $roster?->shift ?? $defaultShift;
+
+            $onLeave = LeaveApplication::where('employee_id', $employee->id)
+                ->where('status', 'approved')
+                ->whereDate('from_date', '<=', $targetDate)
+                ->whereDate('to_date', '>=', $targetDate)
+                ->exists();
+
+            $logs = RawAttendanceLog::where('company_id', $company->id)
+                ->whereDate('punched_at', $targetDate)
+                ->where(function ($q) use ($employee) {
+                    $q->where('employee_id', $employee->id);
+                    if ($employee->biometric_id) {
+                        $q->orWhere('biometric_id', $employee->biometric_id);
+                    }
+                })
+                ->orderBy('punched_at')
+                ->get();
+
+            $inTime = $logs->first()?->punched_at;
+            $outTime = $logs->count() > 1 ? $logs->last()->punched_at : null;
+
+            if ($onLeave) {
+                $status = 'leave';
+                $lateMinutes = 0;
+                $otMinutes = 0;
+                $eotMinutes = 0;
+            } elseif ($isHoliday || $roster?->is_off_day) {
+                $status = $roster?->is_off_day ? 'weekend' : 'holiday';
+                $lateMinutes = 0;
+                $otMinutes = 0;
+                $eotMinutes = 0;
+            } elseif (! $inTime) {
+                $status = 'absent';
+                $lateMinutes = 0;
+                $otMinutes = 0;
+                $eotMinutes = 0;
+            } else {
+                [$status, $lateMinutes, $otMinutes, $eotMinutes] = $this->calculateTiming($targetDate, $inTime, $outTime, $shift, $employee);
+            }
+
+            DailyAttendance::updateOrCreate(
+                ['employee_id' => $employee->id, 'attendance_date' => $targetDate],
+                [
+                    'company_id' => $company->id,
+                    'shift_id' => $shift?->id,
+                    'in_time' => $inTime,
+                    'out_time' => $outTime,
+                    'status' => $status,
+                    'late_minutes' => $lateMinutes,
+                    'ot_minutes' => $otMinutes,
+                    'eot_minutes' => $eotMinutes,
+                    'is_manual' => false,
+                ]
+            );
+
+            $logs->each->update(['is_processed' => true]);
+            $processed++;
+        }
+
+        return $processed;
+    }
+
+    /**
+     * Apply Garments report mode cap (actual, 7pm, 9pm, 10pm, 12am) for display/export.
+     *
+     * @return array{out_time: ?Carbon, total_ot_minutes: int}
+     */
+    public function applyReportModeCap(DailyAttendance $row, string $mode): array
+    {
+        $totalOt = $row->ot_minutes + $row->eot_minutes;
+        if (! $row->out_time || in_array($mode, ['actual', 'all'], true)) {
+            return ['out_time' => $row->out_time, 'total_ot_minutes' => $totalOt];
+        }
+
+        $dateStr = $row->attendance_date->toDateString();
+        $capTime = match ($mode) {
+            '7pm' => Carbon::parse("{$dateStr} 19:00:00"),
+            '9pm' => Carbon::parse("{$dateStr} 21:00:00"),
+            '10pm' => Carbon::parse("{$dateStr} 22:00:00"),
+            '12am' => Carbon::parse("{$dateStr} 23:59:59"),
+            default => $row->out_time,
+        };
+
+        $cappedOut = $row->out_time->greaterThan($capTime) ? $capTime : $row->out_time;
+
+        if ($mode === '7pm') {
+            return ['out_time' => $cappedOut, 'total_ot_minutes' => min($totalOt, 120)];
+        }
+
+        $shiftEnd = $row->shift
+            ? Carbon::parse("{$dateStr} {$row->shift->end_time}")
+            : Carbon::parse("{$dateStr} 17:00:00");
+
+        $cappedOt = $cappedOut->greaterThan($shiftEnd)
+            ? (int) $shiftEnd->diffInMinutes($cappedOut)
+            : 0;
+
+        return ['out_time' => $cappedOut, 'total_ot_minutes' => min($totalOt, $cappedOt)];
+    }
+
+    /**
+     * @return array{0: string, 1: int, 2: int, 3: int}
+     */
+    private function calculateTiming(string $date, Carbon $inTime, ?Carbon $outTime, ?Shift $shift, Employee $employee): array
+    {
+        if (! $shift) {
+            return ['present', 0, 0, 0];
+        }
+
+        $shiftStart = Carbon::parse("{$date} {$shift->start_time}");
+        $shiftEnd = Carbon::parse("{$date} {$shift->end_time}");
+        if ($shift->is_night_shift && $shiftEnd->lessThanOrEqualTo($shiftStart)) {
+            $shiftEnd->addDay();
+        }
+
+        $graceEnd = $shiftStart->copy()->addMinutes($shift->grace_minutes);
+        $lateMinutes = $inTime->greaterThan($graceEnd) ? (int) $shiftStart->diffInMinutes($inTime) : 0;
+
+        $status = $lateMinutes > 0 ? 'late' : 'present';
+        if ($lateMinutes >= $shift->half_day_minutes) {
+            $status = 'half_day';
+        }
+
+        $otMinutes = 0;
+        $eotMinutes = 0;
+
+        if ($outTime && $outTime->greaterThan($shiftEnd) && ($employee->ot_eligible || $employee->eot_eligible)) {
+            $extraMinutes = (int) $shiftEnd->diffInMinutes($outTime);
+            $otMinutes = $employee->ot_eligible ? min($extraMinutes, 120) : 0;
+            $eotMinutes = ($employee->eot_eligible && $extraMinutes > 120) ? ($extraMinutes - 120) : 0;
+        }
+
+        return [$status, $lateMinutes, $otMinutes, $eotMinutes];
+    }
+}

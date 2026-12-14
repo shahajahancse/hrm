@@ -94,16 +94,42 @@
                 <span class="nav-label"><i class="fa-solid fa-users menu-icon"></i> Employees 360</span>
             </a>
             @endcompanyCan
+            @if(config('hrm_modules.modules.attendance.enabled', true))
             @companyCan('attendance.view')
-            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
-                <span class="nav-label"><i class="fa-solid fa-fingerprint menu-icon"></i> Attendance (Phase 2)</span>
+            <a class="nav-link" data-bs-toggle="collapse" href="#menuAttendance" role="button" aria-expanded="{{ request()->routeIs('shifts.*', 'attendance.*') ? 'true' : 'false' }}">
+                <span class="nav-label"><i class="fa-solid fa-fingerprint menu-icon"></i> Time &amp; Attendance</span>
+                <i class="fa-solid fa-chevron-right nav-chevron"></i>
             </a>
+            <div class="collapse treeview-menu {{ request()->routeIs('shifts.*', 'attendance.*') ? 'show' : '' }}" id="menuAttendance">
+                <a class="nav-link menu-searchable {{ request()->routeIs('shifts.*') ? 'active' : '' }}" href="{{ route('shifts.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Shifts, Holidays &amp; Devices</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('attendance.index') ? 'active' : '' }}" href="{{ route('attendance.index') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Daily &amp; Manual Entry</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('attendance.job-card') ? 'active' : '' }}" href="{{ route('attendance.job-card') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Job Card (Mode-Wise)</span>
+                </a>
+            </div>
             @endcompanyCan
+            @endif
+
+            @if(config('hrm_modules.modules.leave_maternity.enabled', true))
             @companyCan('leave.view')
-            <a class="nav-link disabled opacity-50 menu-searchable" href="#">
+            <a class="nav-link menu-searchable {{ request()->routeIs('leave.*', 'maternity.*') ? 'active' : '' }}" href="{{ route('leave.index') }}">
                 <span class="nav-label"><i class="fa-solid fa-calendar-check menu-icon"></i> Leave &amp; Maternity</span>
             </a>
             @endcompanyCan
+            @endif
+
+            @if(config('hrm_modules.modules.movement_gatepass.enabled', true))
+            @companyCan('movement.manage')
+            <a class="nav-link menu-searchable {{ request()->routeIs('movement.*') ? 'active' : '' }}" href="{{ route('movement.index') }}">
+                <span class="nav-label"><i class="fa-solid fa-route menu-icon"></i> Movement &amp; Gate Pass</span>
+            </a>
+            @endcompanyCan
+            @endif
+
             @companyCan('payroll.view')
             <a class="nav-link disabled opacity-50 menu-searchable" href="#">
                 <span class="nav-label"><i class="fa-solid fa-money-check-dollar menu-icon"></i> Payroll &amp; PF (Phase 3)</span>

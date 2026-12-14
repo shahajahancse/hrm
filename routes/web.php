@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CompanyController;
@@ -7,9 +8,12 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\EmployeeFormConfigController;
 use App\Http\Controllers\EmployeeLifecycleController;
+use App\Http\Controllers\LeaveMaternityController;
+use App\Http\Controllers\MovementGatePassController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\ShiftHolidayController;
 use App\Http\Controllers\ThemeSettingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -19,6 +23,9 @@ Route::get('/', function () {
         ? redirect()->route('dashboard')
         : redirect()->route('login');
 });
+
+// ZKTeco ADMS Biometric Device Push Endpoint
+Route::match(['get', 'post'], '/iclock/cdata', [AttendanceController::class, 'iclockCdata'])->name('iclock.cdata');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
@@ -93,5 +100,53 @@ Route::middleware('auth')->group(function () {
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
         Route::post('/employees/{employee}/submodules/{type}', [EmployeeLifecycleController::class, 'storeSubmodule'])->name('employees.submodules.store');
         Route::post('/employees/{employee}/lifecycle/{type}', [EmployeeLifecycleController::class, 'storeLifecycle'])->name('employees.lifecycle.store');
+    });
+
+    // Phase 2: Shifts, Holidays, Biometric & Attendance
+    Route::middleware('company.can:attendance.view')->group(function () {
+        Route::get('/shifts', [ShiftHolidayController::class, 'index'])->name('shifts.index');
+        Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::get('/attendance/job-card', [AttendanceController::class, 'jobCard'])->name('attendance.job-card');
+    });
+    Route::middleware('company.can:org.manage')->group(function () {
+        Route::post('/shifts', [ShiftHolidayController::class, 'storeShift'])->name('shifts.store');
+        Route::post('/holidays', [ShiftHolidayController::class, 'storeHoliday'])->name('holidays.store');
+        Route::post('/rosters', [ShiftHolidayController::class, 'storeRoster'])->name('rosters.store');
+        Route::post('/biometric-devices', [ShiftHolidayController::class, 'storeDevice'])->name('devices.store');
+    });
+    Route::middleware('company.can:attendance.import')->group(function () {
+        Route::post('/attendance/upload', [AttendanceController::class, 'uploadFile'])->name('attendance.upload');
+    });
+    Route::middleware('company.can:attendance.process')->group(function () {
+        Route::post('/attendance/process', [AttendanceController::class, 'process'])->name('attendance.process');
+    });
+    Route::middleware('company.can:attendance.manual')->group(function () {
+        Route::post('/attendance/manual', [AttendanceController::class, 'manualStore'])->name('attendance.manual');
+    });
+
+    // Phase 2: Leave, Earn Leave & Maternity
+    Route::middleware('company.can:leave.view')->group(function () {
+        Route::get('/leave', [LeaveMaternityController::class, 'index'])->name('leave.index');
+    });
+    Route::middleware('company.can:leave.apply')->group(function () {
+        Route::post('/leave/apply', [LeaveMaternityController::class, 'storeApplication'])->name('leave.apply');
+    });
+    Route::middleware('company.can:leave.approve')->group(function () {
+        Route::post('/leave/{application}/approve', [LeaveMaternityController::class, 'approve'])->name('leave.approve');
+        Route::post('/leave/{application}/reject', [LeaveMaternityController::class, 'reject'])->name('leave.reject');
+        Route::post('/leave/types', [LeaveMaternityController::class, 'storeType'])->name('leave.types.store');
+        Route::post('/leave/earn-calculate', [LeaveMaternityController::class, 'calculateEarnLeave'])->name('leave.earn.calculate');
+    });
+    Route::middleware('company.can:maternity.manage')->group(function () {
+        Route::get('/maternity', [LeaveMaternityController::class, 'maternityIndex'])->name('maternity.index');
+        Route::post('/maternity', [LeaveMaternityController::class, 'storeMaternity'])->name('maternity.store');
+    });
+
+    // Phase 2: Movement & Gate Pass
+    Route::middleware('company.can:movement.manage')->group(function () {
+        Route::get('/movement', [MovementGatePassController::class, 'index'])->name('movement.index');
+        Route::post('/movement', [MovementGatePassController::class, 'storeMovement'])->name('movement.store');
+        Route::post('/movement/{movement}/approve', [MovementGatePassController::class, 'approveMovement'])->name('movement.approve');
+        Route::post('/gate-pass', [MovementGatePassController::class, 'storeGatePass'])->name('gatepass.store');
     });
 });

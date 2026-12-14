@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BiometricDevice;
+use App\Models\DailyAttendance;
+use App\Models\Employee;
+use App\Models\Shift;
+use App\Services\Attendance\AttendanceProcessorService;
+use App\Services\Attendance\TextFileAttendanceAdapter;
+use App\Services\Attendance\ZKTecoAdmsAdapter;
+use App\Services\CompanyPermissionService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class AttendanceController extends Controller
+{
+    public function __construct(
+        private readonly CompanyPermissionService $permissionService,
+        private readonly AttendanceProcessorService $processor
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $date = $request->query('date', now()->toDateString());
+
+        $attendances = DailyAttendance::with(['employee.department', 'shift'])
+            ->where('company_id', $company->id)
+            ->whereDate('attendance_date', $date)
+            ->orderBy('employee_id')
+            ->get();
+
+        $employees = Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get();
+        $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get();
+
+        return view('attendance.index', compact('company', 'date', 'attendances', 'employees', 'shifts'));
+    }
+
+    public function uploadFile(Request $request, TextFileAttendanceAdapter $adapter): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $request->validate(['file' => ['required', 'file', 'max:10240']]);
+        $count = $adapter->ingest($company, file_get_contents($request->file('file')->getRealPath()));
+
+        $this->permissionService->audit('attendance.file_imported', "Imported {$count} raw punches");
+
+        return back()->with('success', "Imported {$count} attendance punch records.");
+    }
+
+    public function process(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate(['date' => ['required', 'date']]);
+        $count = $this->processor->processDate($company, $validated['date']);
+
+        $this->permissionService->audit('attendance.processed', "Processed attendance for {$validated['date']} ({$count} employees)");
+
+        return redirect()->route('attendance.index', ['date' => $validated['date']])
+            ->with('success', "Processed attendance for {$count} employees.");
+    }
+
+    public function manualStore(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'employee_id' => ['required', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'attendance_date' => ['required', 'date'],
+            'status' => ['required', 'in:present,late,half_day,absent,leave,holiday,weekend'],
+            'in_time' => ['nullable', 'date_format:H:i'],
+            'out_time' => ['nullable', 'date_format:H:i'],
+            'ot_minutes' => ['nullable', 'integer', 'min:0'],
+            'eot_minutes' => ['nullable', 'integer', 'min:0'],
+            'remarks' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $date = $validated['attendance_date'];
+        $inDt = ! empty($validated['in_time']) ? "{$date} {$validated['in_time']}:00" : null;
+        $outDt = ! empty($validated['out_time']) ? "{$date} {$validated['out_time']}:00" : null;
+
+        DailyAttendance::updateOrCreate(
+            ['employee_id' => $validated['employee_id'], 'attendance_date' => $date],
+            [
+                'company_id' => $company->id,
+                'status' => $validated['status'],
+                'in_time' => $inDt,
+                'out_time' => $outDt,
+                'ot_minutes' => $validated['ot_minutes'] ?? 0,
+                'eot_minutes' => $validated['eot_minutes'] ?? 0,
+                'is_manual' => true,
+                'remarks' => $validated['remarks'] ?? 'Manual entry',
+                'updated_by' => auth()->id(),
+            ]
+        );
+
+        $this->permissionService->audit('attendance.manual_entry', "Manual {$validated['status']} entry for employee #{$validated['employee_id']} on {$date}");
+
+        return redirect()->route('attendance.index', ['date' => $date])->with('success', 'Manual attendance saved.');
+    }
+
+    public function jobCard(Request $request): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $allowedModes = $this->allowedReportModes();
+        $mode = $request->query('mode', $allowedModes[0] ?? 'actual');
+        if (! in_array($mode, $allowedModes, true)) {
+            abort(403, "You do not have permission for {$mode} report mode.");
+        }
+
+        $employees = Employee::where('company_id', $company->id)->orderBy('employee_code')->get();
+        $employeeId = $request->query('employee_id', $employees->first()?->id);
+        $month = $request->query('month', now()->format('Y-m'));
+
+        $rows = collect();
+        $selectedEmployee = null;
+        if ($employeeId) {
+            $selectedEmployee = Employee::where('company_id', $company->id)->findOrFail($employeeId);
+            $rows = DailyAttendance::with('shift')
+                ->where('employee_id', $selectedEmployee->id)
+                ->where('attendance_date', 'like', "{$month}%")
+                ->orderBy('attendance_date')
+                ->get()
+                ->map(function (DailyAttendance $row) use ($mode) {
+                    $capped = $this->processor->applyReportModeCap($row, $mode);
+                    $row->setAttribute('display_out_time', $capped['out_time']);
+                    $row->setAttribute('display_ot_minutes', $capped['total_ot_minutes']);
+
+                    return $row;
+                });
+        }
+
+        return view('attendance.job_card', compact('company', 'employees', 'selectedEmployee', 'month', 'mode', 'allowedModes', 'rows'));
+    }
+
+    /**
+     * ZKTeco ADMS HTTP push endpoint (/iclock/cdata).
+     */
+    public function iclockCdata(Request $request, ZKTecoAdmsAdapter $adapter): Response
+    {
+        $sn = $request->query('SN');
+        $device = $sn ? BiometricDevice::where('serial_number', $sn)->where('is_active', true)->first() : null;
+
+        if (! $device) {
+            return response('OK', 200);
+        }
+
+        if ($request->isMethod('post') && $request->query('table') === 'ATTLOG') {
+            $count = $adapter->ingest($device->company_id ? \App\Models\Company::find($device->company_id) : null, [
+                'sn' => $sn,
+                'body' => $request->getContent(),
+            ]);
+            $device->update(['last_sync_at' => now()]);
+
+            return response("OK: {$count}", 200);
+        }
+
+        return response('OK', 200);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function allowedReportModes(): array
+    {
+        $user = auth()->user();
+        $company = $this->permissionService->activeCompany();
+        $all = ['actual', '7pm', '9pm', '10pm', '12am', 'all'];
+
+        if ($user->hasRole('Super Admin') || $this->permissionService->userCan($user, 'mode.all', $company)) {
+            return $all;
+        }
+
+        $allowed = array_values(array_filter(
+            ['actual', '7pm', '9pm', '10pm', '12am'],
+            fn (string $m) => $this->permissionService->userCan($user, "mode.{$m}", $company)
+        ));
+
+        return $allowed ?: ['7pm'];
+    }
+}
