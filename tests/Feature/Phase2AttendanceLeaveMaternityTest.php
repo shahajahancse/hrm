@@ -212,7 +212,10 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
             ])
             ->assertRedirect(route('shifts.index'));
 
-        $this->assertDatabaseHas('shift_rosters', ['employee_id' => $emp->id, 'roster_date' => '2026-12-11', 'is_off_day' => true]);
+        $fridayRoster = \App\Models\ShiftRoster::where('employee_id', $emp->id)
+            ->whereDate('roster_date', '2026-12-11')
+            ->firstOrFail();
+        $this->assertTrue($fridayRoster->is_off_day);
         $this->assertEquals($shift->id, $emp->fresh()->shift_id);
     }
 }
