@@ -60,7 +60,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('presetSmartHrm')?.addEventListener('click', function () {
             document.getElementById('primary_color').value = '#0177bc';
-            document.getElementById('sidebar_bg').value = '#1a2226';
+            document.getElementById('sidebar_bg').value = '#222d32';
             document.getElementById('sidebar_text').value = '#b8c7ce';
             document.getElementById('topbar_bg').value = '#0177bc';
             document.querySelector('select[name="layout_mode"]').value = 'expanded';

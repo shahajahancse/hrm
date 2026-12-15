@@ -8,9 +8,9 @@
 :root {
     --hrm-sidebar-width: 265px;
     --hrm-primary: #0177bc;
-    --hrm-sidebar-bg: #1a2226;
+    --hrm-sidebar-bg: #222d32;
     --hrm-sidebar-text: #b8c7ce;
-    --hrm-sidebar-hover: #2c3b41;
+    --hrm-sidebar-hover: #1e282c;
     --hrm-topbar-bg: #0177bc;
 }
 
@@ -66,7 +66,7 @@ body {
     gap: 0.65rem;
     padding: 0.9rem 1.15rem;
     color: #fff;
-    background-color: rgba(0, 0, 0, 0.18);
+    background-color: color-mix(in srgb, var(--hrm-primary) 85%, #000);
     font-weight: 700;
     font-size: 1.05rem;
     text-decoration: none;
