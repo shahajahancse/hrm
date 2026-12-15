@@ -22,17 +22,29 @@ body {
 
 .hrm-wrapper {
     display: flex;
-    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
 }
 
 .hrm-sidebar {
     width: var(--hrm-sidebar-width);
+    height: 100vh;
+    overflow-y: auto;
     background-color: var(--hrm-sidebar-bg);
     color: var(--hrm-sidebar-text);
     flex-shrink: 0;
     transition: margin-left 0.25s ease;
     display: flex;
     flex-direction: column;
+}
+
+.hrm-sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.hrm-sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
 }
 
 .hrm-sidebar.collapsed {
@@ -149,17 +161,21 @@ body {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    height: 100vh;
+    overflow: hidden;
 }
 
 .hrm-topbar {
     background-color: var(--hrm-topbar-bg);
     border-bottom: 1px solid #d2d6de;
     padding: 0.6rem 1.25rem;
+    flex-shrink: 0;
 }
 
 .hrm-content {
     flex: 1;
     padding: 1.25rem;
+    overflow-y: auto;
 }
 
 .btn-primary, .bg-primary {
