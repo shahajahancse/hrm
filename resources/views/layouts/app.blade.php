@@ -36,11 +36,15 @@
     @stack('styles')
 </head>
 <body>
+@php
+    $isLightSidebar = in_array(strtolower($activeTheme->sidebar_bg), ['#ffffff', '#fff', '#f8fafc', '#f1f5f9', '#f4f7fa'], true);
+    $isLightTopbar = in_array(strtolower($activeTheme->topbar_bg), ['#ffffff', '#fff', '#f8fafc', '#f1f5f9'], true);
+@endphp
 <div class="hrm-wrapper">
     <!-- Smart HRM-style Grouped Left Menu Sidebar -->
-    <aside id="hrmSidebar" class="hrm-sidebar {{ $activeTheme->layout_mode === 'compact' ? 'collapsed' : '' }}">
-        <a href="{{ route('dashboard') }}" class="brand-link">
-            <i class="fa-solid fa-building-user text-info"></i>
+    <aside id="hrmSidebar" class="hrm-sidebar {{ $isLightSidebar ? 'sidebar-light' : 'sidebar-dark' }} {{ $activeTheme->layout_mode === 'compact' ? 'collapsed' : '' }}">
+        <a href="{{ route('dashboard') }}" class="brand-link {{ $isLightTopbar ? 'text-dark bg-white border-bottom' : '' }}">
+            <i class="fa-solid fa-building-user {{ $isLightTopbar ? 'text-primary' : 'text-white' }}"></i>
             <span>{{ $activeTheme->app_title }}</span>
         </a>
 
@@ -310,9 +314,6 @@
 
     <!-- Main Area -->
     <div class="hrm-main">
-        @php
-            $isLightTopbar = in_array(strtolower($activeTheme->topbar_bg), ['#ffffff', '#fff', '#f8fafc', '#f1f5f9'], true);
-        @endphp
         <header class="hrm-topbar {{ $isLightTopbar ? 'topbar-dark-text' : 'topbar-light-text' }} d-flex align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
                 <button id="sidebarToggle" class="btn btn-sm {{ $isLightTopbar ? 'btn-outline-secondary' : 'btn-topbar-toggle' }}" type="button" title="Toggle Sidebar">

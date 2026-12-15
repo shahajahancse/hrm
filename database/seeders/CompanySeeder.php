@@ -53,8 +53,8 @@ class CompanySeeder extends Seeder
             [
                 'app_title' => 'Unified HRM',
                 'primary_color' => '#0177bc',
-                'sidebar_bg' => '#222d32',
-                'sidebar_text' => '#b8c7ce',
+                'sidebar_bg' => '#ffffff',
+                'sidebar_text' => '#334155',
                 'topbar_bg' => '#0177bc',
                 'layout_mode' => 'expanded',
             ]
