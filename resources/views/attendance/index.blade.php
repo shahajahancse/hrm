@@ -40,7 +40,7 @@
         <div class="card h-100"><div class="card-header bg-white fw-semibold">Manual Present / Absent / OT</div>
             <div class="card-body">
                 <form action="{{ route('attendance.manual') }}" method="POST">@csrf
-                    <select name="employee_id" class="form-select form-select-sm select2 mb-1" required>
+                    <select name="employee_id" class="form-select form-select-sm select2-employee mb-1" required>
                         @foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                     </select>
                     <div class="row g-1 mb-1">

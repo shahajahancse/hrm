@@ -9,7 +9,7 @@
         <div class="card"><div class="card-header bg-white fw-semibold">Record KPI / Appraisal</div>
             <div class="card-body">
                 <form action="{{ route('talent.kpi.store') }}" method="POST">@csrf
-                    <div class="mb-2"><label class="form-label small">Employee *</label><select name="employee_id" class="form-select form-select-sm select2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
+                    <div class="mb-2"><label class="form-label small">Employee *</label><select name="employee_id" class="form-select form-select-sm select2-employee" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
                     <div class="row g-2 mb-2">
                         <div class="col-6"><label class="form-label small">Period *</label><input type="text" name="review_period" value="2026-Q4" class="form-control form-control-sm" required></div>
                         <div class="col-6"><label class="form-label small">Goal Type *</label><select name="goal_type" class="form-select form-select-sm"><option value="main">Main Goal</option><option value="incidental">Incidental</option><option value="variable">Variable</option></select></div>

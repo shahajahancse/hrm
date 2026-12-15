@@ -22,7 +22,7 @@ class MovementGatePassController extends Controller
 
         return view('movement.index', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'movements' => Movement::with('employee')->where('company_id', $company->id)->latest('movement_date')->limit(50)->get(),
             'gatePasses' => GatePass::with('employee')->where('company_id', $company->id)->latest('pass_date')->limit(50)->get(),
         ]);

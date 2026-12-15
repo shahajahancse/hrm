@@ -19,7 +19,7 @@
                     <select name="snack_item_id" class="form-select form-select-sm mb-2" required>
                         @foreach($items as $it)<option value="{{ $it->id }}">{{ $it->name }} (Avail: {{ $it->available_stock }} {{ $it->unit }})</option>@endforeach
                     </select>
-                    <select name="employee_id" class="form-select form-select-sm select2 mb-2" required>
+                    <select name="employee_id" class="form-select form-select-sm select2-employee mb-2" required>
                         @foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                     </select>
                     <div class="row g-2 mb-3">

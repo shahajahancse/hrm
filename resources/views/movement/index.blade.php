@@ -9,7 +9,7 @@
         <div class="card mb-3"><div class="card-header bg-white fw-semibold">Record Official Movement</div>
             <div class="card-body">
                 <form action="{{ route('movement.store') }}" method="POST" class="row g-2">@csrf
-                    <div class="col-6"><select name="employee_id" class="form-select form-select-sm select2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select></div>
+                    <div class="col-6"><select name="employee_id" class="form-select form-select-sm select2-employee" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select></div>
                     <div class="col-3"><input type="date" name="movement_date" value="{{ now()->toDateString() }}" class="form-control form-control-sm" required></div>
                     <div class="col-3"><input type="time" name="out_time" class="form-control form-control-sm" required></div>
                     <div class="col-8"><input type="text" name="destination" class="form-control form-control-sm" placeholder="Destination *" required></div>
@@ -35,7 +35,7 @@
         <div class="card mb-3"><div class="card-header bg-white fw-semibold">Issue Gate Pass</div>
             <div class="card-body">
                 <form action="{{ route('gatepass.store') }}" method="POST" class="row g-2">@csrf
-                    <div class="col-6"><select name="employee_id" class="form-select form-select-sm select2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select></div>
+                    <div class="col-6"><select name="employee_id" class="form-select form-select-sm select2-employee" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select></div>
                     <div class="col-3"><input type="date" name="pass_date" value="{{ now()->toDateString() }}" class="form-control form-control-sm" required></div>
                     <div class="col-3"><input type="time" name="out_time" class="form-control form-control-sm" required></div>
                     <div class="col-4"><select name="pass_type" class="form-select form-select-sm"><option value="official">Official</option><option value="personal">Personal</option><option value="medical">Medical</option></select></div>

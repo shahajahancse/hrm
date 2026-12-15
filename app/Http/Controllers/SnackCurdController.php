@@ -24,7 +24,7 @@ class SnackCurdController extends Controller
 
         return view('ops.snacks.index', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'vendors' => SnackVendor::where('company_id', $company->id)->orderBy('name')->get(),
             'items' => SnackItem::with('vendor')->where('company_id', $company->id)->latest('entry_date')->get(),
             'distributions' => SnackDistribution::with(['item', 'employee'])->where('company_id', $company->id)->latest('snack_date')->limit(100)->get(),

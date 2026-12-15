@@ -44,12 +44,13 @@
 <div class="card">
     <div class="card-header bg-white d-flex justify-content-between">
         <span class="fw-semibold text-uppercase">{{ $sheetType }} Salary Sheet — {{ $month }}</span>
-        <span class="fw-bold text-primary">Total Net: {{ number_format($sheets->where('is_stopped', false)->sum('net_payable'), 2) }}</span>
+        <span class="fw-bold text-primary">Total Net: {{ number_format($totalNet, 2) }}</span>
     </div>
     <div class="card-body table-responsive">
         <table id="payrollTable" class="table table-bordered table-sm w-100">
             <thead>
                 <tr>
+                    <th style="width: 45px;">SL</th>
                     <th>Code</th>
                     <th>Employee</th>
                     <th>Basic</th>
@@ -62,38 +63,36 @@
                     <th>Actions</th>
                 </tr>
             </thead>
-            <tbody>
-                @foreach($sheets as $s)
-                    <tr class="{{ $s->is_stopped ? 'table-danger' : '' }}">
-                        <td><code>{{ $s->employee?->employee_code }}</code></td>
-                        <td>{{ $s->employee?->full_name }}</td>
-                        <td>{{ number_format($s->basic_salary, 2) }}</td>
-                        <td>{{ number_format($s->gross_salary, 2) }}</td>
-                        <td>{{ $s->present_days }} / {{ $s->absent_days }}</td>
-                        <td>{{ $s->ot_hours }}h ({{ number_format($s->ot_amount, 2) }})</td>
-                        <td>{{ number_format($s->attendance_bonus + $s->piece_rate_amount, 2) }}</td>
-                        <td>{{ number_format($s->total_deduction, 2) }}</td>
-                        <td class="fw-bold">{{ number_format($s->net_payable, 2) }}</td>
-                        <td class="text-nowrap">
-                            <a href="{{ route('payroll.payslip', $s) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" title="Payslip">
-                                <i class="fa-solid fa-file-invoice-dollar"></i>
-                            </a>
-                            @companyCan('payroll.process')
-                                <form action="{{ route('payroll.stop', $s) }}" method="POST" class="d-inline">@csrf
-                                    <button class="btn btn-sm btn-outline-{{ $s->is_stopped ? 'success' : 'danger' }} py-0 px-2">
-                                        {{ $s->is_stopped ? 'Release' : 'Stop' }}
-                                    </button>
-                                </form>
-                            @endcompanyCan
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
+            <tbody></tbody>
         </table>
     </div>
 </div>
 @endsection
 
 @push('scripts')
-<script>document.addEventListener('DOMContentLoaded', function () { $('#payrollTable').DataTable({ pageLength: 25 }); });</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    $('#payrollTable').DataTable({
+        processing: true,
+        serverSide: true,
+        searchDelay: 350,
+        pageLength: 25,
+        lengthMenu: [15, 25, 50, 100, 250],
+        ajax: "{{ route('payroll.index', ['month' => $month, 'sheet_type' => $sheetType]) }}",
+        columns: [
+            { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+            { data: 'employee_code', name: 'employee_code', orderable: false },
+            { data: 'employee_name', name: 'employee_name', orderable: false },
+            { data: 'basic_salary', name: 'basic_salary' },
+            { data: 'gross_salary', name: 'gross_salary' },
+            { data: 'present_absent', name: 'present_days' },
+            { data: 'ot_info', name: 'ot_amount' },
+            { data: 'bonus_prod', name: 'attendance_bonus' },
+            { data: 'total_deduction', name: 'total_deduction' },
+            { data: 'net_payable', name: 'net_payable' },
+            { data: 'actions', name: 'actions', orderable: false, searchable: false }
+        ]
+    });
+});
+</script>
 @endpush

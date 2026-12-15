@@ -41,7 +41,7 @@ class ShiftHolidayController extends Controller
             'departments' => Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'sections' => Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
             'lines' => Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'rosters' => ShiftRoster::with(['employee', 'shift'])->where('company_id', $company->id)->latest('roster_date')->limit(80)->get(),
             'ramadanSchedules' => RamadanSchedule::with(['shift', 'unit', 'branch'])->where('company_id', $company->id)->latest('from_date')->get(),
             'leaveSetting' => LeaveSetting::where('company_id', $company->id)->first(),

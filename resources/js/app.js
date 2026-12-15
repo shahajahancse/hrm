@@ -63,17 +63,53 @@ $(function () {
         width: '100%',
     });
 
-    // Global auto-DataTable for standard tables (skips already-initialized tables, .no-datatable, and colspan placeholders)
+    // High-scale AJAX Select2 for employee dropdowns (5k+ employees ready)
+    $('.select2-employee').select2({
+        theme: 'bootstrap-5',
+        width: '100%',
+        placeholder: 'Search employee by code or name...',
+        allowClear: true,
+        minimumInputLength: 0,
+        ajax: {
+            url: '/employees/search',
+            dataType: 'json',
+            delay: 250,
+            data: function (params) {
+                return {
+                    q: params.term || '',
+                    page: params.page || 1,
+                };
+            },
+            processResults: function (data) {
+                return data;
+            },
+            cache: true,
+        },
+    });
+
+    // Global auto-DataTable for standard tables (adds SL if missing + Search + Pagination)
     $('table.table').each(function () {
         const $table = $(this);
         if ($table.hasClass('no-datatable') || $.fn.DataTable.isDataTable(this)) {
             return;
         }
-        const hasThead = $table.find('thead th').length > 0;
-        const hasColspan = $table.find('tbody td[colspan]').length > 0;
-        if (! hasThead || hasColspan) {
+        const $headerRows = $table.find('thead tr');
+        const $bodyRows = $table.find('tbody tr');
+        if ($headerRows.length !== 1 || $table.find('thead th').length === 0) {
             return;
         }
+        if ($table.find('tbody td[colspan]').length > 0 || $table.find('thead th[colspan]').length > 0) {
+            return;
+        }
+
+        const firstTh = $table.find('thead tr:first th:first').text().trim().toUpperCase();
+        if (firstTh !== 'SL' && firstTh !== '#' && firstTh !== '') {
+            $table.find('thead tr:first').prepend('<th style="width:45px;">SL</th>');
+            $bodyRows.each(function (idx) {
+                $(this).prepend('<td class="text-muted">' + (idx + 1) + '</td>');
+            });
+        }
+
         $table.DataTable({
             pageLength: 25,
             lengthMenu: [15, 25, 50, 100, 250],

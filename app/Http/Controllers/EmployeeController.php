@@ -79,6 +79,44 @@ class EmployeeController extends Controller
         return view('employees.index', compact('company'));
     }
 
+    public function search(Request $request): JsonResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $q = trim((string) $request->query('q', ''));
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = 25;
+
+        $query = Employee::query()
+            ->where('company_id', $company->id)
+            ->where('status', 'active')
+            ->when($q !== '', function ($builder) use ($q) {
+                $builder->where(function ($sub) use ($q) {
+                    $sub->where('employee_code', 'like', "%{$q}%")
+                        ->orWhere('first_name', 'like', "%{$q}%")
+                        ->orWhere('last_name', 'like', "%{$q}%")
+                        ->orWhere('email', 'like', "%{$q}%");
+                });
+            })
+            ->orderBy('employee_code');
+
+        $total = $query->count();
+        $items = $query->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get(['id', 'employee_code', 'first_name', 'last_name']);
+
+        return response()->json([
+            'results' => $items->map(fn (Employee $e) => [
+                'id' => $e->id,
+                'text' => "{$e->employee_code} — {$e->full_name}",
+            ])->values(),
+            'pagination' => [
+                'more' => ($page * $perPage) < $total,
+            ],
+        ]);
+    }
+
     public function create(): View
     {
         $company = $this->permissionService->activeCompany();

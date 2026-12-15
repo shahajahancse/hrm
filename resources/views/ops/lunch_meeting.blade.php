@@ -9,7 +9,7 @@
         <div class="card mb-3"><div class="card-header bg-white fw-semibold">Record Lunch / Snacks / Curd / Iftar</div>
             <div class="card-body">
                 <form action="{{ route('ops.lunch.store') }}" method="POST" class="row g-2">@csrf
-                    <div class="col-6"><select name="employee_id" class="form-select form-select-sm select2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select></div>
+                    <div class="col-6"><select name="employee_id" class="form-select form-select-sm select2-employee" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select></div>
                     <div class="col-6"><select name="meal_type" class="form-select form-select-sm"><option value="lunch">Lunch</option><option value="snack_curd">Snacks / Curd</option><option value="iftar">Iftar</option></select></div>
                     <div class="col-4"><input type="date" name="meal_date" value="{{ now()->toDateString() }}" class="form-control form-control-sm" required></div>
                     <div class="col-2"><input type="number" name="quantity" value="1" class="form-control form-control-sm" min="1" required></div>

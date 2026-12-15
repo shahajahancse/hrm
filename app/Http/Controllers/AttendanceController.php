@@ -68,6 +68,7 @@ class AttendanceController extends Controller
         $employees = Employee::where('company_id', $company->id)
             ->where('status', 'active')
             ->orderBy('employee_code')
+            ->limit(25)
             ->get(['id', 'employee_code', 'first_name', 'last_name']);
         $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get(['id', 'name']);
 
@@ -152,7 +153,10 @@ class AttendanceController extends Controller
             abort(403, "You do not have permission for {$mode} report mode.");
         }
 
-        $employees = Employee::where('company_id', $company->id)->orderBy('employee_code')->get();
+        $employees = Employee::where('company_id', $company->id)
+            ->orderBy('employee_code')
+            ->limit(25)
+            ->get(['id', 'employee_code', 'first_name', 'last_name']);
         $employeeId = $request->query('employee_id', $employees->first()?->id);
         $month = $request->query('month', now()->format('Y-m'));
 

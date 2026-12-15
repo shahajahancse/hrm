@@ -9,7 +9,7 @@
         <form action="{{ route('attendance.job-card') }}" method="GET" class="row g-2 align-items-end">
             <div class="col-md-4">
                 <label class="form-label small">Employee</label>
-                <select name="employee_id" class="form-select form-select-sm select2">
+                <select name="employee_id" class="form-select form-select-sm select2-employee">
                     @foreach($employees as $emp)
                         <option value="{{ $emp->id }}" @selected($selectedEmployee?->id === $emp->id)>
                             {{ $emp->employee_code }} - {{ $emp->full_name }}

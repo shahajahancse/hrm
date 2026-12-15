@@ -15,10 +15,12 @@ use App\Models\SalarySheet;
 use App\Services\CompanyPermissionService;
 use App\Services\Payroll\PayrollCalculatorService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class PayrollController extends Controller
 {
@@ -27,7 +29,7 @@ class PayrollController extends Controller
         private readonly PayrollCalculatorService $calculator
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
@@ -39,15 +41,58 @@ class PayrollController extends Controller
             abort(403, 'No permission for compliance salary sheet.');
         }
 
+        if ($request->ajax()) {
+            $canProcess = $this->permissionService->userCan(auth()->user(), 'payroll.process', $company);
+            $query = SalarySheet::query()
+                ->with(['employee:id,employee_code,first_name,last_name'])
+                ->where('salary_sheets.company_id', $company->id)
+                ->where('salary_month', $month)
+                ->where('sheet_type', $sheetType)
+                ->select('salary_sheets.*');
+
+            return DataTables::eloquent($query)
+                ->addIndexColumn()
+                ->setRowClass(fn (SalarySheet $s) => $s->is_stopped ? 'table-danger' : '')
+                ->addColumn('employee_code', fn (SalarySheet $s) => '<code>' . e($s->employee?->employee_code ?? '-') . '</code>')
+                ->addColumn('employee_name', fn (SalarySheet $s) => e($s->employee?->full_name ?? '-'))
+                ->filterColumn('employee_name', function ($q, $keyword) {
+                    $q->whereHas('employee', function ($eq) use ($keyword) {
+                        $eq->where('first_name', 'like', "%{$keyword}%")
+                            ->orWhere('last_name', 'like', "%{$keyword}%")
+                            ->orWhere('employee_code', 'like', "%{$keyword}%");
+                    });
+                })
+                ->editColumn('basic_salary', fn (SalarySheet $s) => number_format($s->basic_salary, 2))
+                ->editColumn('gross_salary', fn (SalarySheet $s) => number_format($s->gross_salary, 2))
+                ->addColumn('present_absent', fn (SalarySheet $s) => $s->present_days . ' / ' . $s->absent_days)
+                ->addColumn('ot_info', fn (SalarySheet $s) => $s->ot_hours . 'h (' . number_format($s->ot_amount, 2) . ')')
+                ->addColumn('bonus_prod', fn (SalarySheet $s) => number_format($s->attendance_bonus + $s->piece_rate_amount, 2))
+                ->editColumn('total_deduction', fn (SalarySheet $s) => number_format($s->total_deduction, 2))
+                ->editColumn('net_payable', fn (SalarySheet $s) => '<span class="fw-bold">' . number_format($s->net_payable, 2) . '</span>')
+                ->addColumn('actions', function (SalarySheet $s) use ($canProcess) {
+                    $btn = '<a href="' . route('payroll.payslip', $s) . '" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" title="Payslip"><i class="fa-solid fa-file-invoice-dollar"></i></a>';
+                    if ($canProcess) {
+                        $cls = $s->is_stopped ? 'success' : 'danger';
+                        $lbl = $s->is_stopped ? 'Release' : 'Stop';
+                        $btn .= ' <form action="' . route('payroll.stop', $s) . '" method="POST" class="d-inline">'
+                            . csrf_field()
+                            . '<button class="btn btn-sm btn-outline-' . $cls . ' py-0 px-2">' . $lbl . '</button></form>';
+                    }
+
+                    return $btn;
+                })
+                ->rawColumns(['employee_code', 'net_payable', 'actions'])
+                ->make(true);
+        }
+
         $run = PayrollRun::where('company_id', $company->id)->where('salary_month', $month)->first();
-        $sheets = SalarySheet::with(['employee.department', 'employee.designation'])
-            ->where('company_id', $company->id)
+        $totalNet = (float) SalarySheet::where('company_id', $company->id)
             ->where('salary_month', $month)
             ->where('sheet_type', $sheetType)
-            ->orderBy('employee_id')
-            ->get();
+            ->where('is_stopped', false)
+            ->sum('net_payable');
 
-        return view('payroll.index', compact('company', 'month', 'sheetType', 'run', 'sheets'));
+        return view('payroll.index', compact('company', 'month', 'sheetType', 'run', 'totalNet'));
     }
 
     public function process(Request $request): RedirectResponse

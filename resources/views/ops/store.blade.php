@@ -22,7 +22,7 @@
             <div class="card-body">
                 <form action="{{ route('ops.store.txn') }}" method="POST">@csrf
                     <div class="mb-2"><label class="form-label small">Item *</label><select name="store_item_id" class="form-select form-select-sm" required>@foreach($items as $it)<option value="{{ $it->id }}">{{ $it->name }} ({{ $it->stock_qty }})</option>@endforeach</select></div>
-                    <div class="mb-2"><label class="form-label small">Employee</label><select name="employee_id" class="form-select form-select-sm select2"><option value="">-- Optional --</option>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
+                    <div class="mb-2"><label class="form-label small">Employee</label><select name="employee_id" class="form-select form-select-sm select2-employee"><option value="">-- Optional --</option>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
                     <div class="row g-2 mb-2">
                         <div class="col-4"><select name="txn_type" class="form-select form-select-sm"><option value="in">Stock In</option><option value="out">Issue Out</option><option value="return">Return</option></select></div>
                         <div class="col-3"><input type="number" name="quantity" value="1" class="form-control form-control-sm" required></div>

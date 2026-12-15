@@ -154,7 +154,7 @@
                         </div>
                         @endif
                         <div class="mb-2"><label class="form-label small">Specific Employee (Only for 1-Person Override)</label>
-                            <select name="employee_id" class="form-select form-select-sm select2">
+                            <select name="employee_id" class="form-select form-select-sm select2-employee">
                                 <option value="">-- Bulk: All Matching Employees --</option>
                                 @foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                             </select>

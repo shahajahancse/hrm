@@ -27,7 +27,7 @@ class FacilityOpsController extends Controller
 
         return view('ops.lunch', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'meals' => LunchSnackLog::with('employee')->where('company_id', $company->id)->latest('meal_date')->limit(100)->get(),
         ]);
     }
@@ -111,7 +111,7 @@ class FacilityOpsController extends Controller
 
         return view('ops.store', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'items' => StoreItem::where('company_id', $company->id)->orderBy('name')->get(),
             'transactions' => StoreTransaction::with(['item', 'employee'])->where('company_id', $company->id)->latest('txn_date')->limit(50)->get(),
         ]);
@@ -124,7 +124,7 @@ class FacilityOpsController extends Controller
 
         return view('ops.assets', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'assets' => Asset::with('employee')->where('company_id', $company->id)->orderBy('name')->get(),
         ]);
     }
@@ -136,7 +136,7 @@ class FacilityOpsController extends Controller
 
         return view('ops.requisitions', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'requisitions' => Requisition::with('employee')->where('company_id', $company->id)->latest('req_date')->limit(50)->get(),
         ]);
     }

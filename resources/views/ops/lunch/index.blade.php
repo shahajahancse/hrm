@@ -29,7 +29,7 @@
                 <div class="card"><div class="card-header bg-white fw-semibold">Manual Lunch Entry</div>
                     <div class="card-body">
                         <form action="{{ route('lunch.manual') }}" method="POST">@csrf
-                            <select name="employee_id" class="form-select form-select-sm select2 mb-2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select>
+                            <select name="employee_id" class="form-select form-select-sm select2-employee mb-2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach</select>
                             <select name="lunch_package_id" class="form-select form-select-sm mb-2"><option value="">-- Default Package --</option>@foreach($packages as $p)<option value="{{ $p->id }}">{{ $p->name }} (Emp: {{ $p->employee_payable }})</option>@endforeach</select>
                             <div class="row g-2 mb-2">
                                 <div class="col-7"><input type="date" name="lunch_date" value="{{ $date }}" class="form-control form-control-sm" required></div>
@@ -98,7 +98,7 @@
         <div class="row g-3">
             <div class="col-md-4"><div class="card"><div class="card-header bg-white fw-semibold">Lunch Off / Extra Qty Request</div><div class="card-body">
                 <form action="{{ route('lunch.off-requests.store') }}" method="POST">@csrf
-                    <select name="employee_id" class="form-select form-select-sm select2 mb-2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select>
+                    <select name="employee_id" class="form-select form-select-sm select2-employee mb-2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select>
                     <input type="date" name="request_date" value="{{ $date }}" class="form-control form-control-sm mb-2" required>
                     <select name="request_type" class="form-select form-select-sm mb-2"><option value="off">Turn Off Meal</option><option value="extra">Request Extra Qty</option></select>
                     <input type="number" name="extra_qty" value="0" class="form-control form-control-sm mb-2" placeholder="Extra Qty">

@@ -10,7 +10,7 @@
             <div class="card-body">
                 <form action="{{ route('loans.store') }}" method="POST">@csrf
                     <div class="mb-2"><label class="form-label small">Employee *</label>
-                        <select name="employee_id" class="form-select form-select-sm select2" required>
+                        <select name="employee_id" class="form-select form-select-sm select2-employee" required>
                             @foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                         </select>
                     </div>

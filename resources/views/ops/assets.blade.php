@@ -12,7 +12,7 @@
                     <div class="mb-2"><label class="form-label small">Asset Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
                     <div class="mb-2"><label class="form-label small">Asset Code *</label><input type="text" name="asset_code" class="form-control form-control-sm" required></div>
                     <div class="mb-2"><label class="form-label small">Category *</label><input type="text" name="category" value="IT" class="form-control form-control-sm" required></div>
-                    <div class="mb-3"><label class="form-label small">Assign To</label><select name="assigned_employee_id" class="form-select form-select-sm select2"><option value="">-- Unassigned --</option>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
+                    <div class="mb-3"><label class="form-label small">Assign To</label><select name="assigned_employee_id" class="form-select form-select-sm select2-employee"><option value="">-- Unassigned --</option>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
                     <button class="btn btn-primary btn-sm w-100">Save Asset</button>
                 </form>
             </div>

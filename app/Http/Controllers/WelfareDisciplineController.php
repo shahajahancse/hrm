@@ -22,7 +22,7 @@ class WelfareDisciplineController extends Controller
 
         return view('welfare.index', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'welfares' => WelfareSupport::with('employee')->where('company_id', $company->id)->latest()->get(),
             'records' => DisciplineRecognition::with('employee')->where('company_id', $company->id)->latest('incident_date')->get(),
         ]);

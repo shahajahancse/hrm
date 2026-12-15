@@ -9,7 +9,7 @@
         <div class="card"><div class="card-header bg-white fw-semibold">New Requisition</div>
             <div class="card-body">
                 <form action="{{ route('ops.req.store') }}" method="POST">@csrf
-                    <div class="mb-2"><label class="form-label small">Employee *</label><select name="employee_id" class="form-select form-select-sm select2" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
+                    <div class="mb-2"><label class="form-label small">Employee *</label><select name="employee_id" class="form-select form-select-sm select2-employee" required>@foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->full_name }}</option>@endforeach</select></div>
                     <div class="mb-2"><label class="form-label small">Type *</label><select name="req_type" class="form-select form-select-sm"><option value="bill">Bill Requisition</option><option value="mobile_bill">Mobile Bill</option><option value="travel">Travel Expense</option><option value="store_purchase">Store Purchase</option></select></div>
                     <div class="mb-2"><label class="form-label small">Title *</label><input type="text" name="title" class="form-control form-control-sm" required></div>
                     <div class="row g-2 mb-3">

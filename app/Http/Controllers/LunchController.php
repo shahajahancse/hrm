@@ -48,7 +48,7 @@ class LunchController extends Controller
             'company' => $company,
             'date' => $date,
             'month' => $month,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get(),
+            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
             'vendors' => LunchVendor::where('company_id', $company->id)->orderBy('name')->get(),
             'packages' => LunchPackage::with('vendor')->where('company_id', $company->id)->orderBy('name')->get(),
             'entries' => $entries,

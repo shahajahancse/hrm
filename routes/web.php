@@ -44,6 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/company/switch', [DashboardController::class, 'switchCompany'])->name('company.switch');
+    Route::get('/employees/search', [EmployeeController::class, 'search'])->name('employees.search');
 
     // User Profile & Password
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
