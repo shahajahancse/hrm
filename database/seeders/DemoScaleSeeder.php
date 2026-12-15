@@ -34,34 +34,34 @@ class DemoScaleSeeder extends Seeder
         $corporate = Company::where('code', 'CRP-01')->firstOrFail();
 
         $this->seedCompanyDataset($garments, 500, 'GAR', [
-            ['email' => 'garments.admin@hrm.test', 'name' => 'Garments Company Admin', 'role' => 'Company Admin', 'gender' => 'male'],
-            ['email' => 'garments.hr@hrm.test', 'name' => 'Garments HR Officer', 'role' => 'HR Officer', 'gender' => 'female'],
-            ['email' => 'garments.payroll@hrm.test', 'name' => 'Garments Payroll Officer', 'role' => 'Payroll Officer', 'gender' => 'male'],
-            ['email' => 'garments.allmode@hrm.test', 'name' => 'Garments All Mode User', 'role' => 'All Mode User', 'gender' => 'male'],
-            ['email' => 'garments.actual@hrm.test', 'name' => 'Garments Actual Mode User', 'role' => 'Actual Mode User', 'gender' => 'male'],
-            ['email' => 'garments.7pm@hrm.test', 'name' => 'Garments 7PM Mode User', 'role' => '7PM Compliance User', 'gender' => 'female'],
-            ['email' => 'garments.9pm@hrm.test', 'name' => 'Garments 9PM Mode User', 'role' => '9PM Mode User', 'gender' => 'male'],
-            ['email' => 'garments.10pm@hrm.test', 'name' => 'Garments 10PM Mode User', 'role' => '10PM Mode User', 'gender' => 'female'],
-            ['email' => 'garments.12am@hrm.test', 'name' => 'Garments 12AM Mode User', 'role' => '12AM Mode User', 'gender' => 'male'],
-            ['email' => 'garments.store@hrm.test', 'name' => 'Garments Store Keeper', 'role' => 'Store Keeper', 'gender' => 'male'],
+            ['email' => 'garments.admin@hrm.test', 'name' => 'Md. Shafiqul Islam', 'role' => 'Company Admin', 'gender' => 'male'],
+            ['email' => 'garments.hr@hrm.test', 'name' => 'Farhana Yasmin', 'role' => 'HR Officer', 'gender' => 'female'],
+            ['email' => 'garments.payroll@hrm.test', 'name' => 'Md. Tariqul Hasan', 'role' => 'Payroll Officer', 'gender' => 'male'],
+            ['email' => 'garments.allmode@hrm.test', 'name' => 'Md. Kamrul Islam', 'role' => 'All Mode User', 'gender' => 'male'],
+            ['email' => 'garments.actual@hrm.test', 'name' => 'Md. Ashraful Alam', 'role' => 'Actual Mode User', 'gender' => 'male'],
+            ['email' => 'garments.7pm@hrm.test', 'name' => 'Nusrat Jahan', 'role' => '7PM Compliance User', 'gender' => 'female'],
+            ['email' => 'garments.9pm@hrm.test', 'name' => 'Md. Mehedi Hasan', 'role' => '9PM Mode User', 'gender' => 'male'],
+            ['email' => 'garments.10pm@hrm.test', 'name' => 'Sadia Afrin', 'role' => '10PM Mode User', 'gender' => 'female'],
+            ['email' => 'garments.12am@hrm.test', 'name' => 'Md. Tanvir Ahmed', 'role' => '12AM Mode User', 'gender' => 'male'],
+            ['email' => 'garments.store@hrm.test', 'name' => 'Md. Jahidul Islam', 'role' => 'Store Keeper', 'gender' => 'male'],
         ]);
 
         $this->seedCompanyDataset($bank, 400, 'BNK', [
-            ['email' => 'bank.admin@hrm.test', 'name' => 'Bank Company Admin', 'role' => 'Company Admin', 'gender' => 'male'],
-            ['email' => 'bank.hr@hrm.test', 'name' => 'Bank HR Manager', 'role' => 'HR', 'gender' => 'female'],
-            ['email' => 'bank.accounts@hrm.test', 'name' => 'Bank Accounts Officer', 'role' => 'Accounts', 'gender' => 'male'],
-            ['email' => 'bank.finance@hrm.test', 'name' => 'Bank Finance Controller', 'role' => 'Finance', 'gender' => 'male'],
-            ['email' => 'bank.dg@hrm.test', 'name' => 'Bank DG Executive', 'role' => 'DG / Executive', 'gender' => 'male'],
-            ['email' => 'bank.store@hrm.test', 'name' => 'Bank Store Keeper', 'role' => 'Store Keeper', 'gender' => 'male'],
+            ['email' => 'bank.admin@hrm.test', 'name' => 'Md. Mahbubur Rahman', 'role' => 'Company Admin', 'gender' => 'male'],
+            ['email' => 'bank.hr@hrm.test', 'name' => 'Taslima Akter', 'role' => 'HR', 'gender' => 'female'],
+            ['email' => 'bank.accounts@hrm.test', 'name' => 'Md. Rezaul Karim', 'role' => 'Accounts', 'gender' => 'male'],
+            ['email' => 'bank.finance@hrm.test', 'name' => 'Md. Anwar Hossain', 'role' => 'Finance', 'gender' => 'male'],
+            ['email' => 'bank.dg@hrm.test', 'name' => 'AKM Fazlul Haque', 'role' => 'DG / Executive', 'gender' => 'male'],
+            ['email' => 'bank.store@hrm.test', 'name' => 'Md. Habibur Rahman', 'role' => 'Store Keeper', 'gender' => 'male'],
         ]);
 
         $this->seedCompanyDataset($corporate, 150, 'CRP', [
-            ['email' => 'corporate.admin@hrm.test', 'name' => 'Corporate Company Admin', 'role' => 'Company Admin', 'gender' => 'male'],
-            ['email' => 'corp.admin@hrm.test', 'name' => 'Smart HRM Admin', 'role' => 'Admin', 'gender' => 'male'],
-            ['email' => 'corp.hr@hrm.test', 'name' => 'Corporate HR Officer', 'role' => 'HR', 'gender' => 'female'],
-            ['email' => 'corp.accounts@hrm.test', 'name' => 'Corporate Accounts Officer', 'role' => 'Accounts', 'gender' => 'male'],
-            ['email' => 'corp.store@hrm.test', 'name' => 'Corporate Store Keeper', 'role' => 'Store Keeper', 'gender' => 'male'],
-            ['email' => 'corp.docs@hrm.test', 'name' => 'Corporate Doc Submission', 'role' => 'Doc Submission', 'gender' => 'female'],
+            ['email' => 'corporate.admin@hrm.test', 'name' => 'Md. Nazmul Haque', 'role' => 'Company Admin', 'gender' => 'male'],
+            ['email' => 'corp.admin@hrm.test', 'name' => 'Md. Rakibul Hasan', 'role' => 'Admin', 'gender' => 'male'],
+            ['email' => 'corp.hr@hrm.test', 'name' => 'Sharmin Sultana', 'role' => 'HR', 'gender' => 'female'],
+            ['email' => 'corp.accounts@hrm.test', 'name' => 'Md. Monirul Islam', 'role' => 'Accounts', 'gender' => 'male'],
+            ['email' => 'corp.store@hrm.test', 'name' => 'Md. Solaiman Kabir', 'role' => 'Store Keeper', 'gender' => 'male'],
+            ['email' => 'corp.docs@hrm.test', 'name' => 'Jannatul Ferdous', 'role' => 'Doc Submission', 'gender' => 'female'],
         ]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -76,9 +76,24 @@ class DemoScaleSeeder extends Seeder
         $roles = Role::where('company_id', $company->id)->pluck('id', 'name');
         $employeeRoleId = $roles['Employee'] ?? null;
 
-        $firstNamesMale = ['Rafiqul', 'Kamrul', 'Tariqul', 'Mahmudul', 'Saiful', 'Naimur', 'Ashraful', 'Mehedi', 'Tanvir', 'Shafiqul', 'Jahidul', 'Rashedul'];
-        $firstNamesFemale = ['Farhana', 'Nusrat', 'Sadia', 'Taslima', 'Mousumi', 'Sharmin', 'Roksana', 'Nasrin', 'Jannatul', 'Sumaiya', 'Sabina', 'Ayesha'];
-        $lastNames = ['Islam', 'Rahman', 'Hossain', 'Ahmed', 'Karim', 'Chowdhury', 'Sarkar', 'Uddin', 'Begum', 'Akter', 'Khatun', 'Mia'];
+        $firstNamesMale = [
+            'Md. Rafiqul', 'Md. Kamrul', 'Md. Tariqul', 'Md. Mahmudul', 'Md. Saiful', 'Md. Naimur',
+            'Md. Ashraful', 'Md. Mehedi', 'Md. Tanvir', 'Md. Shafiqul', 'Md. Jahidul', 'Md. Rashedul',
+            'Md. Abdur', 'Md. Nazmul', 'Md. Rakibul', 'Md. Monirul', 'Md. Habibur', 'Md. Solaiman',
+            'Md. Rezaul', 'Md. Anwar', 'Md. Delwar', 'Md. Zahangir', 'Md. Alamgir', 'Md. Mizanur',
+        ];
+        $firstNamesFemale = [
+            'Farhana', 'Nusrat', 'Sadia', 'Taslima', 'Mousumi', 'Sharmin',
+            'Roksana', 'Nasrin', 'Jannatul', 'Sumaiya', 'Sabina', 'Ayesha',
+            'Mst. Salma', 'Mst. Halima', 'Mst. Kulsum', 'Mst. Amena', 'Mst. Rehena', 'Mst. Shirin',
+            'Tania', 'Rubina', 'Shahnaz', 'Parvin', 'Morium', 'Khaleda',
+        ];
+        $lastNames = [
+            'Islam', 'Rahman', 'Hossain', 'Ahmed', 'Karim', 'Chowdhury',
+            'Sarkar', 'Uddin', 'Begum', 'Akter', 'Khatun', 'Mia',
+            'Haque', 'Talukder', 'Bhuiyan', 'Mollah', 'Howlader', 'Biswas',
+            'Sultana', 'Yasmin', 'Ferdous', 'Afrin', 'Kabir', 'Hasan',
+        ];
 
         $now = now()->format('Y-m-d H:i:s');
         $today = now()->toDateString();
@@ -124,15 +139,32 @@ class DemoScaleSeeder extends Seeder
             }
         }
 
-        // Insert users ignoring duplicates (idempotent)
+        // Insert or update names cleanly (idempotent)
         foreach (array_chunk($userRows, 200) as $chunk) {
-            DB::table('users')->insertOrIgnore($chunk);
+            DB::table('users')->upsert($chunk, ['email'], ['name', 'company_id', 'employee_code', 'is_active', 'updated_at']);
         }
 
         $usersMap = User::where('company_id', $company->id)
             ->whereIn('email', array_keys($roleAssignments))
             ->get(['id', 'email'])
             ->keyBy('email');
+
+        $existingEmpCodes = Employee::where('company_id', $company->id)
+            ->pluck('employee_code')
+            ->flip();
+
+        // Also sync names on existing employees if already seeded
+        foreach ($roleAssignments as $email => $meta) {
+            if ($existingEmpCodes->has($meta['code'])) {
+                $parts = explode(' ', $meta['name'], 2);
+                Employee::where('company_id', $company->id)
+                    ->where('employee_code', $meta['code'])
+                    ->update([
+                        'first_name' => $parts[0],
+                        'last_name' => $parts[1] ?? 'Mia',
+                    ]);
+            }
+        }
 
         // Bulk insert model_has_roles
         $modelRoleRows = [];
@@ -151,10 +183,6 @@ class DemoScaleSeeder extends Seeder
         }
 
         // Bulk insert employees
-        $existingEmpCodes = Employee::where('company_id', $company->id)
-            ->pluck('employee_code')
-            ->flip();
-
         $empRows = [];
         $deptIds = $org['departments'];
         $secIds = $org['sections'];
