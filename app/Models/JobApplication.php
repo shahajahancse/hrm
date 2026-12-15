@@ -14,5 +14,8 @@ class JobApplication extends Model
         return ['interview_at' => 'datetime'];
     }
 
-    public function jobPost(): BelongsTo { return $this->belongsTo(JobPost::class); }
+    public function jobPost(): BelongsTo
+    {
+        return $this->belongsTo(JobPost::class);
+    }
 }

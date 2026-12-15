@@ -14,5 +14,8 @@ class LunchOffRequest extends Model
         return ['request_date' => 'date'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

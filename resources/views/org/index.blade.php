@@ -199,11 +199,19 @@
                     </form>
                 </div>
             </div>
-            <div class="card"><div class="card-header bg-white fw-semibold">Add Skill</div>
+            <div class="card mb-3"><div class="card-header bg-white fw-semibold">Add Skill</div>
                 <div class="card-body">
                     <form action="{{ route('org.store', 'skills') }}" method="POST">@csrf
                         <div class="mb-2"><label class="form-label small">Skill Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
                         <button class="btn btn-primary btn-sm w-100">Save Skill</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card"><div class="card-header bg-white fw-semibold">Add Work Process</div>
+                <div class="card-body">
+                    <form action="{{ route('org.store', 'work_processes') }}" method="POST">@csrf
+                        <div class="mb-2"><label class="form-label small">Work Process *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
+                        <button class="btn btn-primary btn-sm w-100">Save Work Process</button>
                     </form>
                 </div>
             </div>
@@ -214,8 +222,11 @@
                     <tbody>@foreach($operations as $op)<tr><td>{{ $op->name }}</td><td>{{ $op->rate }}</td></tr>@endforeach</tbody>
                 </table>
             </div></div>
-            <div class="card"><div class="card-header bg-white fw-semibold">Skills</div><div class="card-body">
+            <div class="card mb-3"><div class="card-header bg-white fw-semibold">Skills</div><div class="card-body">
                 @foreach($skills as $sk)<span class="badge bg-primary me-1 mb-1">{{ $sk->name }}</span>@endforeach
+            </div></div>
+            <div class="card"><div class="card-header bg-white fw-semibold">Work Processes</div><div class="card-body">
+                @foreach($workProcesses as $wp)<span class="badge bg-info text-dark me-1 mb-1">{{ $wp->name }}</span>@endforeach
             </div></div>
         </div>
     @endif

@@ -17,5 +17,8 @@ class EarnLeave extends Model
         return ['is_paid' => 'boolean'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

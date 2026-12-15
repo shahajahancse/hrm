@@ -14,5 +14,8 @@ class Requisition extends Model
         return ['req_date' => 'date'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

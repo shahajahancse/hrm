@@ -14,6 +14,13 @@ class ShiftRoster extends Model
         return ['roster_date' => 'date', 'is_off_day' => 'boolean'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
-    public function shift(): BelongsTo { return $this->belongsTo(Shift::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
 }

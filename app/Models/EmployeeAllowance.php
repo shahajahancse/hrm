@@ -14,5 +14,8 @@ class EmployeeAllowance extends Model
         return ['is_enabled' => 'boolean'];
     }
 
-    public function allowanceSetting(): BelongsTo { return $this->belongsTo(AllowanceSetting::class); }
+    public function allowanceSetting(): BelongsTo
+    {
+        return $this->belongsTo(AllowanceSetting::class);
+    }
 }

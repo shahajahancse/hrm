@@ -19,5 +19,8 @@ class SnackItem extends Model
         return max(0, (float) $this->in_qty - (float) $this->out_qty);
     }
 
-    public function vendor(): BelongsTo { return $this->belongsTo(SnackVendor::class, 'snack_vendor_id'); }
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(SnackVendor::class, 'snack_vendor_id');
+    }
 }

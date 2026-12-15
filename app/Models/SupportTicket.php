@@ -9,5 +9,8 @@ class SupportTicket extends Model
 {
     protected $fillable = ['company_id', 'user_id', 'subject', 'priority', 'description', 'status'];
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }

@@ -33,7 +33,17 @@
             <div class="card-body">
                 <table id="atsTable" class="table table-bordered table-sm w-100">
                     <thead><tr><th>Job Post</th><th>Candidate</th><th>Email</th><th>Stage</th></tr></thead>
-                    <tbody>@foreach($applications as $app)<tr><td>{{ $app->jobPost?->title }}</td><td>{{ $app->applicant_name }}</td><td>{{ $app->email }}</td><td><span class="badge bg-info text-dark text-uppercase">{{ $app->stage }}</span></td></tr>@endforeach</tbody>
+                    <tbody>@foreach($applications as $app)<tr><td>{{ $app->jobPost?->title }}</td><td>{{ $app->applicant_name }}</td><td>{{ $app->email }}</td>
+                        <td>
+                            <form action="{{ route('talent.apps.stage', $app) }}" method="POST">@csrf @method('PATCH')
+                                <select name="stage" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    @foreach(['applied', 'shortlisted', 'interview', 'offered', 'hired', 'rejected'] as $st)
+                                        <option value="{{ $st }}" @selected($app->stage === $st)>{{ ucfirst($st) }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        </td>
+                    </tr>@endforeach</tbody>
                 </table>
             </div>
         </div>

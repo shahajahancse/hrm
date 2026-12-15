@@ -17,5 +17,8 @@ class Movement extends Model
         return ['movement_date' => 'date'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

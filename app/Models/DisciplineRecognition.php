@@ -14,5 +14,8 @@ class DisciplineRecognition extends Model
         return ['incident_date' => 'date'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

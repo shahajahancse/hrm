@@ -14,6 +14,13 @@ class MeetingBooking extends Model
         return ['booking_date' => 'date'];
     }
 
-    public function room(): BelongsTo { return $this->belongsTo(MeetingRoom::class, 'meeting_room_id'); }
-    public function user(): BelongsTo { return $this->belongsTo(User::class, 'booked_by'); }
+    public function room(): BelongsTo
+    {
+        return $this->belongsTo(MeetingRoom::class, 'meeting_room_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'booked_by');
+    }
 }

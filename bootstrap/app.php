@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureCompanyPermission;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'iclock/*',
         ]);
         $middleware->alias([
-            'company.can' => \App\Http\Middleware\EnsureCompanyPermission::class,
+            'company.can' => EnsureCompanyPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

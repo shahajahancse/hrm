@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Designation;
+use App\Models\GroupDesignation;
 use App\Models\Line;
 use App\Models\Operation;
 use App\Models\SalaryGrade;
@@ -38,6 +39,7 @@ class OrganizationController extends Controller
             'sections' => Section::with('department')->where('company_id', $company->id)->orderBy('name')->get(),
             'lines' => Line::with('section')->where('company_id', $company->id)->orderBy('name')->get(),
             'salaryGrades' => SalaryGrade::where('company_id', $company->id)->orderBy('name')->get(),
+            'groupDesignations' => GroupDesignation::where('company_id', $company->id)->orderBy('name')->get(),
             'designations' => Designation::with('salaryGrade')->where('company_id', $company->id)->orderBy('name')->get(),
             'operations' => Operation::where('company_id', $company->id)->orderBy('name')->get(),
             'workProcesses' => WorkProcess::where('company_id', $company->id)->orderBy('name')->get(),
@@ -64,6 +66,7 @@ class OrganizationController extends Controller
             'salary_grades' => SalaryGrade::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255'], 'min_salary' => ['nullable', 'numeric', 'min:0'], 'max_salary' => ['nullable', 'numeric', 'min:0']])),
             'designations' => Designation::create(['company_id' => $companyId] + $request->validate($common + ['salary_grade_id' => ['nullable', Rule::exists('salary_grades', 'id')->where('company_id', $companyId)]])),
             'operations' => Operation::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255'], 'rate' => ['nullable', 'numeric', 'min:0']])),
+            'group_designations' => GroupDesignation::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255']])),
             'work_processes' => WorkProcess::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255']])),
             'skills' => Skill::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255']])),
             default => abort(404),

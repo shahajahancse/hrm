@@ -13,6 +13,7 @@ use App\Models\GratuityLedger;
 use App\Models\LeaveSetting;
 use App\Models\Loan;
 use App\Models\LoanRepayment;
+use App\Models\LunchDailyEntry;
 use App\Models\PayrollRun;
 use App\Models\PfContribution;
 use App\Models\PfSetting;
@@ -248,8 +249,11 @@ class PayrollCalculatorService
             // Loan / Advance Repayment
             $loanDeduction = $this->processLoanDeduction($emp, $salaryMonth, $endDate);
 
-            // Welfare & Stamp
+            // Welfare, Lunch & Stamp
             $welfareDeduction = $company->hasFeature('welfare_support') ? (float) $emp->welfare_fund_deduction : 0.0;
+            $lunchDeduction = (float) LunchDailyEntry::where('employee_id', $emp->id)
+                ->whereBetween('lunch_date', [$firstDate->toDateString(), $endDate->toDateString()])
+                ->sum('employee_amount');
             $stampDeduction = ($isGarments && $payDays > 0) ? 10.0 : 0.0;
 
             // Previous month negative carry-forward (smart_hrm)
@@ -263,7 +267,7 @@ class PayrollCalculatorService
             $otAmount = $emp->ot_eligible ? round($otHours * $otRate, 2) : 0.0;
             $eotAmount = $emp->eot_eligible ? round($eotHours * $otRate, 2) : 0.0;
 
-            $totalDeduction = round($absentDeduction + $lateDeduction + $abaDeduction + $pfDeduction + $welfareDeduction + $loanDeduction + $stampDeduction + $prevDeduct, 2);
+            $totalDeduction = round($absentDeduction + $lateDeduction + $abaDeduction + $pfDeduction + $welfareDeduction + $loanDeduction + $lunchDeduction + $stampDeduction + $prevDeduct, 2);
             $netPayable = round(($actualGross + $otAmount + $attnBonus + $pieceRateAmount) - $totalDeduction, 2);
 
             SalarySheet::updateOrCreate(
@@ -297,6 +301,7 @@ class PayrollCalculatorService
                     'pf_deduction' => $pfDeduction,
                     'welfare_deduction' => $welfareDeduction,
                     'loan_deduction' => $loanDeduction,
+                    'lunch_deduction' => $lunchDeduction,
                     'stamp_deduction' => $stampDeduction,
                     'prev_deduct' => $prevDeduct,
                     'total_deduction' => $totalDeduction,

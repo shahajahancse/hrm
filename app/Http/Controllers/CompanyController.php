@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 class CompanyController extends Controller
 {
@@ -58,7 +59,7 @@ class CompanyController extends Controller
                 'is_active' => true,
             ]);
             $adminUser->assignRole(
-                \Spatie\Permission\Models\Role::where('company_id', $company->id)->where('name', 'Company Admin')->firstOrFail()
+                Role::where('company_id', $company->id)->where('name', 'Company Admin')->firstOrFail()
             );
         }
 

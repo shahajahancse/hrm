@@ -14,5 +14,8 @@ class PayrollRun extends Model
         return ['is_locked' => 'boolean', 'processed_at' => 'datetime'];
     }
 
-    public function sheets(): HasMany { return $this->hasMany(SalarySheet::class); }
+    public function sheets(): HasMany
+    {
+        return $this->hasMany(SalarySheet::class);
+    }
 }

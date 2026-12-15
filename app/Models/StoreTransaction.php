@@ -14,6 +14,13 @@ class StoreTransaction extends Model
         return ['txn_date' => 'date'];
     }
 
-    public function item(): BelongsTo { return $this->belongsTo(StoreItem::class, 'store_item_id'); }
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(StoreItem::class, 'store_item_id');
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

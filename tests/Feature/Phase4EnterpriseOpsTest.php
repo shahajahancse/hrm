@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\Employee;
+use App\Models\SnackItem;
 use App\Models\StoreItem;
 use App\Models\User;
 use App\Services\CompanyPermissionService;
@@ -70,7 +71,7 @@ class Phase4EnterpriseOpsTest extends TestCase
             'unit_price' => 35,
             'entry_date' => '2026-12-14',
         ])->assertRedirect();
-        $snackItem = \App\Models\SnackItem::where('name', 'Sweet Curd')->firstOrFail();
+        $snackItem = SnackItem::where('name', 'Sweet Curd')->firstOrFail();
 
         $this->actingAs($user)->post(route('snacks.distribute'), [
             'snack_item_id' => $snackItem->id,

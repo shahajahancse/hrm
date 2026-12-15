@@ -14,6 +14,13 @@ class SnackDistribution extends Model
         return ['snack_date' => 'date'];
     }
 
-    public function item(): BelongsTo { return $this->belongsTo(SnackItem::class, 'snack_item_id'); }
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(SnackItem::class, 'snack_item_id');
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

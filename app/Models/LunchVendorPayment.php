@@ -14,5 +14,8 @@ class LunchVendorPayment extends Model
         return ['payment_date' => 'date'];
     }
 
-    public function vendor(): BelongsTo { return $this->belongsTo(LunchVendor::class, 'lunch_vendor_id'); }
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(LunchVendor::class, 'lunch_vendor_id');
+    }
 }

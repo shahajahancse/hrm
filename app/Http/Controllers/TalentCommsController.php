@@ -105,6 +105,20 @@ class TalentCommsController extends Controller
         return back()->with('success', 'Candidate added to ATS.');
     }
 
+    public function updateApplicationStage(Request $request, JobApplication $application): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $application->company_id !== $company->id, 403);
+
+        $validated = $request->validate([
+            'stage' => ['required', 'in:applied,shortlisted,interview,offered,hired,rejected'],
+        ]);
+
+        $application->update(['stage' => $validated['stage']]);
+
+        return back()->with('success', 'Candidate stage updated.');
+    }
+
     public function notices(): View
     {
         $company = $this->permissionService->activeCompany();
@@ -176,5 +190,19 @@ class TalentCommsController extends Controller
         SupportTicket::create(['company_id' => $company->id, 'user_id' => auth()->id(), ...$validated]);
 
         return back()->with('success', 'Support ticket opened.');
+    }
+
+    public function updateTicketStatus(Request $request, SupportTicket $ticket): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $ticket->company_id !== $company->id, 403);
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:open,in_progress,resolved'],
+        ]);
+
+        $ticket->update(['status' => $validated['status']]);
+
+        return back()->with('success', 'Ticket status updated.');
     }
 }

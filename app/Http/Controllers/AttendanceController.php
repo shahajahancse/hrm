@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BiometricDevice;
+use App\Models\Company;
 use App\Models\DailyAttendance;
 use App\Models\Employee;
 use App\Models\Shift;
@@ -158,7 +159,7 @@ class AttendanceController extends Controller
         }
 
         if ($request->isMethod('post') && $request->query('table') === 'ATTLOG') {
-            $count = $adapter->ingest($device->company_id ? \App\Models\Company::find($device->company_id) : null, [
+            $count = $adapter->ingest($device->company_id ? Company::find($device->company_id) : null, [
                 'sn' => $sn,
                 'body' => $request->getContent(),
             ]);

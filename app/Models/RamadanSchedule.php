@@ -22,7 +22,18 @@ class RamadanSchedule extends Model
         ];
     }
 
-    public function shift(): BelongsTo { return $this->belongsTo(Shift::class); }
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class); }
-    public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
 }

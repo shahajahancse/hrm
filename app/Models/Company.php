@@ -14,8 +14,11 @@ class Company extends Model
     use HasFactory;
 
     public const INDUSTRY_BANK = 'bank';
+
     public const INDUSTRY_GARMENTS = 'garments';
+
     public const INDUSTRY_CORPORATE = 'corporate';
+
     public const INDUSTRY_HYBRID = 'hybrid';
 
     protected $fillable = [

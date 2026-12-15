@@ -9,5 +9,8 @@ class PfContribution extends Model
 {
     protected $fillable = ['company_id', 'employee_id', 'salary_month', 'employee_amount', 'employer_amount', 'interest_amount', 'total_added'];
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

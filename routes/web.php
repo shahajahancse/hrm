@@ -260,6 +260,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/talent/recruitment', [TalentCommsController::class, 'recruitment'])->name('talent.recruitment');
         Route::post('/talent/jobs', [TalentCommsController::class, 'storeJob'])->name('talent.jobs.store');
         Route::post('/talent/applications', [TalentCommsController::class, 'storeApplication'])->name('talent.apps.store');
+        Route::patch('/talent/applications/{application}/stage', [TalentCommsController::class, 'updateApplicationStage'])->name('talent.apps.stage');
     });
     Route::get('/comms-calendar', [TalentCommsController::class, 'commsAndCalendar'])->name('comms.index');
     Route::get('/comms/notices', [TalentCommsController::class, 'notices'])->name('comms.notices');
@@ -267,6 +268,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/comms/tickets', [TalentCommsController::class, 'tickets'])->name('comms.tickets');
     Route::post('/comms-calendar/notices', [TalentCommsController::class, 'storeNotice'])->name('comms.notices.store');
     Route::post('/comms-calendar/tickets', [TalentCommsController::class, 'storeTicket'])->name('comms.tickets.store');
+    Route::patch('/comms-calendar/tickets/{ticket}/status', [TalentCommsController::class, 'updateTicketStatus'])->name('comms.tickets.status');
 
     // Phase 5: Dynamic Report Center & Exports
     Route::middleware('company.can:reports.view')->group(function () {

@@ -14,6 +14,13 @@ class LunchDailyEntry extends Model
         return ['lunch_date' => 'date', 'is_manual' => 'boolean'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
-    public function package(): BelongsTo { return $this->belongsTo(LunchPackage::class, 'lunch_package_id'); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(LunchPackage::class, 'lunch_package_id');
+    }
 }

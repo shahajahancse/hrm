@@ -20,6 +20,13 @@ class Shift extends Model
         return ['is_night_shift' => 'boolean', 'is_default' => 'boolean', 'is_active' => 'boolean'];
     }
 
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class); }
-    public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
 }

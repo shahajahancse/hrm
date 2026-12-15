@@ -7,7 +7,10 @@ use App\Models\Company;
 use App\Models\DailyAttendance;
 use App\Models\Employee;
 use App\Models\LeaveType;
+use App\Models\RamadanSchedule;
+use App\Models\RawAttendanceLog;
 use App\Models\Shift;
+use App\Models\ShiftRoster;
 use App\Models\User;
 use App\Services\Attendance\AttendanceProcessorService;
 use App\Services\CompanyPermissionService;
@@ -212,7 +215,7 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
             ])
             ->assertRedirect(route('shifts.index'));
 
-        $fridayRoster = \App\Models\ShiftRoster::where('employee_id', $emp->id)
+        $fridayRoster = ShiftRoster::where('employee_id', $emp->id)
             ->whereDate('roster_date', '2026-12-11')
             ->firstOrFail();
         $this->assertTrue($fridayRoster->is_off_day);
@@ -255,8 +258,8 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
             ])
             ->assertRedirect(route('shifts.index'));
 
-        $day1 = \App\Models\ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-01')->firstOrFail();
-        $day3 = \App\Models\ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-03')->firstOrFail();
+        $day1 = ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-01')->firstOrFail();
+        $day3 = ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-03')->firstOrFail();
 
         $this->assertEquals($morning->id, $day1->shift_id);
         $this->assertEquals($evening->id, $day3->shift_id);
@@ -269,7 +272,7 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $normalShift = Shift::create(['company_id' => $company->id, 'name' => 'Normal', 'in_start' => '08:00', 'start_time' => '10:00', 'late_start' => '10:15', 'in_end' => '12:00', 'out_start' => '17:00', 'end_time' => '18:00', 'out_end' => '21:00', 'is_default' => true]);
         $ramadanShift = Shift::create(['company_id' => $company->id, 'name' => 'Ramadan', 'in_start' => '07:30', 'start_time' => '09:30', 'late_start' => '09:45', 'in_end' => '11:30', 'out_start' => '15:00', 'end_time' => '15:30', 'out_end' => '18:00']);
 
-        \App\Models\RamadanSchedule::create([
+        RamadanSchedule::create([
             'company_id' => $company->id,
             'shift_id' => $ramadanShift->id,
             'title' => 'Ramadan Test',
@@ -290,9 +293,9 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         ]);
 
         // During Ramadan: punches at 09:20 -> On time for Ramadan (09:30), NOT normal (10:00)
-        \App\Models\RawAttendanceLog::create(['company_id' => $company->id, 'employee_id' => $emp->id, 'biometric_id' => '701', 'punched_at' => '2026-03-15 09:20:00', 'source' => 'device']);
+        RawAttendanceLog::create(['company_id' => $company->id, 'employee_id' => $emp->id, 'biometric_id' => '701', 'punched_at' => '2026-03-15 09:20:00', 'source' => 'device']);
         // After Ramadan: punches at 09:50 -> On time for Normal (10:00)
-        \App\Models\RawAttendanceLog::create(['company_id' => $company->id, 'employee_id' => $emp->id, 'biometric_id' => '701', 'punched_at' => '2026-04-02 09:50:00', 'source' => 'device']);
+        RawAttendanceLog::create(['company_id' => $company->id, 'employee_id' => $emp->id, 'biometric_id' => '701', 'punched_at' => '2026-04-02 09:50:00', 'source' => 'device']);
 
         $processor = app(AttendanceProcessorService::class);
         $processor->processDate($company, '2026-03-15');

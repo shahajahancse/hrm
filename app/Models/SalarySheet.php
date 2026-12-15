@@ -13,7 +13,7 @@ class SalarySheet extends Model
         'days_in_month', 'present_days', 'absent_days', 'late_days', 'leave_days', 'before_after_absent',
         'ot_hours', 'ot_rate', 'ot_amount', 'eot_hours', 'eot_amount', 'attendance_bonus', 'piece_rate_amount',
         'absent_deduction', 'late_deduction', 'aba_deduction', 'pf_deduction', 'welfare_deduction',
-        'loan_deduction', 'stamp_deduction', 'tax_deduction', 'prev_deduct', 'total_deduction',
+        'loan_deduction', 'lunch_deduction', 'stamp_deduction', 'tax_deduction', 'prev_deduct', 'total_deduction',
         'net_payable', 'is_stopped',
     ];
 
@@ -22,6 +22,13 @@ class SalarySheet extends Model
         return ['is_stopped' => 'boolean'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
-    public function payrollRun(): BelongsTo { return $this->belongsTo(PayrollRun::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function payrollRun(): BelongsTo
+    {
+        return $this->belongsTo(PayrollRun::class);
+    }
 }

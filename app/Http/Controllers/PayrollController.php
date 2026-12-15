@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AllowanceSetting;
 use App\Models\AttendanceBonusRule;
+use App\Models\Company;
 use App\Models\Employee;
 use App\Models\FestivalBonus;
 use App\Models\Operation;
@@ -244,7 +245,7 @@ class PayrollController extends Controller
         ]);
 
         $effective = Carbon::parse($validated['effective_date']);
-        $isGarments = $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS;
+        $isGarments = $company->industry_type === Company::INDUSTRY_GARMENTS;
 
         $employees = Employee::where('company_id', $company->id)
             ->where('status', 'active')

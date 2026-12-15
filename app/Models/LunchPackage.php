@@ -14,5 +14,8 @@ class LunchPackage extends Model
         return ['is_default' => 'boolean'];
     }
 
-    public function vendor(): BelongsTo { return $this->belongsTo(LunchVendor::class, 'lunch_vendor_id'); }
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(LunchVendor::class, 'lunch_vendor_id');
+    }
 }

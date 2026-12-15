@@ -22,7 +22,17 @@
             <div class="card-body">
                 <table id="ticketTable" class="table table-bordered table-sm w-100">
                     <thead><tr><th>Subject</th><th>Priority</th><th>Opened By</th><th>Status</th></tr></thead>
-                    <tbody>@foreach($tickets as $t)<tr><td class="fw-semibold">{{ $t->subject }}</td><td>{{ ucfirst($t->priority) }}</td><td>{{ $t->user?->name }}</td><td><span class="badge bg-warning text-dark">{{ $t->status }}</span></td></tr>@endforeach</tbody>
+                    <tbody>@foreach($tickets as $t)<tr><td class="fw-semibold">{{ $t->subject }}</td><td>{{ ucfirst($t->priority) }}</td><td>{{ $t->user?->name }}</td>
+                        <td>
+                            <form action="{{ route('comms.tickets.status', $t) }}" method="POST">@csrf @method('PATCH')
+                                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                                    @foreach(['open' => 'Open', 'in_progress' => 'In Progress', 'resolved' => 'Resolved'] as $k => $lbl)
+                                        <option value="{{ $k }}" @selected($t->status === $k)>{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </form>
+                        </td>
+                    </tr>@endforeach</tbody>
                 </table>
             </div>
         </div>

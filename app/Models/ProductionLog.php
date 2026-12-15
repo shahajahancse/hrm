@@ -14,6 +14,13 @@ class ProductionLog extends Model
         return ['production_date' => 'date'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
-    public function operation(): BelongsTo { return $this->belongsTo(Operation::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function operation(): BelongsTo
+    {
+        return $this->belongsTo(Operation::class);
+    }
 }

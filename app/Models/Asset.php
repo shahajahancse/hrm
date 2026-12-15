@@ -14,5 +14,8 @@ class Asset extends Model
         return ['assigned_date' => 'date'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class, 'assigned_employee_id'); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'assigned_employee_id');
+    }
 }

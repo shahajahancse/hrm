@@ -67,7 +67,7 @@
     <!-- Qualifications -->
     <div class="tab-pane fade" id="tabQualifications">
         <div class="row g-3">
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="card"><div class="card-header bg-white fw-semibold">Education</div>
                     <div class="card-body">
                         <form action="{{ route('employees.submodules.store', [$employee, 'education']) }}" method="POST" class="row g-2 mb-3">@csrf
@@ -85,7 +85,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-6">
+            <div class="col-md-4">
                 <div class="card"><div class="card-header bg-white fw-semibold">Job Experience</div>
                     <div class="card-body">
                         <form action="{{ route('employees.submodules.store', [$employee, 'experience']) }}" method="POST" class="row g-2 mb-3">@csrf
@@ -98,6 +98,24 @@
                                 <li class="list-group-item px-0">{{ $ex->designation }} at {{ $ex->company_name }}</li>
                             @empty
                                 <li class="list-group-item px-0 text-muted">No experience records.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card"><div class="card-header bg-white fw-semibold">Training</div>
+                    <div class="card-body">
+                        <form action="{{ route('employees.submodules.store', [$employee, 'training']) }}" method="POST" class="row g-2 mb-3">@csrf
+                            <div class="col-6"><input type="text" name="title" class="form-control form-control-sm" placeholder="Training Title *" required></div>
+                            <div class="col-4"><input type="text" name="provider" class="form-control form-control-sm" placeholder="Provider"></div>
+                            <div class="col-2"><button class="btn btn-primary btn-sm w-100">+</button></div>
+                        </form>
+                        <ul class="list-group list-group-flush small">
+                            @forelse($employee->trainings as $tr)
+                                <li class="list-group-item px-0">{{ $tr->title }} {{ $tr->provider ? "({$tr->provider})" : '' }}</li>
+                            @empty
+                                <li class="list-group-item px-0 text-muted">No training records.</li>
                             @endforelse
                         </ul>
                     </div>

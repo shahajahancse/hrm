@@ -14,5 +14,8 @@ class RawAttendanceLog extends Model
         return ['punched_at' => 'datetime', 'is_processed' => 'boolean'];
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
 }

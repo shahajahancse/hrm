@@ -23,6 +23,13 @@ class Loan extends Model
         return max(0, (float) $this->amount - (float) $this->paid_amount);
     }
 
-    public function employee(): BelongsTo { return $this->belongsTo(Employee::class); }
-    public function repayments(): HasMany { return $this->hasMany(LoanRepayment::class); }
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function repayments(): HasMany
+    {
+        return $this->hasMany(LoanRepayment::class);
+    }
 }

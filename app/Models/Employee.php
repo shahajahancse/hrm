@@ -49,28 +49,118 @@ class Employee extends Model
         return trim("{$this->first_name} {$this->last_name}");
     }
 
-    public function company(): BelongsTo { return $this->belongsTo(Company::class); }
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function unit(): BelongsTo { return $this->belongsTo(Unit::class); }
-    public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
-    public function department(): BelongsTo { return $this->belongsTo(Department::class); }
-    public function section(): BelongsTo { return $this->belongsTo(Section::class); }
-    public function line(): BelongsTo { return $this->belongsTo(Line::class); }
-    public function designation(): BelongsTo { return $this->belongsTo(Designation::class); }
-    public function salaryGrade(): BelongsTo { return $this->belongsTo(SalaryGrade::class); }
-    public function shift(): BelongsTo { return $this->belongsTo(Shift::class); }
-    public function operation(): BelongsTo { return $this->belongsTo(Operation::class); }
-    public function workProcess(): BelongsTo { return $this->belongsTo(WorkProcess::class); }
-    public function skill(): BelongsTo { return $this->belongsTo(Skill::class); }
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
 
-    public function educations(): HasMany { return $this->hasMany(EmployeeEducation::class); }
-    public function experiences(): HasMany { return $this->hasMany(EmployeeExperience::class); }
-    public function trainings(): HasMany { return $this->hasMany(EmployeeTraining::class); }
-    public function nominees(): HasMany { return $this->hasMany(EmployeeNominee::class); }
-    public function documents(): HasMany { return $this->hasMany(EmployeeDocument::class); }
-    public function bankAccounts(): HasMany { return $this->hasMany(EmployeeBankAccount::class); }
-    public function increments(): HasMany { return $this->hasMany(EmployeeIncrement::class); }
-    public function promotions(): HasMany { return $this->hasMany(EmployeePromotion::class); }
-    public function transfers(): HasMany { return $this->hasMany(EmployeeTransfer::class); }
-    public function exits(): HasMany { return $this->hasMany(EmployeeExit::class); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function unit(): BelongsTo
+    {
+        return $this->belongsTo(Unit::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(Section::class);
+    }
+
+    public function line(): BelongsTo
+    {
+        return $this->belongsTo(Line::class);
+    }
+
+    public function designation(): BelongsTo
+    {
+        return $this->belongsTo(Designation::class);
+    }
+
+    public function salaryGrade(): BelongsTo
+    {
+        return $this->belongsTo(SalaryGrade::class);
+    }
+
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    public function operation(): BelongsTo
+    {
+        return $this->belongsTo(Operation::class);
+    }
+
+    public function workProcess(): BelongsTo
+    {
+        return $this->belongsTo(WorkProcess::class);
+    }
+
+    public function skill(): BelongsTo
+    {
+        return $this->belongsTo(Skill::class);
+    }
+
+    public function educations(): HasMany
+    {
+        return $this->hasMany(EmployeeEducation::class);
+    }
+
+    public function experiences(): HasMany
+    {
+        return $this->hasMany(EmployeeExperience::class);
+    }
+
+    public function trainings(): HasMany
+    {
+        return $this->hasMany(EmployeeTraining::class);
+    }
+
+    public function nominees(): HasMany
+    {
+        return $this->hasMany(EmployeeNominee::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(EmployeeDocument::class);
+    }
+
+    public function bankAccounts(): HasMany
+    {
+        return $this->hasMany(EmployeeBankAccount::class);
+    }
+
+    public function increments(): HasMany
+    {
+        return $this->hasMany(EmployeeIncrement::class);
+    }
+
+    public function promotions(): HasMany
+    {
+        return $this->hasMany(EmployeePromotion::class);
+    }
+
+    public function transfers(): HasMany
+    {
+        return $this->hasMany(EmployeeTransfer::class);
+    }
+
+    public function exits(): HasMany
+    {
+        return $this->hasMany(EmployeeExit::class);
+    }
 }

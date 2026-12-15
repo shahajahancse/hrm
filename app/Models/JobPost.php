@@ -15,6 +15,13 @@ class JobPost extends Model
         return ['deadline' => 'date'];
     }
 
-    public function department(): BelongsTo { return $this->belongsTo(Department::class); }
-    public function applications(): HasMany { return $this->hasMany(JobApplication::class); }
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function applications(): HasMany
+    {
+        return $this->hasMany(JobApplication::class);
+    }
 }
