@@ -310,14 +310,17 @@
 
     <!-- Main Area -->
     <div class="hrm-main">
-        <header class="hrm-topbar d-flex align-items-center justify-content-between gap-3">
+        @php
+            $isLightTopbar = in_array(strtolower($activeTheme->topbar_bg), ['#ffffff', '#fff', '#f8fafc', '#f1f5f9'], true);
+        @endphp
+        <header class="hrm-topbar {{ $isLightTopbar ? 'topbar-dark-text' : 'topbar-light-text' }} d-flex align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
-                <button id="sidebarToggle" class="btn btn-sm btn-outline-secondary" type="button" title="Toggle Sidebar">
+                <button id="sidebarToggle" class="btn btn-sm {{ $isLightTopbar ? 'btn-outline-secondary' : 'btn-topbar-toggle' }}" type="button" title="Toggle Sidebar">
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <h5 class="mb-0 fw-semibold">@yield('page-title', 'Dashboard')</h5>
                 @if($navCompany)
-                    <span class="badge bg-primary text-uppercase">{{ $navCompany->industry_type }}</span>
+                    <span class="badge {{ $isLightTopbar ? 'bg-primary' : 'bg-light text-dark' }} text-uppercase">{{ $navCompany->industry_type }}</span>
                 @endif
             </div>
 
@@ -325,7 +328,7 @@
                 @if(auth()->user()->hasRole('Super Admin') && $navCompanies->count() > 0)
                     <form action="{{ route('company.switch') }}" method="POST" class="d-flex align-items-center gap-2">
                         @csrf
-                        <select name="company_id" class="form-select form-select-sm" onchange="this.form.submit()" style="min-width: 210px;">
+                        <select name="company_id" class="form-select form-select-sm topbar-company-select" onchange="this.form.submit()" style="min-width: 210px;">
                             @foreach($navCompanies as $comp)
                                 <option value="{{ $comp->id }}" @selected($navCompany?->id === $comp->id)>
                                     {{ $comp->name }} ({{ strtoupper($comp->industry_type) }})
@@ -334,11 +337,11 @@
                         </select>
                     </form>
                 @elseif($navCompany)
-                    <span class="small text-muted fw-semibold d-none d-md-inline">{{ $navCompany->name }}</span>
+                    <span class="small fw-semibold d-none d-md-inline {{ $isLightTopbar ? 'text-muted' : 'text-white-50' }}">{{ $navCompany->name }}</span>
                 @endif
 
                 <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-dark dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <button class="btn btn-sm {{ $isLightTopbar ? 'btn-outline-dark' : 'btn-topbar-user' }} dropdown-toggle" type="button" data-bs-toggle="dropdown">
                         <i class="fa-solid fa-user-circle me-1"></i> {{ auth()->user()->name }}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">

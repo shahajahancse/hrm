@@ -55,7 +55,7 @@ class CompanySeeder extends Seeder
                 'primary_color' => '#0177bc',
                 'sidebar_bg' => '#1a2226',
                 'sidebar_text' => '#b8c7ce',
-                'topbar_bg' => '#ffffff',
+                'topbar_bg' => '#0177bc',
                 'layout_mode' => 'expanded',
             ]
         );
