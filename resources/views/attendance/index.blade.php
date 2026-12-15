@@ -77,9 +77,10 @@
         </a>
     </div>
     <div class="card-body">
-        <table id="attnTable" class="table table-bordered table-sm w-100">
+        <table id="attnTable" class="table table-bordered table-striped table-sm w-100">
             <thead>
                 <tr>
+                    <th style="width: 45px;">SL</th>
                     <th>Code</th>
                     <th>Employee</th>
                     <th>Department</th>
@@ -91,21 +92,7 @@
                     <th>Source</th>
                 </tr>
             </thead>
-            <tbody>
-                @foreach($attendances as $row)
-                    <tr>
-                        <td><code>{{ $row->employee?->employee_code }}</code></td>
-                        <td>{{ $row->employee?->full_name }}</td>
-                        <td>{{ $row->employee?->department?->name ?? '-' }}</td>
-                        <td>{{ $row->in_time?->format('H:i:s') ?? '-' }}</td>
-                        <td>{{ $row->out_time?->format('H:i:s') ?? '-' }}</td>
-                        <td><span class="badge bg-{{ $row->status === 'present' ? 'success' : ($row->status === 'absent' ? 'danger' : 'warning text-dark') }} text-uppercase">{{ $row->status }}</span></td>
-                        <td>{{ $row->late_minutes }}</td>
-                        <td>{{ $row->ot_minutes }} / {{ $row->eot_minutes }}</td>
-                        <td><span class="badge bg-light text-dark border">{{ $row->is_manual ? 'Manual' : 'Auto' }}</span></td>
-                    </tr>
-                @endforeach
-            </tbody>
+            <tbody></tbody>
         </table>
     </div>
 </div>
@@ -113,6 +100,27 @@
 
 @push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function () { $('#attnTable').DataTable({ pageLength: 25 }); });
+    document.addEventListener('DOMContentLoaded', function () {
+        $('#attnTable').DataTable({
+            processing: true,
+            serverSide: true,
+            searchDelay: 350,
+            pageLength: 25,
+            lengthMenu: [15, 25, 50, 100, 250],
+            ajax: "{{ route('attendance.index', ['date' => $date]) }}",
+            columns: [
+                { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
+                { data: 'employee_code', name: 'employee_code', orderable: false },
+                { data: 'employee_name', name: 'employee_name', orderable: false },
+                { data: 'department_name', name: 'department_name', orderable: false, searchable: false },
+                { data: 'in_time', name: 'in_time' },
+                { data: 'out_time', name: 'out_time' },
+                { data: 'status', name: 'status' },
+                { data: 'late_minutes', name: 'late_minutes' },
+                { data: 'ot_eot', name: 'ot_eot', orderable: false, searchable: false },
+                { data: 'source_badge', name: 'is_manual', searchable: false }
+            ]
+        });
+    });
 </script>
 @endpush

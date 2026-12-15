@@ -4,7 +4,14 @@ window.$ = window.jQuery = $;
 import * as bootstrap from 'bootstrap';
 window.bootstrap = bootstrap;
 
-import 'datatables.net-bs5';
+import DataTable from 'datatables.net-bs5';
+window.DataTable = DataTable;
+if (! $.fn.dataTable) {
+    $.fn.dataTable = DataTable;
+}
+if (! $.fn.DataTable) {
+    $.fn.DataTable = DataTable;
+}
 import select2 from 'select2';
 select2($);
 
@@ -54,5 +61,23 @@ $(function () {
     $('.select2').select2({
         theme: 'bootstrap-5',
         width: '100%',
+    });
+
+    // Global auto-DataTable for standard tables (skips already-initialized tables, .no-datatable, and colspan placeholders)
+    $('table.table').each(function () {
+        const $table = $(this);
+        if ($table.hasClass('no-datatable') || $.fn.DataTable.isDataTable(this)) {
+            return;
+        }
+        const hasThead = $table.find('thead th').length > 0;
+        const hasColspan = $table.find('tbody td[colspan]').length > 0;
+        if (! hasThead || hasColspan) {
+            return;
+        }
+        $table.DataTable({
+            pageLength: 25,
+            lengthMenu: [15, 25, 50, 100, 250],
+            ordering: true,
+        });
     });
 });

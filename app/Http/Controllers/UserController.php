@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\CompanyPermissionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -12,24 +13,54 @@ use Illuminate\View\View;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
+use Yajra\DataTables\Facades\DataTables;
 
 class UserController extends Controller
 {
     public function __construct(private readonly CompanyPermissionService $permissionService) {}
 
-    public function index(): View
+    public function index(Request $request): View|JsonResponse
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $users = User::with('roles', 'permissions')
-            ->where('company_id', $company->id)
-            ->orderBy('name')
-            ->get();
+        if ($request->ajax()) {
+            $authId = auth()->id();
+            $query = User::query()
+                ->with(['roles:id,name', 'permissions:id,name'])
+                ->where('company_id', $company->id)
+                ->select('users.*');
+
+            return DataTables::eloquent($query)
+                ->addIndexColumn()
+                ->editColumn('employee_code', fn (User $u) => '<code>' . e($u->employee_code ?? '-') . '</code>')
+                ->addColumn('role_badges', function (User $u) {
+                    $badges = $u->roles->map(fn ($r) => '<span class="badge bg-primary">' . e($r->name) . '</span>')->implode(' ');
+                    if ($u->permissions->count() > 0) {
+                        $badges .= ' <span class="badge bg-info text-dark">+' . $u->permissions->count() . ' direct</span>';
+                    }
+
+                    return $badges ?: '-';
+                })
+                ->editColumn('is_active', fn (User $u) => '<span class="badge ' . ($u->is_active ? 'bg-success' : 'bg-danger') . '">' . ($u->is_active ? 'Active' : 'Inactive') . '</span>')
+                ->addColumn('actions', function (User $u) use ($authId) {
+                    $btn = '<a href="' . route('users.permissions', $u) . '" class="btn btn-sm btn-outline-primary py-0 px-2" title="Single / Direct Permissions"><i class="fa-solid fa-user-lock"></i> Direct Perms</a>';
+                    if ($u->id !== $authId) {
+                        $label = $u->is_active ? 'Deactivate' : 'Activate';
+                        $btn .= ' <form action="' . route('users.toggle', $u) . '" method="POST" class="d-inline">'
+                            . csrf_field() . method_field('PATCH')
+                            . '<button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">' . $label . '</button></form>';
+                    }
+
+                    return $btn;
+                })
+                ->rawColumns(['employee_code', 'role_badges', 'is_active', 'actions'])
+                ->make(true);
+        }
 
         $roles = Role::where('company_id', $company->id)->orderBy('name')->get();
 
-        return view('users.index', compact('company', 'users', 'roles'));
+        return view('users.index', compact('company', 'roles'));
     }
 
     public function store(Request $request): RedirectResponse

@@ -11,11 +11,13 @@ use App\Services\Attendance\AttendanceProcessorService;
 use App\Services\Attendance\TextFileAttendanceAdapter;
 use App\Services\Attendance\ZKTecoAdmsAdapter;
 use App\Services\CompanyPermissionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class AttendanceController extends Controller
 {
@@ -24,23 +26,52 @@ class AttendanceController extends Controller
         private readonly AttendanceProcessorService $processor
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
         $date = $request->query('date', now()->toDateString());
 
-        $attendances = DailyAttendance::with(['employee.department', 'shift'])
-            ->where('company_id', $company->id)
-            ->whereDate('attendance_date', $date)
-            ->orderBy('employee_id')
-            ->get();
+        if ($request->ajax()) {
+            $query = DailyAttendance::query()
+                ->with(['employee:id,employee_code,first_name,last_name,department_id', 'employee.department:id,name', 'shift:id,name'])
+                ->where('daily_attendances.company_id', $company->id)
+                ->whereDate('attendance_date', $date)
+                ->select('daily_attendances.*');
 
-        $employees = Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->get();
-        $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get();
+            return DataTables::eloquent($query)
+                ->addIndexColumn()
+                ->addColumn('employee_code', fn (DailyAttendance $r) => '<code>' . e($r->employee?->employee_code ?? '-') . '</code>')
+                ->addColumn('employee_name', fn (DailyAttendance $r) => e($r->employee?->full_name ?? '-'))
+                ->filterColumn('employee_name', function ($q, $keyword) {
+                    $q->whereHas('employee', function ($eq) use ($keyword) {
+                        $eq->where('first_name', 'like', "%{$keyword}%")
+                            ->orWhere('last_name', 'like', "%{$keyword}%")
+                            ->orWhere('employee_code', 'like', "%{$keyword}%");
+                    });
+                })
+                ->addColumn('department_name', fn (DailyAttendance $r) => e($r->employee?->department?->name ?? '-'))
+                ->editColumn('in_time', fn (DailyAttendance $r) => $r->in_time?->format('H:i:s') ?? '-')
+                ->editColumn('out_time', fn (DailyAttendance $r) => $r->out_time?->format('H:i:s') ?? '-')
+                ->editColumn('status', function (DailyAttendance $r) {
+                    $color = $r->status === 'present' ? 'success' : ($r->status === 'absent' ? 'danger' : 'warning text-dark');
 
-        return view('attendance.index', compact('company', 'date', 'attendances', 'employees', 'shifts'));
+                    return '<span class="badge bg-' . $color . ' text-uppercase">' . e($r->status) . '</span>';
+                })
+                ->addColumn('ot_eot', fn (DailyAttendance $r) => $r->ot_minutes . ' / ' . $r->eot_minutes)
+                ->addColumn('source_badge', fn (DailyAttendance $r) => '<span class="badge bg-light text-dark border">' . ($r->is_manual ? 'Manual' : 'Auto') . '</span>')
+                ->rawColumns(['employee_code', 'status', 'source_badge'])
+                ->make(true);
+        }
+
+        $employees = Employee::where('company_id', $company->id)
+            ->where('status', 'active')
+            ->orderBy('employee_code')
+            ->get(['id', 'employee_code', 'first_name', 'last_name']);
+        $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get(['id', 'name']);
+
+        return view('attendance.index', compact('company', 'date', 'employees', 'shifts'));
     }
 
     public function uploadFile(Request $request, TextFileAttendanceAdapter $adapter): RedirectResponse

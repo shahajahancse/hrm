@@ -17,9 +17,11 @@ use App\Models\Unit;
 use App\Models\WorkProcess;
 use App\Services\CompanyPermissionService;
 use App\Services\EmployeeFormConfigService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class EmployeeController extends Controller
 {
@@ -28,17 +30,53 @@ class EmployeeController extends Controller
         private readonly EmployeeFormConfigService $formConfigService
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View|JsonResponse
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $employees = Employee::with(['department', 'designation', 'unit', 'branch'])
-            ->where('company_id', $company->id)
-            ->orderBy('employee_code')
-            ->get();
+        if ($request->ajax()) {
+            $canEdit = $this->permissionService->userCan(auth()->user(), 'employees.edit', $company);
 
-        return view('employees.index', compact('company', 'employees'));
+            $query = Employee::query()
+                ->with(['department:id,name', 'designation:id,name', 'unit:id,name', 'branch:id,name'])
+                ->where('employees.company_id', $company->id)
+                ->select('employees.*');
+
+            return DataTables::eloquent($query)
+                ->addIndexColumn()
+                ->editColumn('employee_code', fn (Employee $e) => '<code>' . e($e->employee_code) . '</code>')
+                ->addColumn('full_name', fn (Employee $e) => '<span class="fw-semibold">' . e($e->full_name) . '</span>')
+                ->filterColumn('full_name', function ($q, $keyword) {
+                    $q->where(function ($sub) use ($keyword) {
+                        $sub->where('first_name', 'like', "%{$keyword}%")
+                            ->orWhere('last_name', 'like', "%{$keyword}%")
+                            ->orWhere('employee_code', 'like', "%{$keyword}%");
+                    });
+                })
+                ->addColumn('department_name', fn (Employee $e) => e($e->department?->name ?? '-'))
+                ->addColumn('designation_name', fn (Employee $e) => e($e->designation?->name ?? '-'))
+                ->addColumn('unit_branch', fn (Employee $e) => e($e->unit?->name ?? $e->branch?->name ?? '-'))
+                ->editColumn('join_date', fn (Employee $e) => $e->join_date?->format('Y-m-d') ?? '-')
+                ->editColumn('status', function (Employee $e) {
+                    $cls = $e->status === 'active' ? 'bg-success' : 'bg-secondary';
+
+                    return '<span class="badge ' . $cls . ' text-uppercase">' . e($e->status) . '</span>';
+                })
+                ->addColumn('actions', function (Employee $e) use ($canEdit) {
+                    $show = '<a href="' . route('employees.show', $e) . '" class="btn btn-sm btn-outline-primary py-0 px-2" title="360 Profile"><i class="fa-solid fa-eye"></i></a>';
+                    $edit = $canEdit
+                        ? ' <a href="' . route('employees.edit', $e) . '" class="btn btn-sm btn-outline-dark py-0 px-2" title="Edit"><i class="fa-solid fa-pen"></i></a>'
+                        : '';
+                    $card = ' <a href="' . route('employees.id-card', $e) . '" target="_blank" class="btn btn-sm btn-outline-info py-0 px-2" title="ID Card"><i class="fa-solid fa-id-card"></i></a>';
+
+                    return $show . $edit . $card;
+                })
+                ->rawColumns(['employee_code', 'full_name', 'status', 'actions'])
+                ->make(true);
+        }
+
+        return view('employees.index', compact('company'));
     }
 
     public function create(): View
