@@ -39,12 +39,21 @@ body {
 }
 
 .hrm-sidebar::-webkit-scrollbar {
-    width: 5px;
+    width: 6px;
+}
+
+.hrm-sidebar::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.15);
 }
 
 .hrm-sidebar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--hrm-primary);
     border-radius: 4px;
+}
+
+.hrm-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hrm-primary) rgba(0, 0, 0, 0.15);
 }
 
 .hrm-sidebar.collapsed {
@@ -176,6 +185,21 @@ body {
     flex: 1;
     padding: 1.25rem;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hrm-primary) #e2e8f0;
+}
+
+.hrm-content::-webkit-scrollbar {
+    width: 7px;
+}
+
+.hrm-content::-webkit-scrollbar-track {
+    background: #e2e8f0;
+}
+
+.hrm-content::-webkit-scrollbar-thumb {
+    background: var(--hrm-primary);
+    border-radius: 4px;
 }
 
 .btn-primary, .bg-primary {
