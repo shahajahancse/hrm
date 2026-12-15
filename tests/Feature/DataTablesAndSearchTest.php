@@ -43,5 +43,14 @@ class DataTablesAndSearchTest extends TestCase
         $this->getJson(route('employees.search', ['q' => 'EMP']))
             ->assertOk()
             ->assertJsonStructure(['results', 'pagination' => ['more']]);
+
+        // Verify all 26 unified reports render in HTML Print/PDF view and Excel export
+        $this->get(route('reports.index'))->assertOk();
+        foreach (\App\Services\ReportBuilderService::catalog() as $items) {
+            foreach ($items as $rpt) {
+                $this->get(route('reports.view', ['report' => $rpt['key']]))->assertOk();
+                $this->get(route('reports.export', ['report' => $rpt['key']]))->assertOk();
+            }
+        }
     }
 }

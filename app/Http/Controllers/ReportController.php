@@ -3,25 +3,72 @@
 namespace App\Http\Controllers;
 
 use App\Models\DailyAttendance;
+use App\Models\Department;
 use App\Models\PfContribution;
 use App\Models\SalarySheet;
 use App\Models\StoreItem;
 use App\Models\WelfareSupport;
 use App\Services\CompanyPermissionService;
+use App\Services\ReportBuilderService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
-    public function __construct(private readonly CompanyPermissionService $permissionService) {}
+    public function __construct(
+        private readonly CompanyPermissionService $permissionService,
+        private readonly ReportBuilderService $reportBuilder
+    ) {}
 
     public function index(): View
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        return view('reports.index', compact('company'));
+        $catalog = ReportBuilderService::catalog();
+        $departments = Department::where('company_id', $company->id)->orderBy('name')->get(['id', 'name']);
+
+        return view('reports.index', compact('company', 'catalog', 'departments'));
+    }
+
+    public function view(Request $request): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $reportKey = (string) $request->query('report', 'daily_present_absent');
+        $filters = $request->only(['from_date', 'to_date', 'month', 'department_id', 'mode', 'sheet_type']);
+
+        if (($filters['sheet_type'] ?? 'actual') === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
+            abort(403, 'No permission for compliance salary sheet.');
+        }
+
+        $report = $this->reportBuilder->build($company, $reportKey, $filters);
+
+        return view('reports.view', compact('company', 'reportKey', 'filters', 'report'));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $reportKey = (string) $request->query('report', 'daily_present_absent');
+        $filters = $request->only(['from_date', 'to_date', 'month', 'department_id', 'mode', 'sheet_type']);
+
+        if (($filters['sheet_type'] ?? 'actual') === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
+            abort(403);
+        }
+
+        $report = $this->reportBuilder->build($company, $reportKey, $filters);
+        $headers = array_merge(['SL'], $report['headers']);
+        $rows = [];
+        foreach ($report['rows'] as $idx => $row) {
+            $rows[] = array_merge([$idx + 1], $row);
+        }
+
+        return $this->streamCsv("{$reportKey}_" . now()->format('Ymd_His') . '.csv', $headers, $rows);
     }
 
     public function exportAttendance(Request $request): StreamedResponse

@@ -274,6 +274,8 @@ Route::middleware('auth')->group(function () {
     // Phase 5: Dynamic Report Center & Exports
     Route::middleware('company.can:reports.view')->group(function () {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/view', [ReportController::class, 'view'])->name('reports.view');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/reports/attendance', [ReportController::class, 'exportAttendance'])->name('reports.attendance');
         Route::get('/reports/payroll', [ReportController::class, 'exportPayroll'])->name('reports.payroll');
         Route::get('/reports/pf', [ReportController::class, 'exportPf'])->name('reports.pf');
