@@ -93,14 +93,61 @@
                 </div>
                 @if($has('present_address'))
                     <div class="col-md-6">
-                        <label class="form-label small">Present Address{{ $star('present_address') }}</label>
-                        <textarea name="present_address" rows="2" class="form-control form-control-sm" {{ $req('present_address') }}>{{ old('present_address', $employee?->present_address) }}</textarea>
+                        <div class="border rounded p-2 bg-light-subtle">
+                            <div class="fw-semibold small text-primary mb-2">Present Address (Div / Dist / Thana / Post / Vill)</div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <select name="present_division" id="presDiv" class="form-select form-select-sm" data-selected="{{ old('present_division', $employee?->present_division) }}">
+                                        <option value="">-- Division --</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <select name="present_district" id="presDist" class="form-select form-select-sm" data-selected="{{ old('present_district', $employee?->present_district) }}">
+                                        <option value="">-- District --</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <input type="text" name="present_thana" id="presThana" value="{{ old('present_thana', $employee?->present_thana) }}" class="form-control form-control-sm" placeholder="Thana / Upazila">
+                                </div>
+                                <div class="col-6">
+                                    <input type="text" name="present_post_office" id="presPost" value="{{ old('present_post_office', $employee?->present_post_office) }}" class="form-control form-control-sm" placeholder="Post Office">
+                                </div>
+                                <div class="col-12">
+                                    <input type="text" name="present_village" id="presVill" value="{{ old('present_village', $employee?->present_village) }}" class="form-control form-control-sm" placeholder="Village / House / Road">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 @endif
                 @if($has('permanent_address'))
                     <div class="col-md-6">
-                        <label class="form-label small">Permanent Address{{ $star('permanent_address') }}</label>
-                        <textarea name="permanent_address" rows="2" class="form-control form-control-sm" {{ $req('permanent_address') }}>{{ old('permanent_address', $employee?->permanent_address) }}</textarea>
+                        <div class="border rounded p-2 bg-light-subtle">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-semibold small text-primary">Permanent Address (Div / Dist / Thana / Post / Vill)</span>
+                                <label class="form-check-label small"><input type="checkbox" id="sameAsPresent" class="form-check-input me-1">Same as Present</label>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <select name="permanent_division" id="permDiv" class="form-select form-select-sm" data-selected="{{ old('permanent_division', $employee?->permanent_division) }}">
+                                        <option value="">-- Division --</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <select name="permanent_district" id="permDist" class="form-select form-select-sm" data-selected="{{ old('permanent_district', $employee?->permanent_district) }}">
+                                        <option value="">-- District --</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <input type="text" name="permanent_thana" id="permThana" value="{{ old('permanent_thana', $employee?->permanent_thana) }}" class="form-control form-control-sm" placeholder="Thana / Upazila">
+                                </div>
+                                <div class="col-6">
+                                    <input type="text" name="permanent_post_office" id="permPost" value="{{ old('permanent_post_office', $employee?->permanent_post_office) }}" class="form-control form-control-sm" placeholder="Post Office">
+                                </div>
+                                <div class="col-12">
+                                    <input type="text" name="permanent_village" id="permVill" value="{{ old('permanent_village', $employee?->permanent_village) }}" class="form-control form-control-sm" placeholder="Village / House / Road">
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 @endif
             </div>
@@ -412,6 +459,58 @@ document.addEventListener('DOMContentLoaded', function () {
     if (payTypeEl) {
         payTypeEl.addEventListener('change', togglePayAccount);
         togglePayAccount();
+    }
+
+    // Bangladesh 8 Divisions -> 64 Districts cascading + Same as Present Address
+    const bdGeo = {
+        'Dhaka': ['Dhaka', 'Faridpur', 'Gazipur', 'Gopalganj', 'Kishoreganj', 'Madaripur', 'Manikganj', 'Munshiganj', 'Narayanganj', 'Narsingdi', 'Rajbari', 'Shariatpur', 'Tangail'],
+        'Chattogram': ['Bandarban', 'Brahmanbaria', 'Chandpur', 'Chattogram', 'Cumilla', 'Cox\'s Bazar', 'Feni', 'Khagrachhari', 'Lakshmipur', 'Noakhali', 'Rangamati'],
+        'Rajshahi': ['Bogura', 'Chapainawabganj', 'Joypurhat', 'Naogaon', 'Natore', 'Pabna', 'Rajshahi', 'Sirajganj'],
+        'Khulna': ['Bagerhat', 'Chuadanga', 'Jashore', 'Jhenaidah', 'Khulna', 'Kushtia', 'Magura', 'Meherpur', 'Narail', 'Satkhira'],
+        'Barishal': ['Barguna', 'Barishal', 'Bhola', 'Jhalokati', 'Patuakhali', 'Pirojpur'],
+        'Sylhet': ['Habiganj', 'Moulvibazar', 'Sunamganj', 'Sylhet'],
+        'Rangpur': ['Dinajpur', 'Gaibandha', 'Kurigram', 'Lalmonirhat', 'Nilphamari', 'Panchagarh', 'Rangpur', 'Thakurgaon'],
+        'Mymensingh': ['Jamalpur', 'Mymensingh', 'Netrokona', 'Sherpur']
+    };
+
+    function initBdAddress(divId, distId) {
+        const divEl = document.getElementById(divId);
+        const distEl = document.getElementById(distId);
+        if (!divEl || !distEl) return;
+
+        Object.keys(bdGeo).forEach(d => divEl.add(new Option(d, d)));
+        if (divEl.dataset.selected) divEl.value = divEl.dataset.selected;
+
+        function fillDistricts(selectedDist) {
+            distEl.innerHTML = '<option value="">-- District --</option>';
+            (bdGeo[divEl.value] || []).forEach(dist => distEl.add(new Option(dist, dist)));
+            if (selectedDist) distEl.value = selectedDist;
+        }
+
+        fillDistricts(distEl.dataset.selected);
+        divEl.addEventListener('change', () => fillDistricts(''));
+    }
+
+    initBdAddress('presDiv', 'presDist');
+    initBdAddress('permDiv', 'permDist');
+
+    const sameChk = document.getElementById('sameAsPresent');
+    if (sameChk) {
+        sameChk.addEventListener('change', function () {
+            if (!this.checked) return;
+            const presDiv = document.getElementById('presDiv');
+            const permDiv = document.getElementById('permDiv');
+            const presDist = document.getElementById('presDist');
+            const permDist = document.getElementById('permDist');
+            if (presDiv && permDiv) {
+                permDiv.value = presDiv.value;
+                permDiv.dispatchEvent(new Event('change'));
+                if (presDist && permDist) permDist.value = presDist.value;
+            }
+            document.getElementById('permThana').value = document.getElementById('presThana').value;
+            document.getElementById('permPost').value = document.getElementById('presPost').value;
+            document.getElementById('permVill').value = document.getElementById('presVill').value;
+        });
     }
 });
 </script>

@@ -184,6 +184,13 @@ class EmployeeFormConfigService
         $rules['bank_name'] = ['nullable', 'string', 'max:100'];
         $rules['bank_account_no'] = ['nullable', 'string', 'max:60'];
 
+        foreach ([
+            'present_division', 'present_district', 'present_thana', 'present_post_office', 'present_village',
+            'permanent_division', 'permanent_district', 'permanent_thana', 'permanent_post_office', 'permanent_village',
+        ] as $addrCol) {
+            $rules[$addrCol] = ['nullable', 'string', 'max:150'];
+        }
+
         return $rules;
     }
 }

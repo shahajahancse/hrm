@@ -11,7 +11,9 @@ class Employee extends Model
     protected $fillable = [
         'company_id', 'user_id', 'employee_code', 'first_name', 'last_name',
         'email', 'phone', 'gender', 'date_of_birth', 'blood_group', 'nid_no',
-        'present_address', 'permanent_address', 'photo',
+        'present_address', 'present_division', 'present_district', 'present_thana', 'present_post_office', 'present_village',
+        'permanent_address', 'permanent_division', 'permanent_district', 'permanent_thana', 'permanent_post_office', 'permanent_village',
+        'photo',
         'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id',
         'designation_id', 'salary_grade_id', 'shift_id', 'operation_id', 'work_process_id', 'skill_id',
         'biometric_id', 'desk_no', 'tin_no', 'payment_type', 'bank_name', 'bank_account_no',

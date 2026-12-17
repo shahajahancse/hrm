@@ -229,6 +229,19 @@ class EmployeeController extends Controller
      */
     private function applySalaryBreakup(Company $company, array $data, ?Employee $existing = null): array
     {
+        foreach (['present', 'permanent'] as $prefix) {
+            $parts = array_filter([
+                $data["{$prefix}_village"] ?? $existing?->{"{$prefix}_village"} ?? null,
+                ! empty($data["{$prefix}_post_office"] ?? $existing?->{"{$prefix}_post_office"} ?? null) ? 'PO: '.($data["{$prefix}_post_office"] ?? $existing?->{"{$prefix}_post_office"}) : null,
+                ! empty($data["{$prefix}_thana"] ?? $existing?->{"{$prefix}_thana"} ?? null) ? 'PS: '.($data["{$prefix}_thana"] ?? $existing?->{"{$prefix}_thana"}) : null,
+                $data["{$prefix}_district"] ?? $existing?->{"{$prefix}_district"} ?? null,
+                $data["{$prefix}_division"] ?? $existing?->{"{$prefix}_division"} ?? null,
+            ]);
+            if (! empty($parts)) {
+                $data["{$prefix}_address"] = implode(', ', $parts);
+            }
+        }
+
         $gross = (float) ($data['gross_salary'] ?? $existing?->gross_salary ?? 0);
         if ($gross <= 0) {
             return $data;
