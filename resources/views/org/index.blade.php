@@ -45,6 +45,12 @@
             <div class="card"><div class="card-header bg-white fw-semibold">Add Department</div>
                 <div class="card-body">
                     <form action="{{ route('org.store', 'departments') }}" method="POST">@csrf
+                        <div class="mb-2"><label class="form-label small">Department</label>
+                            <select name="department_id" class="form-select form-select-sm select2">
+                                <option value="">-- Optional --</option>
+                                @foreach($departments as $dept)<option value="{{ $dept->id }}">{{ $dept->name }}</option>@endforeach
+                            </select>
+                        </div>
                         <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
                         <div class="mb-3"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm"></div>
                         <button class="btn btn-primary btn-sm w-100">Save Department</button>
@@ -73,6 +79,12 @@
             <div class="card"><div class="card-header bg-white fw-semibold">Add Designation</div>
                 <div class="card-body">
                     <form action="{{ route('org.store', 'designations') }}" method="POST">@csrf
+                        <div class="mb-2"><label class="form-label small">Department</label>
+                            <select name="department_id" class="form-select form-select-sm select2">
+                                <option value="">-- Optional --</option>
+                                @foreach($departments as $dept)<option value="{{ $dept->id }}">{{ $dept->name }}</option>@endforeach
+                            </select>
+                        </div>
                         <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
                         <div class="mb-2"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm"></div>
                         <div class="mb-3"><label class="form-label small">Salary Grade</label>
@@ -88,14 +100,15 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Grade</th><th style="width: 100px;">Actions</th></tr></thead>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Department</th><th>Grade</th><th style="width: 100px;">Actions</th></tr></thead>
                     <tbody>@foreach($designations as $d)
                         <tr>
                             <td><code>{{ $d->code ?? '-' }}</code></td>
                             <td>{{ $d->name }}</td>
+                            <td>{{ $d->department?->name ?? '-' }}</td>
                             <td>{{ $d->salaryGrade?->name ?? '-' }}</td>
                             <td class="text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['designations', $d->id]) }}" data-type="designations" data-name="{{ $d->name }}" data-code="{{ $d->code }}" data-grade="{{ $d->salary_grade_id }}"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['designations', $d->id]) }}" data-type="designations" data-name="{{ $d->name }}" data-code="{{ $d->code }}" data-dept="{{ $d->department_id }}" data-grade="{{ $d->salary_grade_id }}"><i class="fa-solid fa-pen"></i></button>
                                 <form action="{{ route('org.destroy', ['designations', $d->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this designation?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
                             </td>
                         </tr>
@@ -352,6 +365,13 @@
                     <label class="form-label small">Name *</label>
                     <input type="text" name="name" id="editOrgName" class="form-control form-control-sm" required>
                 </div>
+                <div class="mb-2 org-field org-f-dept">
+                    <label class="form-label small">Department</label>
+                    <select name="department_id" id="editOrgDept" class="form-select form-select-sm">
+                        <option value="">-- Optional --</option>
+                        @foreach($departments as $dept)<option value="{{ $dept->id }}">{{ $dept->name }}</option>@endforeach
+                    </select>
+                </div>
                 <div class="mb-2 org-field org-f-code">
                     <label class="form-label small">Code</label>
                     <input type="text" name="code" id="editOrgCode" class="form-control form-control-sm">
@@ -395,6 +415,7 @@ document.addEventListener('click', function (e) {
     document.getElementById('orgEditForm').action = btn.dataset.url;
     document.getElementById('editOrgName').value = btn.dataset.name || '';
     document.getElementById('editOrgCode').value = btn.dataset.code || '';
+    document.getElementById('editOrgDept').value = btn.dataset.dept || '';
     document.getElementById('editOrgMin').value = btn.dataset.min || 0;
     document.getElementById('editOrgMax').value = btn.dataset.max || 0;
     document.getElementById('editOrgRate').value = btn.dataset.rate || 0;
@@ -404,6 +425,9 @@ document.addEventListener('click', function (e) {
     document.querySelectorAll('.org-field').forEach(el => el.classList.add('d-none'));
     if (['departments', 'designations', 'units', 'branches', 'sections', 'lines'].includes(type)) {
         document.querySelector('.org-f-code').classList.remove('d-none');
+    }
+    if (['designations', 'sections'].includes(type)) {
+        document.querySelector('.org-f-dept').classList.remove('d-none');
     }
     if (type === 'salary_grades') {
         document.querySelector('.org-f-min').classList.remove('d-none');
