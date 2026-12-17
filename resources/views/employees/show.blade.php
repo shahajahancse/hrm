@@ -26,7 +26,7 @@
 <ul class="nav nav-tabs mb-3" role="tablist">
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabOverview' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabOverview" type="button">Overview</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabQualifications' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabQualifications" type="button">Education &amp; Experience</button></li>
-    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabDocsNominee' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabDocsNominee" type="button">Nominees, Docs &amp; Bank</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabDocsNominee' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabDocsNominee" type="button">Nominees &amp; Documents</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabLifecycle' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabLifecycle" type="button">Lifecycle &amp; Transfers</button></li>
 </ul>
 
@@ -131,7 +131,7 @@
     <!-- Nominees, Docs & Bank -->
     <div class="tab-pane fade {{ $activeTab === 'tabDocsNominee' ? 'show active' : '' }}" id="tabDocsNominee">
         <div class="row g-3">
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <div class="card"><div class="card-header bg-white fw-semibold">Nominees</div>
                     <div class="card-body">
                         <form action="{{ route('employees.submodules.store', [$employee, 'nominee']) }}" method="POST" class="mb-3">@csrf
@@ -174,7 +174,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <div class="card"><div class="card-header bg-white fw-semibold">Documents</div>
                     <div class="card-body">
                         <form action="{{ route('employees.submodules.store', [$employee, 'document']) }}" method="POST" enctype="multipart/form-data" class="mb-3">@csrf
@@ -183,19 +183,6 @@
                             <button class="btn btn-primary btn-sm w-100">Upload Document</button>
                         </form>
                         @foreach($employee->documents as $doc)<div class="small border-bottom py-1"><a href="{{ asset('storage/'.$doc->file_path) }}" target="_blank">{{ $doc->title }}</a></div>@endforeach
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card"><div class="card-header bg-white fw-semibold">Bank Accounts</div>
-                    <div class="card-body">
-                        <form action="{{ route('employees.submodules.store', [$employee, 'bank']) }}" method="POST" class="mb-3">@csrf
-                            <input type="text" name="bank_name" class="form-control form-control-sm mb-1" placeholder="Bank Name *" required>
-                            <input type="text" name="account_name" class="form-control form-control-sm mb-1" placeholder="Account Title *" required>
-                            <input type="text" name="account_number" class="form-control form-control-sm mb-2" placeholder="Account No *" required>
-                            <button class="btn btn-primary btn-sm w-100">Add Bank</button>
-                        </form>
-                        @foreach($employee->bankAccounts as $bk)<div class="small border-bottom py-1">{{ $bk->bank_name }} — <code>{{ $bk->account_number }}</code></div>@endforeach
                     </div>
                 </div>
             </div>
