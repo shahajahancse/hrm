@@ -159,9 +159,18 @@
                 @if($has('salary_grade_id'))
                     <div class="col-md-3">
                         <label class="form-label small">Salary Grade{{ $star('salary_grade_id') }}</label>
-                        <select name="salary_grade_id" class="form-select form-select-sm select2" {{ $req('salary_grade_id') }}>
+                        <select name="salary_grade_id" id="empGradeSelect" class="form-select form-select-sm select2" {{ $req('salary_grade_id') }}>
                             <option value="">-- Select --</option>
-                            @foreach($salaryGrades as $g)<option value="{{ $g->id }}" @selected(old('salary_grade_id', $employee?->salary_grade_id) == $g->id)>{{ $g->name }}</option>@endforeach
+                            @foreach($salaryGrades as $g)
+                                <option value="{{ $g->id }}"
+                                    data-rent="{{ $g->house_rent_percent }}"
+                                    data-medical="{{ $g->medical_allowance }}"
+                                    data-food="{{ $g->food_allowance }}"
+                                    data-transport="{{ $g->transport_allowance }}"
+                                    data-otmult="{{ $g->ot_multiplier }}"
+                                    data-otdiv="{{ $g->ot_divisor }}"
+                                    @selected(old('salary_grade_id', $employee?->salary_grade_id) == $g->id)>{{ $g->name }}</option>
+                            @endforeach
                         </select>
                     </div>
                 @endif
@@ -186,16 +195,24 @@
         <div class="card-header bg-white fw-semibold">Payroll &amp; Benefits</div>
         <div class="card-body">
             <div class="row g-3">
+                @php $isGarments = $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS; @endphp
                 @if($has('basic_salary'))
                     <div class="col-md-3">
-                        <label class="form-label small">Basic Salary{{ $star('basic_salary') }}</label>
-                        <input type="number" step="0.01" name="basic_salary" value="{{ old('basic_salary', $employee?->basic_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('basic_salary') }}>
+                        <label class="form-label small">Basic Salary{{ $star('basic_salary') }} @if($isGarments)<small class="text-muted">(Auto)</small>@endif</label>
+                        <input type="number" step="0.01" name="basic_salary" id="empBasicSalary" value="{{ old('basic_salary', $employee?->basic_salary ?? 0) }}" class="form-control form-control-sm {{ $isGarments ? 'bg-light' : '' }}" {{ $isGarments ? 'readonly' : '' }} {{ $req('basic_salary') }}>
                     </div>
                 @endif
                 @if($has('gross_salary'))
                     <div class="col-md-3">
                         <label class="form-label small">Gross Salary{{ $star('gross_salary') }}</label>
-                        <input type="number" step="0.01" name="gross_salary" value="{{ old('gross_salary', $employee?->gross_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('gross_salary') }}>
+                        <input type="number" step="0.01" name="gross_salary" id="empGrossSalary" value="{{ old('gross_salary', $employee?->gross_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('gross_salary') }}>
+                    </div>
+                @endif
+                @if($isGarments)
+                    <div class="col-md-6 d-flex align-items-end">
+                        <div id="garmentsBreakupPreview" class="small text-muted border rounded px-2 py-1 bg-light w-100">
+                            Enter Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) &amp; OT Rate.
+                        </div>
                     </div>
                 @endif
                 @if($has('welfare_fund_deduction'))
@@ -279,6 +296,40 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.$) {
         $(deptEl).on('change', syncCascade);
         if (secEl) $(secEl).on('change', syncCascade);
+    }
+
+    const gradeEl = document.getElementById('empGradeSelect');
+    const grossEl = document.getElementById('empGrossSalary');
+    const basicEl = document.getElementById('empBasicSalary');
+    const previewEl = document.getElementById('garmentsBreakupPreview');
+
+    function calcGarmentsBreakup() {
+        if (!grossEl || !basicEl || !previewEl) return;
+        const gross = parseFloat(grossEl.value) || 0;
+        const opt = gradeEl ? gradeEl.options[gradeEl.selectedIndex] : null;
+        const rentPct = parseFloat(opt?.dataset.rent) || 50;
+        const med = parseFloat(opt?.dataset.medical) || 750;
+        const food = parseFloat(opt?.dataset.food) || 1250;
+        const trans = parseFloat(opt?.dataset.transport) || 450;
+        const otMult = parseFloat(opt?.dataset.otmult) || 2;
+        const otDiv = Math.max(1, parseFloat(opt?.dataset.otdiv) || 208);
+
+        if (gross <= 0) {
+            basicEl.value = 0;
+            previewEl.textContent = 'Enter Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) & OT Rate.';
+            return;
+        }
+        const basic = Math.round(Math.max(0, (gross - (med + food + trans)) / (1 + rentPct / 100)));
+        const rent = Math.max(0, Math.round((gross - basic - med - food - trans) * 100) / 100);
+        const otRate = ((basic * otMult) / otDiv).toFixed(2);
+        basicEl.value = basic;
+        previewEl.innerHTML = `<strong>Basic:</strong> ${basic} | <strong>Rent:</strong> ${rent} | <strong>Med:</strong> ${med} | <strong>Food:</strong> ${food} | <strong>Trans:</strong> ${trans} | <strong>Total:</strong> ${(basic + rent + med + food + trans).toFixed(0)} (100%) | <strong>OT/hr:</strong> ${otRate}`;
+    }
+
+    if (grossEl && previewEl) {
+        grossEl.addEventListener('input', calcGarmentsBreakup);
+        if (gradeEl && window.$) $(gradeEl).on('change', calcGarmentsBreakup);
+        calcGarmentsBreakup();
     }
 });
 </script>

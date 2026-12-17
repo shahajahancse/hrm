@@ -130,8 +130,8 @@
                             <div class="col-6"><label class="form-label small">Max Salary</label><input type="number" step="0.01" name="max_salary" class="form-control form-control-sm" value="18000"></div>
                         </div>
                         <div class="row g-2 mb-2">
-                            <div class="col-6"><label class="form-label small">Basic % <small class="text-muted">(0=Gazette)</small></label><input type="number" step="0.01" name="basic_percent" class="form-control form-control-sm" value="0"></div>
-                            <div class="col-6"><label class="form-label small">House Rent %</label><input type="number" step="0.01" name="house_rent_percent" class="form-control form-control-sm" value="50"></div>
+                            <div class="col-6"><label class="form-label small">House Rent % <small class="text-muted">(of Basic)</small></label><input type="number" step="0.01" name="house_rent_percent" class="form-control form-control-sm" value="50"></div>
+                            <div class="col-6"><label class="form-label small">Basic</label><input type="text" class="form-control form-control-sm bg-light text-muted" value="Auto (100% Gross)" readonly></div>
                         </div>
                         <div class="row g-2 mb-2">
                             <div class="col-4"><label class="form-label small">Medical</label><input type="number" step="0.01" name="medical_allowance" class="form-control form-control-sm" value="750"></div>
@@ -149,12 +149,12 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body table-responsive">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min - Max</th><th>Basic / Rent</th><th>Med / Food / Trans</th><th>OT Formula</th><th style="width: 100px;">Actions</th></tr></thead>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min - Max</th><th>Rent % / Basic</th><th>Med / Food / Trans</th><th>OT Formula</th><th style="width: 100px;">Actions</th></tr></thead>
                     <tbody>@foreach($salaryGrades as $g)
                         <tr>
                             <td class="fw-semibold">{{ $g->name }}</td>
                             <td>{{ number_format($g->min_salary, 0) }} - {{ number_format($g->max_salary, 0) }}</td>
-                            <td>{{ $g->basic_percent > 0 ? $g->basic_percent.'%' : 'Gazette' }} / {{ $g->house_rent_percent }}%</td>
+                            <td>{{ $g->house_rent_percent }}% / <span class="badge bg-light text-dark border">Auto</span></td>
                             <td>{{ number_format($g->medical_allowance, 0) }} / {{ number_format($g->food_allowance, 0) }} / {{ number_format($g->transport_allowance, 0) }}</td>
                             <td><code>Basic*{{ $g->ot_multiplier }}/{{ $g->ot_divisor }}</code></td>
                             <td class="text-nowrap">
@@ -426,8 +426,8 @@
                     <input type="number" step="0.01" name="max_salary" id="editOrgMax" class="form-control form-control-sm">
                 </div>
                 <div class="row g-2 mb-2 org-field org-f-grade-breakup">
-                    <div class="col-6"><label class="form-label small">Basic %</label><input type="number" step="0.01" name="basic_percent" id="editOrgBasic" class="form-control form-control-sm"></div>
                     <div class="col-6"><label class="form-label small">House Rent %</label><input type="number" step="0.01" name="house_rent_percent" id="editOrgRent" class="form-control form-control-sm"></div>
+                    <div class="col-6"><label class="form-label small">Basic</label><input type="text" class="form-control form-control-sm bg-light text-muted" value="Auto (100% Gross)" readonly></div>
                     <div class="col-4"><label class="form-label small">Medical</label><input type="number" step="0.01" name="medical_allowance" id="editOrgMedical" class="form-control form-control-sm"></div>
                     <div class="col-4"><label class="form-label small">Food</label><input type="number" step="0.01" name="food_allowance" id="editOrgFood" class="form-control form-control-sm"></div>
                     <div class="col-4"><label class="form-label small">Transport</label><input type="number" step="0.01" name="transport_allowance" id="editOrgTransport" class="form-control form-control-sm"></div>
@@ -473,7 +473,6 @@ document.addEventListener('click', function (e) {
     }
     document.getElementById('editOrgMin').value = btn.dataset.min || 0;
     document.getElementById('editOrgMax').value = btn.dataset.max || 0;
-    document.getElementById('editOrgBasic').value = btn.dataset.basic || 0;
     document.getElementById('editOrgRent').value = btn.dataset.rent || 50;
     document.getElementById('editOrgMedical').value = btn.dataset.medical || 750;
     document.getElementById('editOrgFood').value = btn.dataset.food || 1250;
