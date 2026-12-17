@@ -51,10 +51,12 @@ class EmployeeFormConfigService
             ['field_key' => 'confirmation_date', 'label' => 'Confirmation Date', 'tab_key' => 'basic', 'is_visible' => ! $isGarments, 'is_required' => false, 'sort_order' => 26],
 
             ['field_key' => 'basic_salary', 'label' => 'Basic Salary', 'tab_key' => 'payroll', 'is_visible' => true, 'is_required' => false, 'permission_name' => 'payroll.view', 'sort_order' => 30],
-            ['field_key' => 'gross_salary', 'label' => 'Gross Salary', 'tab_key' => 'payroll', 'is_visible' => true, 'is_required' => false, 'permission_name' => 'payroll.view', 'sort_order' => 31],
+            ['field_key' => 'gross_salary', 'label' => 'Gross Salary (Actual)', 'tab_key' => 'payroll', 'is_visible' => true, 'is_required' => false, 'permission_name' => 'payroll.view', 'sort_order' => 31],
+            ['field_key' => 'com_gross_salary', 'label' => 'Compliance Gross Salary', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'permission_name' => 'payroll.compliance', 'sort_order' => 31],
             ['field_key' => 'tin_no', 'label' => 'TIN Number', 'tab_key' => 'payroll', 'is_visible' => ! $isGarments, 'is_required' => false, 'sort_order' => 32],
             ['field_key' => 'ot_eligible', 'label' => 'OT Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 33],
             ['field_key' => 'eot_eligible', 'label' => 'EOT Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 34],
+            ['field_key' => 'com_ot_eligible', 'label' => 'Compliance OT Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'permission_name' => 'payroll.compliance', 'sort_order' => 34],
             ['field_key' => 'piece_rate_eligible', 'label' => 'Piece-Rate Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 35],
             ['field_key' => 'maternity_eligible', 'label' => 'Maternity Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 36],
             ['field_key' => 'is_pf_member', 'label' => 'Provident Fund Member', 'tab_key' => 'bank', 'is_visible' => true, 'is_required' => false, 'sort_order' => 37],
@@ -152,9 +154,11 @@ class EmployeeFormConfigService
             'confirmation_date' => ['date'],
             'basic_salary' => ['numeric', 'min:0'],
             'gross_salary' => ['numeric', 'min:0'],
+            'com_gross_salary' => ['numeric', 'min:0'],
             'welfare_fund_deduction' => ['numeric', 'min:0'],
             'ot_eligible' => ['boolean'],
             'eot_eligible' => ['boolean'],
+            'com_ot_eligible' => ['boolean'],
             'piece_rate_eligible' => ['boolean'],
             'maternity_eligible' => ['boolean'],
             'is_pf_member' => ['boolean'],
@@ -172,6 +176,11 @@ class EmployeeFormConfigService
         foreach ($visible as $key => $cfg) {
             $base = $cfg->is_required ? ['required'] : ['nullable'];
             $rules[$key] = array_merge($base, $typeRules[$key] ?? ['string', 'max:255']);
+        }
+
+        if ($company->hasFeature('compliance_dual_payroll')) {
+            $rules['com_gross_salary'] = ['nullable', 'numeric', 'min:0'];
+            $rules['com_ot_eligible'] = ['nullable', 'boolean'];
         }
 
         return $rules;

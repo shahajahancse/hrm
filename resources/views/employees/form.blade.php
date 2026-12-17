@@ -204,16 +204,27 @@
                 @endif
                 @if($has('gross_salary'))
                     <div class="col-md-3">
-                        <label class="form-label small">Gross Salary{{ $star('gross_salary') }}</label>
+                        <label class="form-label small">{{ $isGarments ? 'Gross Salary (Actual / Non-Compliance)' : 'Gross Salary' }}{{ $star('gross_salary') }}</label>
                         <input type="number" step="0.01" name="gross_salary" id="empGrossSalary" value="{{ old('gross_salary', $employee?->gross_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('gross_salary') }}>
                     </div>
                 @endif
                 @if($isGarments)
                     <div class="col-md-6 d-flex align-items-end">
                         <div id="garmentsBreakupPreview" class="small text-muted border rounded px-2 py-1 bg-light w-100">
-                            Enter Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) &amp; OT Rate.
+                            Enter Actual Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) &amp; OT Rate.
                         </div>
                     </div>
+                    @if($has('com_gross_salary') || $company->hasFeature('compliance_dual_payroll'))
+                        <div class="col-md-3">
+                            <label class="form-label small">Compliance Gross Salary</label>
+                            <input type="number" step="0.01" name="com_gross_salary" id="empComGrossSalary" value="{{ old('com_gross_salary', $employee?->com_gross_salary ?? 0) }}" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-9 d-flex align-items-end">
+                            <div id="garmentsComBreakupPreview" class="small text-muted border rounded px-2 py-1 bg-light w-100">
+                                Enter Compliance Gross Salary (or leave 0 to mirror Actual) for Compliance Salary Sheet.
+                            </div>
+                        </div>
+                    @endif
                 @endif
                 @if($has('welfare_fund_deduction'))
                     <div class="col-md-3">
@@ -230,8 +241,8 @@
             </div>
 
             <div class="d-flex flex-wrap gap-4 mt-3">
-                @foreach(['ot_eligible' => 'OT Eligible', 'eot_eligible' => 'EOT Eligible', 'piece_rate_eligible' => 'Piece-Rate', 'maternity_eligible' => 'Maternity Eligible', 'is_pf_member' => 'PF Member', 'ta_applicable' => 'TA Applicable'] as $flag => $label)
-                    @if($has($flag))
+                @foreach(['ot_eligible' => 'OT Eligible', 'eot_eligible' => 'EOT Eligible', 'com_ot_eligible' => 'Compliance OT Eligible', 'piece_rate_eligible' => 'Piece-Rate', 'maternity_eligible' => 'Maternity Eligible', 'is_pf_member' => 'PF Member', 'ta_applicable' => 'TA Applicable'] as $flag => $label)
+                    @if($has($flag) || ($isGarments && $flag === 'com_ot_eligible'))
                         <div class="form-check">
                             <input type="hidden" name="{{ $flag }}" value="0">
                             <input class="form-check-input" type="checkbox" name="{{ $flag }}" value="1" id="{{ $flag }}" @checked(old($flag, $employee?->$flag))>
@@ -302,10 +313,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const grossEl = document.getElementById('empGrossSalary');
     const basicEl = document.getElementById('empBasicSalary');
     const previewEl = document.getElementById('garmentsBreakupPreview');
+    const comGrossEl = document.getElementById('empComGrossSalary');
+    const comPreviewEl = document.getElementById('garmentsComBreakupPreview');
 
-    function calcGarmentsBreakup() {
-        if (!grossEl || !basicEl || !previewEl) return;
-        const gross = parseFloat(grossEl.value) || 0;
+    function computeBreakup(gross) {
         const opt = gradeEl ? gradeEl.options[gradeEl.selectedIndex] : null;
         const rentPct = parseFloat(opt?.dataset.rent) || 50;
         const med = parseFloat(opt?.dataset.medical) || 750;
@@ -314,20 +325,38 @@ document.addEventListener('DOMContentLoaded', function () {
         const otMult = parseFloat(opt?.dataset.otmult) || 2;
         const otDiv = Math.max(1, parseFloat(opt?.dataset.otdiv) || 208);
 
-        if (gross <= 0) {
-            basicEl.value = 0;
-            previewEl.textContent = 'Enter Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) & OT Rate.';
-            return;
-        }
         const basic = Math.round(Math.max(0, (gross - (med + food + trans)) / (1 + rentPct / 100)));
         const rent = Math.max(0, Math.round((gross - basic - med - food - trans) * 100) / 100);
         const otRate = ((basic * otMult) / otDiv).toFixed(2);
-        basicEl.value = basic;
-        previewEl.innerHTML = `<strong>Basic:</strong> ${basic} | <strong>Rent:</strong> ${rent} | <strong>Med:</strong> ${med} | <strong>Food:</strong> ${food} | <strong>Trans:</strong> ${trans} | <strong>Total:</strong> ${(basic + rent + med + food + trans).toFixed(0)} (100%) | <strong>OT/hr:</strong> ${otRate}`;
+        return { basic, rent, med, food, trans, otRate };
+    }
+
+    function calcGarmentsBreakup() {
+        if (grossEl && basicEl && previewEl) {
+            const gross = parseFloat(grossEl.value) || 0;
+            if (gross <= 0) {
+                basicEl.value = 0;
+                previewEl.textContent = 'Enter Actual Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) & OT Rate.';
+            } else {
+                const b = computeBreakup(gross);
+                basicEl.value = b.basic;
+                previewEl.innerHTML = `<strong>Basic:</strong> ${b.basic} | <strong>Rent:</strong> ${b.rent} | <strong>Med:</strong> ${b.med} | <strong>Food:</strong> ${b.food} | <strong>Trans:</strong> ${b.trans} | <strong>Total:</strong> ${(b.basic + b.rent + b.med + b.food + b.trans).toFixed(0)} (100%) | <strong>OT/hr:</strong> ${b.otRate}`;
+            }
+        }
+        if (comGrossEl && comPreviewEl) {
+            const comGross = parseFloat(comGrossEl.value) || 0;
+            if (comGross <= 0) {
+                comPreviewEl.textContent = 'Enter Compliance Gross Salary (or leave 0 to mirror Actual) for Compliance Salary Sheet.';
+            } else {
+                const c = computeBreakup(comGross);
+                comPreviewEl.innerHTML = `<strong>Com Basic:</strong> ${c.basic} | <strong>Rent:</strong> ${c.rent} | <strong>Med:</strong> ${c.med} | <strong>Food:</strong> ${c.food} | <strong>Trans:</strong> ${c.trans} | <strong>Total:</strong> ${(c.basic + c.rent + c.med + c.food + c.trans).toFixed(0)} (100%) | <strong>OT/hr:</strong> ${c.otRate}`;
+            }
+        }
     }
 
     if (grossEl && previewEl) {
         grossEl.addEventListener('input', calcGarmentsBreakup);
+        if (comGrossEl) comGrossEl.addEventListener('input', calcGarmentsBreakup);
         if (gradeEl && window.$) $(gradeEl).on('change', calcGarmentsBreakup);
         calcGarmentsBreakup();
     }
