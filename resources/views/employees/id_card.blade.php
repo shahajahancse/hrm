@@ -38,12 +38,6 @@
             <table class="meta-table">
                 <tr><td><strong>ID Code:</strong></td><td>{{ $employee->employee_code }}</td></tr>
                 <tr><td><strong>Department:</strong></td><td>{{ $employee->department?->name ?? '-' }}</td></tr>
-                @php
-                    $locLabel = $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS
-                        ? 'Unit'
-                        : ($company->industry_type === \App\Models\Company::INDUSTRY_BANK ? 'Branch' : ($employee->unit ? 'Unit' : 'Branch'));
-                @endphp
-                <tr><td><strong>{{ $locLabel }}:</strong></td><td>{{ $employee->unit?->name ?? $employee->branch?->name ?? '-' }}</td></tr>
                 @if($employee->blood_group)
                     <tr><td><strong>Blood Group:</strong></td><td>{{ $employee->blood_group }}</td></tr>
                 @endif
