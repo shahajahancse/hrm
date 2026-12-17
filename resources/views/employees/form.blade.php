@@ -190,16 +190,16 @@
         <div class="card-body">
             <div class="row g-3">
                 @php $isGarments = $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS; @endphp
-                @if($has('basic_salary'))
-                    <div class="col-md-3">
-                        <label class="form-label small">Basic Salary{{ $star('basic_salary') }} @if($isGarments)<small class="text-muted">(Auto)</small>@endif</label>
-                        <input type="number" step="0.01" name="basic_salary" id="empBasicSalary" value="{{ old('basic_salary', $employee?->basic_salary ?? 0) }}" class="form-control form-control-sm {{ $isGarments ? 'bg-light' : '' }}" {{ $isGarments ? 'readonly' : '' }} {{ $req('basic_salary') }}>
-                    </div>
-                @endif
                 @if($has('gross_salary'))
                     <div class="col-md-3">
                         <label class="form-label small">{{ $isGarments ? 'Gross Salary (Actual / Non-Compliance)' : 'Gross Salary' }}{{ $star('gross_salary') }}</label>
                         <input type="number" step="0.01" name="gross_salary" id="empGrossSalary" value="{{ old('gross_salary', $employee?->gross_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('gross_salary') }}>
+                    </div>
+                @endif
+                @if($has('basic_salary'))
+                    <div class="col-md-3">
+                        <label class="form-label small">Basic Salary{{ $star('basic_salary') }} @if($isGarments)<small class="text-muted">(Auto)</small>@endif</label>
+                        <input type="number" step="0.01" name="basic_salary" id="empBasicSalary" value="{{ old('basic_salary', $employee?->basic_salary ?? 0) }}" class="form-control form-control-sm {{ $isGarments ? 'bg-light' : '' }}" {{ $isGarments ? 'readonly' : '' }} {{ $req('basic_salary') }}>
                     </div>
                 @endif
                 @if($isGarments)
