@@ -55,7 +55,13 @@ class EmployeeLifecycleController extends Controller
             default => abort(404),
         };
 
-        return redirect()->route('employees.show', $employee)->with('success', ucfirst($type).' record added.');
+        $tab = match ($type) {
+            'education', 'experience', 'training' => 'tabQualifications',
+            'nominee', 'document', 'bank' => 'tabDocsNominee',
+            default => 'tabOverview',
+        };
+
+        return redirect()->route('employees.show', ['employee' => $employee, 'tab' => $tab])->with('success', ucfirst($type).' record added.');
     }
 
     public function storeLifecycle(Request $request, Employee $employee, string $type): RedirectResponse
@@ -73,7 +79,7 @@ class EmployeeLifecycleController extends Controller
 
         $this->permissionService->audit("employee.{$type}", "Recorded {$type} for {$employee->employee_code}", Employee::class, $employee->id);
 
-        return redirect()->route('employees.show', $employee)->with('success', ucfirst($type).' recorded & profile updated.');
+        return redirect()->route('employees.show', ['employee' => $employee, 'tab' => 'tabLifecycle'])->with('success', ucfirst($type).' recorded & profile updated.');
     }
 
     private function storeDocument(Request $request, Employee $employee): void

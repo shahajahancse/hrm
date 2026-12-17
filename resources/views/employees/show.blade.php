@@ -22,16 +22,17 @@
     </div>
 </div>
 
+@php $activeTab = request()->query('tab', 'tabOverview'); @endphp
 <ul class="nav nav-tabs mb-3" role="tablist">
-    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabOverview" type="button">Overview</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabQualifications" type="button">Education &amp; Experience</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabDocsNominee" type="button">Nominees, Docs &amp; Bank</button></li>
-    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabLifecycle" type="button">Lifecycle &amp; Transfers</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabOverview' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabOverview" type="button">Overview</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabQualifications' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabQualifications" type="button">Education &amp; Experience</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabDocsNominee' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabDocsNominee" type="button">Nominees, Docs &amp; Bank</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabLifecycle' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabLifecycle" type="button">Lifecycle &amp; Transfers</button></li>
 </ul>
 
 <div class="tab-content">
     <!-- Overview -->
-    <div class="tab-pane fade show active" id="tabOverview">
+    <div class="tab-pane fade {{ $activeTab === 'tabOverview' ? 'show active' : '' }}" id="tabOverview">
         <div class="row g-3">
             <div class="col-md-6">
                 <div class="card"><div class="card-header bg-white fw-semibold">Identity &amp; Organization</div>
@@ -68,7 +69,7 @@
     </div>
 
     <!-- Qualifications -->
-    <div class="tab-pane fade" id="tabQualifications">
+    <div class="tab-pane fade {{ $activeTab === 'tabQualifications' ? 'show active' : '' }}" id="tabQualifications">
         <div class="row g-3">
             <div class="col-md-4">
                 <div class="card"><div class="card-header bg-white fw-semibold">Education</div>
@@ -128,7 +129,7 @@
     </div>
 
     <!-- Nominees, Docs & Bank -->
-    <div class="tab-pane fade" id="tabDocsNominee">
+    <div class="tab-pane fade {{ $activeTab === 'tabDocsNominee' ? 'show active' : '' }}" id="tabDocsNominee">
         <div class="row g-3">
             <div class="col-md-4">
                 <div class="card"><div class="card-header bg-white fw-semibold">Nominees</div>
@@ -174,7 +175,7 @@
     </div>
 
     <!-- Lifecycle & Transfers -->
-    <div class="tab-pane fade" id="tabLifecycle">
+    <div class="tab-pane fade {{ $activeTab === 'tabLifecycle' ? 'show active' : '' }}" id="tabLifecycle">
         <div class="row g-3">
             <div class="col-md-6">
                 <div class="card mb-3"><div class="card-header bg-white fw-semibold">Increment</div>
