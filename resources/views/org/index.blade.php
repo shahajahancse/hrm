@@ -45,12 +45,6 @@
             <div class="card"><div class="card-header bg-white fw-semibold">Add Department</div>
                 <div class="card-body">
                     <form action="{{ route('org.store', 'departments') }}" method="POST">@csrf
-                        <div class="mb-2"><label class="form-label small">Department</label>
-                            <select name="department_id" class="form-select form-select-sm select2">
-                                <option value="">-- Optional --</option>
-                                @foreach($departments as $dept)<option value="{{ $dept->id }}">{{ $dept->name }}</option>@endforeach
-                            </select>
-                        </div>
                         <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
                         <div class="mb-3"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm"></div>
                         <button class="btn btn-primary btn-sm w-100">Save Department</button>
