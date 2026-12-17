@@ -229,7 +229,6 @@ class DemoScaleSeeder extends Seeder
                 'designation_id' => $desigIds[$idx % count($desigIds)],
                 'salary_grade_id' => $gradeIds[$idx % count($gradeIds)],
                 'shift_id' => $shiftIds[$idx % count($shiftIds)],
-                'proximity_card_no' => sprintf('%s%05d', $prefix, $idx),
                 'biometric_id' => sprintf('%d%04d', $company->id, $idx),
                 'join_date' => now()->subDays(($idx * 7) % 1000)->toDateString(),
                 'employment_type' => 'permanent',

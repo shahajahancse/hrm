@@ -56,7 +56,7 @@
                             <tr><th>Gross Salary</th><td class="fw-bold text-primary">{{ number_format($employee->gross_salary, 2) }}</td></tr>
                             <tr><th>OT / EOT Eligible</th><td>{{ $employee->ot_eligible ? 'Yes' : 'No' }} / {{ $employee->eot_eligible ? 'Yes' : 'No' }}</td></tr>
                             <tr><th>PF Member</th><td>{{ $employee->is_pf_member ? 'Yes' : 'No' }}</td></tr>
-                            <tr><th>Biometric / Proximity</th><td>{{ $employee->biometric_id ?? '-' }} / {{ $employee->proximity_card_no ?? '-' }}</td></tr>
+                            <tr><th>Biometric / Card ID</th><td>{{ $employee->biometric_id ?? '-' }}</td></tr>
                         </table>
                     </div>
                 </div>

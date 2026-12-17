@@ -14,7 +14,7 @@ class Employee extends Model
         'present_address', 'permanent_address', 'photo',
         'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id',
         'designation_id', 'salary_grade_id', 'shift_id', 'operation_id', 'work_process_id', 'skill_id',
-        'proximity_card_no', 'biometric_id', 'desk_no', 'tin_no',
+        'biometric_id', 'desk_no', 'tin_no',
         'join_date', 'probation_end_date', 'confirmation_date',
         'employment_type', 'status',
         'basic_salary', 'gross_salary', 'com_gross_salary', 'ot_rate',

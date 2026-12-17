@@ -38,7 +38,7 @@ class TextFileAttendanceAdapter implements BiometricAdapterInterface
             }
 
             $employee = Employee::where('company_id', $company->id)
-                ->where(fn ($q) => $q->where('biometric_id', $biometricId)->orWhere('proximity_card_no', $biometricId)->orWhere('employee_code', $biometricId))
+                ->where(fn ($q) => $q->where('biometric_id', $biometricId)->orWhere('employee_code', $biometricId))
                 ->first();
 
             RawAttendanceLog::create([

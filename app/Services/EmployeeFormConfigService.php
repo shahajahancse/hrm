@@ -44,7 +44,6 @@ class EmployeeFormConfigService
             ['field_key' => 'operation_id', 'label' => 'Operation', 'tab_key' => 'garments', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 20],
             ['field_key' => 'work_process_id', 'label' => 'Work Process', 'tab_key' => 'garments', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 21],
             ['field_key' => 'skill_id', 'label' => 'Skill', 'tab_key' => 'garments', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 22],
-            ['field_key' => 'proximity_card_no', 'label' => 'Proximity Card No', 'tab_key' => 'garments', 'is_visible' => false, 'is_required' => false, 'sort_order' => 23],
             ['field_key' => 'biometric_id', 'label' => 'Biometric / Card ID', 'tab_key' => 'org', 'is_visible' => true, 'is_required' => false, 'sort_order' => 24],
 
             ['field_key' => 'probation_end_date', 'label' => 'Probation End Date', 'tab_key' => 'basic', 'is_visible' => ! $isGarments, 'is_required' => false, 'sort_order' => 25],
