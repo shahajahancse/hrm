@@ -17,6 +17,7 @@ use App\Models\Unit;
 use App\Models\WorkProcess;
 use App\Services\CompanyPermissionService;
 use App\Services\EmployeeFormConfigService;
+use App\Services\Payroll\PayrollCalculatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,8 @@ class EmployeeController extends Controller
 {
     public function __construct(
         private readonly CompanyPermissionService $permissionService,
-        private readonly EmployeeFormConfigService $formConfigService
+        private readonly EmployeeFormConfigService $formConfigService,
+        private readonly PayrollCalculatorService $payrollCalculator
     ) {}
 
     public function index(Request $request): View|JsonResponse
@@ -146,6 +148,7 @@ class EmployeeController extends Controller
         }
 
         $validated['company_id'] = $company->id;
+        $validated = $this->applySalaryBreakup($company, $validated);
         $employee = Employee::create($validated);
 
         $this->permissionService->audit('employee.created', "Created employee {$employee->employee_code} ({$employee->full_name})", Employee::class, $employee->id);
@@ -201,6 +204,7 @@ class EmployeeController extends Controller
             $validated['photo'] = $request->file('photo')->store('employees/photos', 'public');
         }
 
+        $validated = $this->applySalaryBreakup($company, $validated, $employee);
         $employee->update($validated);
         $this->permissionService->audit('employee.updated', "Updated employee {$employee->employee_code}", Employee::class, $employee->id);
 
@@ -215,6 +219,36 @@ class EmployeeController extends Controller
         $employee->load(['department', 'designation', 'unit', 'branch']);
 
         return view('employees.id_card', compact('company', 'employee'));
+    }
+
+    /**
+     * Precompute Basic (for Garments) and OT Rate on Employee so reports load with zero runtime calculation delay.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function applySalaryBreakup(Company $company, array $data, ?Employee $existing = null): array
+    {
+        $gross = (float) ($data['gross_salary'] ?? $existing?->gross_salary ?? 0);
+        if ($gross <= 0) {
+            return $data;
+        }
+
+        $gradeId = $data['salary_grade_id'] ?? $existing?->salary_grade_id;
+        $grade = $gradeId ? SalaryGrade::find($gradeId) : null;
+
+        if ($company->industry_type === Company::INDUSTRY_GARMENTS) {
+            $breakup = $this->payrollCalculator->garmentsBreakup($gross, $grade);
+            $data['basic_salary'] = $breakup['basic'];
+            $data['ot_rate'] = $breakup['ot_rate'];
+        } else {
+            $basic = (float) ($data['basic_salary'] ?? $existing?->basic_salary ?? 0);
+            $mult = (float) ($grade?->ot_multiplier ?? 2.0);
+            $div = max(1.0, (float) ($grade?->ot_divisor ?? 208.0));
+            $data['ot_rate'] = $basic > 0 ? round(($basic * $mult) / $div, 2) : 0.0;
+        }
+
+        return $data;
     }
 
     /**

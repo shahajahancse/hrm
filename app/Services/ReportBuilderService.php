@@ -147,6 +147,8 @@ class ReportBuilderService
         $rows = [];
         foreach ($records as $r) {
             $otMin = $capOtMinutes !== null ? min((int) $r->ot_minutes, $capOtMinutes) : (int) $r->ot_minutes;
+            $otHrs = round($otMin / 60, 2);
+            $otRate = (float) ($r->employee?->ot_rate ?? 0);
             $rows[] = [
                 $r->employee?->employee_code ?? '-',
                 $r->employee?->full_name ?? '-',
@@ -157,7 +159,9 @@ class ReportBuilderService
                 $r->out_time?->format('H:i:s') ?? '-',
                 strtoupper($r->status),
                 $r->late_minutes,
-                round($otMin / 60, 2),
+                $otHrs,
+                number_format($otRate, 2),
+                number_format($otHrs * $otRate, 2),
             ];
         }
 
@@ -170,7 +174,7 @@ class ReportBuilderService
         return [
             'title' => $title,
             'subtitle' => "Date: {$date} | Mode: " . strtoupper($mode),
-            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Shift', 'In Time', 'Out Time', 'Status', 'Late (m)', 'OT (hrs)'],
+            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Shift', 'In Time', 'Out Time', 'Status', 'Late (m)', 'OT (hrs)', 'OT Rate', 'OT Amt'],
             'rows' => $rows,
             'totals' => [
                 'Total Records' => (string) count($rows),
@@ -189,12 +193,13 @@ class ReportBuilderService
             ->where('da.company_id', $company->id)
             ->whereBetween('da.attendance_date', [$from, $to])
             ->when($deptId, fn ($q) => $q->where('e.department_id', $deptId))
-            ->groupBy('e.id', 'e.employee_code', 'e.first_name', 'e.last_name', 'd.name')
+            ->groupBy('e.id', 'e.employee_code', 'e.first_name', 'e.last_name', 'e.ot_rate', 'd.name')
             ->orderBy('e.employee_code')
             ->selectRaw("
                 e.employee_code,
                 e.first_name,
                 e.last_name,
+                e.ot_rate,
                 COALESCE(d.name, '-') as dept_name,
                 SUM(CASE WHEN da.status IN ('present','late') THEN 1 ELSE 0 END) as present_days,
                 SUM(CASE WHEN da.status = 'absent' THEN 1 ELSE 0 END) as absent_days,
@@ -206,6 +211,8 @@ class ReportBuilderService
 
         $rows = [];
         foreach ($rowsDb as $r) {
+            $otHrs = round(((int) $r->total_ot_min) / 60, 2);
+            $otRate = (float) ($r->ot_rate ?? 0);
             $rows[] = [
                 $r->employee_code,
                 trim(($r->first_name ?? '') . ' ' . ($r->last_name ?? '')),
@@ -214,14 +221,16 @@ class ReportBuilderService
                 (int) $r->absent_days,
                 (int) $r->late_days,
                 (int) $r->leave_days,
-                round(((int) $r->total_ot_min) / 60, 2),
+                $otHrs,
+                number_format($otRate, 2),
+                number_format($otHrs * $otRate, 2),
             ];
         }
 
         return [
             'title' => 'Continuous Attendance & OT Summary',
             'subtitle' => "Period: {$from} to {$to} | Mode: " . strtoupper($mode),
-            'headers' => ['Code', 'Employee Name', 'Department', 'Present', 'Absent', 'Late', 'Leave', 'Total OT (hrs)'],
+            'headers' => ['Code', 'Employee Name', 'Department', 'Present', 'Absent', 'Late', 'Leave', 'Total OT (hrs)', 'OT Rate', 'OT Amt'],
             'rows' => $rows,
             'totals' => ['Employees' => (string) count($rows)],
         ];

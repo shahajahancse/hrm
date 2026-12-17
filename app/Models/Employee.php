@@ -17,7 +17,7 @@ class Employee extends Model
         'proximity_card_no', 'biometric_id', 'desk_no', 'tin_no',
         'join_date', 'probation_end_date', 'confirmation_date',
         'employment_type', 'status',
-        'basic_salary', 'gross_salary', 'com_gross_salary',
+        'basic_salary', 'gross_salary', 'com_gross_salary', 'ot_rate',
         'ot_eligible', 'eot_eligible', 'com_ot_eligible', 'piece_rate_eligible', 'maternity_eligible',
         'is_pf_member', 'welfare_fund_deduction', 'ta_applicable', 'active_lunch', 'religion',
     ];
@@ -32,6 +32,7 @@ class Employee extends Model
             'basic_salary' => 'decimal:2',
             'gross_salary' => 'decimal:2',
             'com_gross_salary' => 'decimal:2',
+            'ot_rate' => 'decimal:2',
             'welfare_fund_deduction' => 'decimal:2',
             'ot_eligible' => 'boolean',
             'eot_eligible' => 'boolean',

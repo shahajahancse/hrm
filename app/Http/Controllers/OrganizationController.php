@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\Company;
 use App\Models\Department;
 use App\Models\Designation;
+use App\Models\Employee;
 use App\Models\GroupDesignation;
 use App\Models\Line;
 use App\Models\Operation;
@@ -14,6 +16,7 @@ use App\Models\Skill;
 use App\Models\Unit;
 use App\Models\WorkProcess;
 use App\Services\CompanyPermissionService;
+use App\Services\Payroll\PayrollCalculatorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -131,6 +134,26 @@ class OrganizationController extends Controller
         };
 
         $model->update($data);
+
+        // If a Salary Grade formula changed, sync precomputed Basic & OT Rate on its employees
+        if ($type === 'salary_grades' && $model instanceof SalaryGrade) {
+            $calc = app(PayrollCalculatorService::class);
+            $isGarments = $company->industry_type === Company::INDUSTRY_GARMENTS;
+            Employee::where('company_id', $companyId)
+                ->where('salary_grade_id', $model->id)
+                ->chunkById(200, function ($emps) use ($calc, $model, $isGarments) {
+                    foreach ($emps as $emp) {
+                        if ($isGarments && (float) $emp->gross_salary > 0) {
+                            $b = $calc->garmentsBreakup((float) $emp->gross_salary, $model);
+                            $emp->update(['basic_salary' => $b['basic'], 'ot_rate' => $b['ot_rate']]);
+                        } elseif ((float) $emp->basic_salary > 0) {
+                            $otRate = round(((float) $emp->basic_salary * (float) $model->ot_multiplier) / max(1.0, (float) $model->ot_divisor), 2);
+                            $emp->update(['ot_rate' => $otRate]);
+                        }
+                    }
+                });
+        }
+
         $this->permissionService->audit("org.{$type}_updated", "Updated {$type} #{$id} in {$company->name}");
 
         $tab = in_array($type, ['skills', 'work_processes'], true) ? 'operations' : $type;
