@@ -7,11 +7,7 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <ul class="nav nav-pills gap-1">
         @php
-            $tabs = [
-                'departments' => 'Departments',
-                'designations' => 'Designations',
-                'salary_grades' => 'Salary Grades',
-            ];
+            $tabs = [];
             if ($company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS) {
                 $tabs['units'] = 'Units';
             } elseif ($company->industry_type === \App\Models\Company::INDUSTRY_BANK) {
@@ -20,9 +16,14 @@
                 $tabs['units'] = 'Units';
                 $tabs['branches'] = 'Branches';
             }
+            $tabs['departments'] = 'Departments';
             if ($company->hasFeature('floor_line_hierarchy')) {
                 $tabs['sections'] = 'Sections';
                 $tabs['lines'] = 'Lines';
+            }
+            $tabs['designations'] = 'Designations';
+            $tabs['salary_grades'] = 'Salary Grades';
+            if ($company->hasFeature('floor_line_hierarchy')) {
                 $tabs['operations'] = 'Operations / Skills';
             }
         @endphp

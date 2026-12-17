@@ -28,7 +28,8 @@ class OrganizationController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $activeTab = $request->query('tab', 'departments');
+        $defaultTab = $company->industry_type === \App\Models\Company::INDUSTRY_BANK ? 'branches' : 'units';
+        $activeTab = $request->query('tab', $defaultTab);
 
         $data = [
             'company' => $company,
