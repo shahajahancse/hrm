@@ -11,9 +11,15 @@
                 'departments' => 'Departments',
                 'designations' => 'Designations',
                 'salary_grades' => 'Salary Grades',
-                'units' => 'Units',
-                'branches' => 'Branches',
             ];
+            if ($company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS) {
+                $tabs['units'] = 'Units';
+            } elseif ($company->industry_type === \App\Models\Company::INDUSTRY_BANK) {
+                $tabs['branches'] = 'Branches';
+            } else {
+                $tabs['units'] = 'Units';
+                $tabs['branches'] = 'Branches';
+            }
             if ($company->hasFeature('floor_line_hierarchy')) {
                 $tabs['sections'] = 'Sections';
                 $tabs['lines'] = 'Lines';
