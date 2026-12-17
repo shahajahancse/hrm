@@ -63,7 +63,7 @@
                 @endif
                 @if($has('nid_no'))
                     <div class="col-md-3">
-                        <label class="form-label small">NID No{{ $star('nid_no') }}</label>
+                        <label class="form-label small">NID / Birth Cert. No{{ $star('nid_no') }}</label>
                         <input type="text" name="nid_no" value="{{ old('nid_no', $employee?->nid_no) }}" class="form-control form-control-sm" {{ $req('nid_no') }}>
                     </div>
                 @endif
@@ -91,6 +91,18 @@
                     <label class="form-label small">Photo</label>
                     <input type="file" name="photo" class="form-control form-control-sm" accept="image/*">
                 </div>
+                @if($has('present_address'))
+                    <div class="col-md-6">
+                        <label class="form-label small">Present Address{{ $star('present_address') }}</label>
+                        <textarea name="present_address" rows="2" class="form-control form-control-sm" {{ $req('present_address') }}>{{ old('present_address', $employee?->present_address) }}</textarea>
+                    </div>
+                @endif
+                @if($has('permanent_address'))
+                    <div class="col-md-6">
+                        <label class="form-label small">Permanent Address{{ $star('permanent_address') }}</label>
+                        <textarea name="permanent_address" rows="2" class="form-control form-control-sm" {{ $req('permanent_address') }}>{{ old('permanent_address', $employee?->permanent_address) }}</textarea>
+                    </div>
+                @endif
             </div>
         </div>
     </div>
@@ -244,6 +256,22 @@
                         <input type="text" name="tin_no" value="{{ old('tin_no', $employee?->tin_no) }}" class="form-control form-control-sm" {{ $req('tin_no') }}>
                     </div>
                 @endif
+                <div class="col-md-3">
+                    <label class="form-label small">Payment Type</label>
+                    <select name="payment_type" id="empPaymentType" class="form-select form-select-sm">
+                        @foreach(['cash' => 'Cash', 'bank' => 'Bank Transfer', 'bkash' => 'bKash', 'nagad' => 'Nagad', 'rocket' => 'Rocket'] as $pKey => $pLabel)
+                            <option value="{{ $pKey }}" @selected(old('payment_type', $employee?->payment_type ?? 'cash') === $pKey)>{{ $pLabel }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3 emp-pay-account">
+                    <label class="form-label small">Bank / MFS Provider</label>
+                    <input type="text" name="bank_name" value="{{ old('bank_name', $employee?->bank_name) }}" class="form-control form-control-sm" placeholder="e.g. DBBL / Islami Bank / bKash">
+                </div>
+                <div class="col-md-3 emp-pay-account">
+                    <label class="form-label small">Account / Wallet No</label>
+                    <input type="text" name="bank_account_no" value="{{ old('bank_account_no', $employee?->bank_account_no) }}" class="form-control form-control-sm" placeholder="Account or 017... number">
+                </div>
             </div>
 
             <div class="d-flex flex-wrap gap-4 mt-3">
@@ -374,6 +402,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (comGrossEl) comGrossEl.addEventListener('input', calcGarmentsBreakup);
         if (gradeEl && window.$) $(gradeEl).on('change', calcGarmentsBreakup);
         calcGarmentsBreakup();
+    }
+
+    const payTypeEl = document.getElementById('empPaymentType');
+    function togglePayAccount() {
+        const show = payTypeEl && payTypeEl.value !== 'cash';
+        document.querySelectorAll('.emp-pay-account').forEach(el => el.classList.toggle('d-none', !show));
+    }
+    if (payTypeEl) {
+        payTypeEl.addEventListener('change', togglePayAccount);
+        togglePayAccount();
     }
 });
 </script>

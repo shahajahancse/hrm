@@ -43,6 +43,8 @@
                             <tr><th>Unit / Branch</th><td>{{ $employee->unit?->name ?? $employee->branch?->name ?? '-' }}</td></tr>
                             <tr><th>Section / Line</th><td>{{ $employee->section?->name ?? '-' }} / {{ $employee->line?->name ?? '-' }}</td></tr>
                             <tr><th>Join Date</th><td>{{ $employee->join_date?->format('d M Y') }}</td></tr>
+                            <tr><th>Present Address</th><td>{{ $employee->present_address ?? '-' }}</td></tr>
+                            <tr><th>Permanent Address</th><td>{{ $employee->permanent_address ?? '-' }}</td></tr>
                             <tr><th>Phone / Email</th><td>{{ $employee->phone ?? '-' }} / {{ $employee->email ?? '-' }}</td></tr>
                         </table>
                     </div>
@@ -57,6 +59,7 @@
                             <tr><th>OT / Com. OT Eligible</th><td>{{ $employee->ot_eligible ? 'Yes' : 'No' }} / {{ $employee->com_ot_eligible ? 'Yes' : 'No' }}</td></tr>
                             <tr><th>PF Member</th><td>{{ $employee->is_pf_member ? 'Yes' : 'No' }}</td></tr>
                             <tr><th>Biometric / Card ID</th><td>{{ $employee->biometric_id ?? '-' }}</td></tr>
+                            <tr><th>Payment Method</th><td><span class="badge bg-info text-dark text-uppercase">{{ $employee->payment_type ?? 'cash' }}</span> {{ $employee->bank_name ? "({$employee->bank_name}: {$employee->bank_account_no})" : ($employee->bank_account_no ?? '') }}</td></tr>
                         </table>
                     </div>
                 </div>

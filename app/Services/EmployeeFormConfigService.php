@@ -180,6 +180,10 @@ class EmployeeFormConfigService
             $rules['com_ot_eligible'] = ['nullable', 'boolean'];
         }
 
+        $rules['payment_type'] = ['nullable', 'in:cash,bank,bkash,nagad,rocket'];
+        $rules['bank_name'] = ['nullable', 'string', 'max:100'];
+        $rules['bank_account_no'] = ['nullable', 'string', 'max:60'];
+
         return $rules;
     }
 }
