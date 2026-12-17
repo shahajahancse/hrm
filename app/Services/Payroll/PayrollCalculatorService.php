@@ -149,6 +149,7 @@ class PayrollCalculatorService
         $tiffinMinOt = (int) ($optCfg['tiffin_min_ot_minutes'] ?? 120);
         $iftarRate = (float) ($optCfg['iftar_allowance_rate'] ?? 0);
         $holidayRate = (float) ($optCfg['holiday_allowance_rate'] ?? 0);
+        $includeOptInSalary = ! empty($optCfg['include_in_salary_sheet']);
         $ramadanRanges = $iftarRate > 0
             ? RamadanSchedule::where('company_id', $company->id)
                 ->where('is_active', true)
@@ -315,7 +316,7 @@ class PayrollCalculatorService
             $eotAmount = $emp->eot_eligible ? round($eotHours * $otRate, 2) : 0.0;
 
             $totalDeduction = round($absentDeduction + $lateDeduction + $abaDeduction + $pfDeduction + $welfareDeduction + $loanDeduction + $lunchDeduction + $stampDeduction + $prevDeduct, 2);
-            $netPayable = round(($actualGross + $otAmount + $attnBonus + $pieceRateAmount + $optionalAllowTotal) - $totalDeduction, 2);
+            $netPayable = round(($actualGross + $otAmount + $attnBonus + $pieceRateAmount + ($includeOptInSalary ? $optionalAllowTotal : 0.0)) - $totalDeduction, 2);
 
             SalarySheet::updateOrCreate(
                 ['employee_id' => $emp->id, 'salary_month' => $salaryMonth, 'sheet_type' => 'actual'],

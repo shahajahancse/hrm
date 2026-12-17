@@ -34,6 +34,13 @@
                         <label class="form-label small">Iftar Allowance / Day (During Ramadan)</label>
                         <input type="number" step="0.01" name="iftar_allowance_rate" value="{{ $opt['iftar_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
                     </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Disbursement Mode</label>
+                        <select name="include_in_salary_sheet" class="form-select form-select-sm">
+                            <option value="0" @selected(empty($opt['include_in_salary_sheet']))>Separate Allowance Sheet Only (Default)</option>
+                            <option value="1" @selected(!empty($opt['include_in_salary_sheet']))>Include in Monthly Salary Sheet</option>
+                        </select>
+                    </div>
                     <button class="btn btn-primary btn-sm w-100">Save Optional Allowances</button>
                 </form>
             </div>

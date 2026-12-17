@@ -57,6 +57,7 @@ class ReportBuilderService
             ],
             'Payroll, Bonus, Increment & PF' => [
                 ['key' => 'salary_sheet', 'title' => 'Monthly Salary Sheet (Actual / Compliance)', 'desc' => 'Full monthly salary register with Basic, Gross, OT, Bonus & Net', 'icon' => 'fa-money-check-dollar'],
+                ['key' => 'optional_allowances_sheet', 'title' => 'Night / Tiffin / Iftar / Holiday Sheet', 'desc' => 'Separate monthly allowance disbursement sheet', 'icon' => 'fa-moon'],
                 ['key' => 'salary_summary', 'title' => 'Department-Wise Salary Summary', 'desc' => 'Department headcount, Gross, OT, Deductions & Net Payable', 'icon' => 'fa-chart-pie'],
                 ['key' => 'advance_loan', 'title' => 'Advance Salary & Loan Ledger', 'desc' => 'Active/closed loans, installments & remaining balance', 'icon' => 'fa-hand-holding-dollar'],
                 ['key' => 'festival_bonus', 'title' => 'Festival Bonus Report', 'desc' => 'Eid / Puja festival bonus sheet by religion & service days', 'icon' => 'fa-gift'],
@@ -103,6 +104,7 @@ class ReportBuilderService
             'maternity_report' => $this->buildMaternity($company),
             'movement_ta_report' => $this->buildMovementGatePass($company, $fromDate, $toDate),
             'salary_sheet' => $this->buildSalarySheet($company, $month, $sheetType, $deptId),
+            'optional_allowances_sheet' => $this->buildOptionalAllowancesSheet($company, $month, $deptId),
             'salary_summary' => $this->buildSalarySummary($company, $month, $sheetType),
             'advance_loan' => $this->buildLoans($company),
             'festival_bonus' => $this->buildFestivalBonus($company),
@@ -515,6 +517,56 @@ class ReportBuilderService
                 'Total Gross' => number_format((float) $sheets->sum('gross_salary'), 2),
                 'Total OT' => number_format((float) $sheets->sum('ot_amount'), 2),
                 'Total Net Payable' => number_format((float) $sheets->where('is_stopped', false)->sum('net_payable'), 2),
+            ],
+        ];
+    }
+
+    private function buildOptionalAllowancesSheet(Company $company, string $month, ?int $deptId): array
+    {
+        $sheets = SalarySheet::with(['employee.department:id,name', 'employee.designation:id,name'])
+            ->where('company_id', $company->id)
+            ->where('salary_month', $month)
+            ->where('sheet_type', 'actual')
+            ->where(function ($q) {
+                $q->where('night_allowance', '>', 0)
+                    ->orWhere('tiffin_allowance', '>', 0)
+                    ->orWhere('iftar_allowance', '>', 0)
+                    ->orWhere('holiday_allowance', '>', 0);
+            })
+            ->when($deptId, fn ($q) => $q->whereHas('employee', fn ($eq) => $eq->where('department_id', $deptId)))
+            ->orderBy('employee_id')
+            ->get();
+
+        $rows = $sheets->map(function ($s) {
+            $tot = (float) $s->night_allowance + (float) $s->tiffin_allowance + (float) $s->iftar_allowance + (float) $s->holiday_allowance;
+
+            return [
+                $s->employee?->employee_code ?? '-',
+                $s->employee?->full_name ?? '-',
+                $s->employee?->department?->name ?? '-',
+                $s->employee?->designation?->name ?? '-',
+                number_format((float) $s->night_allowance, 2),
+                number_format((float) $s->tiffin_allowance, 2),
+                number_format((float) $s->iftar_allowance, 2),
+                number_format((float) $s->holiday_allowance, 2),
+                number_format($tot, 2),
+            ];
+        })->all();
+
+        $mode = ! empty($company->settings['optional_allowances']['include_in_salary_sheet'])
+            ? 'Included in Salary Sheet'
+            : 'Separate Allowance Sheet';
+
+        return [
+            'title' => 'Night / Tiffin / Iftar / Holiday Allowance Sheet',
+            'subtitle' => "Month: {$month} | Mode: {$mode}",
+            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Night', 'Tiffin', 'Iftar', 'Holiday/Weekend', 'Total Allowance'],
+            'rows' => $rows,
+            'totals' => [
+                'Total Night' => number_format((float) $sheets->sum('night_allowance'), 2),
+                'Total Tiffin' => number_format((float) $sheets->sum('tiffin_allowance'), 2),
+                'Total Iftar' => number_format((float) $sheets->sum('iftar_allowance'), 2),
+                'Total Holiday' => number_format((float) $sheets->sum('holiday_allowance'), 2),
             ],
         ];
     }
