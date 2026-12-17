@@ -41,7 +41,7 @@ class OrganizationController extends Controller
             'lines' => Line::with('section')->where('company_id', $company->id)->orderBy('name')->get(),
             'salaryGrades' => SalaryGrade::where('company_id', $company->id)->orderBy('name')->get(),
             'groupDesignations' => GroupDesignation::where('company_id', $company->id)->orderBy('name')->get(),
-            'designations' => Designation::with(['salaryGrade', 'department'])->where('company_id', $company->id)->orderBy('name')->get(),
+            'designations' => Designation::with(['salaryGrade', 'department', 'section'])->where('company_id', $company->id)->orderBy('name')->get(),
             'operations' => Operation::where('company_id', $company->id)->orderBy('name')->get(),
             'workProcesses' => WorkProcess::where('company_id', $company->id)->orderBy('name')->get(),
             'skills' => Skill::where('company_id', $company->id)->orderBy('name')->get(),
@@ -67,6 +67,7 @@ class OrganizationController extends Controller
             'salary_grades' => SalaryGrade::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255'], 'min_salary' => ['nullable', 'numeric', 'min:0'], 'max_salary' => ['nullable', 'numeric', 'min:0']])),
             'designations' => Designation::create(['company_id' => $companyId] + $request->validate($common + [
                 'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)],
+                'section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $companyId)],
                 'salary_grade_id' => ['nullable', Rule::exists('salary_grades', 'id')->where('company_id', $companyId)],
             ])),
             'operations' => Operation::create(['company_id' => $companyId] + $request->validate(['name' => ['required', 'string', 'max:255'], 'rate' => ['nullable', 'numeric', 'min:0']])),
@@ -99,6 +100,7 @@ class OrganizationController extends Controller
             'salary_grades' => $request->validate(['name' => ['required', 'string', 'max:255'], 'min_salary' => ['nullable', 'numeric', 'min:0'], 'max_salary' => ['nullable', 'numeric', 'min:0']]),
             'designations' => $request->validate($common + [
                 'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)],
+                'section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $companyId)],
                 'salary_grade_id' => ['nullable', Rule::exists('salary_grades', 'id')->where('company_id', $companyId)],
             ]),
             'operations' => $request->validate(['name' => ['required', 'string', 'max:255'], 'rate' => ['nullable', 'numeric', 'min:0']]),

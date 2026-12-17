@@ -74,11 +74,19 @@
                 <div class="card-body">
                     <form action="{{ route('org.store', 'designations') }}" method="POST">@csrf
                         <div class="mb-2"><label class="form-label small">Department</label>
-                            <select name="department_id" class="form-select form-select-sm select2">
+                            <select name="department_id" id="addDesigDept" class="form-select form-select-sm select2">
                                 <option value="">-- Optional --</option>
                                 @foreach($departments as $dept)<option value="{{ $dept->id }}">{{ $dept->name }}</option>@endforeach
                             </select>
                         </div>
+                        @if($company->hasFeature('floor_line_hierarchy'))
+                        <div class="mb-2"><label class="form-label small">Section</label>
+                            <select name="section_id" id="addDesigSec" class="form-select form-select-sm select2">
+                                <option value="">-- Optional --</option>
+                                @foreach($sections as $sec)<option value="{{ $sec->id }}" data-department="{{ $sec->department_id }}">{{ $sec->name }}</option>@endforeach
+                            </select>
+                        </div>
+                        @endif
                         <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
                         <div class="mb-2"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm"></div>
                         <div class="mb-3"><label class="form-label small">Salary Grade</label>
@@ -94,15 +102,16 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Department</th><th>Grade</th><th style="width: 100px;">Actions</th></tr></thead>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Department</th>@if($company->hasFeature('floor_line_hierarchy'))<th>Section</th>@endif<th>Grade</th><th style="width: 100px;">Actions</th></tr></thead>
                     <tbody>@foreach($designations as $d)
                         <tr>
                             <td><code>{{ $d->code ?? '-' }}</code></td>
                             <td>{{ $d->name }}</td>
                             <td>{{ $d->department?->name ?? '-' }}</td>
+                            @if($company->hasFeature('floor_line_hierarchy'))<td>{{ $d->section?->name ?? '-' }}</td>@endif
                             <td>{{ $d->salaryGrade?->name ?? '-' }}</td>
                             <td class="text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['designations', $d->id]) }}" data-type="designations" data-name="{{ $d->name }}" data-code="{{ $d->code }}" data-dept="{{ $d->department_id }}" data-grade="{{ $d->salary_grade_id }}"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['designations', $d->id]) }}" data-type="designations" data-name="{{ $d->name }}" data-code="{{ $d->code }}" data-dept="{{ $d->department_id }}" data-sec="{{ $d->section_id }}" data-grade="{{ $d->salary_grade_id }}"><i class="fa-solid fa-pen"></i></button>
                                 <form action="{{ route('org.destroy', ['designations', $d->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this designation?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
                             </td>
                         </tr>
@@ -366,6 +375,15 @@
                         @foreach($departments as $dept)<option value="{{ $dept->id }}">{{ $dept->name }}</option>@endforeach
                     </select>
                 </div>
+                @if($company->hasFeature('floor_line_hierarchy'))
+                <div class="mb-2 org-field org-f-sec">
+                    <label class="form-label small">Section</label>
+                    <select name="section_id" id="editOrgSec" class="form-select form-select-sm">
+                        <option value="">-- Optional --</option>
+                        @foreach($sections as $sec)<option value="{{ $sec->id }}" data-department="{{ $sec->department_id }}">{{ $sec->name }}</option>@endforeach
+                    </select>
+                </div>
+                @endif
                 <div class="mb-2 org-field org-f-code">
                     <label class="form-label small">Code</label>
                     <input type="text" name="code" id="editOrgCode" class="form-control form-control-sm">
@@ -410,6 +428,11 @@ document.addEventListener('click', function (e) {
     document.getElementById('editOrgName').value = btn.dataset.name || '';
     document.getElementById('editOrgCode').value = btn.dataset.code || '';
     document.getElementById('editOrgDept').value = btn.dataset.dept || '';
+    const editSec = document.getElementById('editOrgSec');
+    if (editSec) {
+        filterCascade(document.getElementById('editOrgDept'), editSec, 'department');
+        editSec.value = btn.dataset.sec || '';
+    }
     document.getElementById('editOrgMin').value = btn.dataset.min || 0;
     document.getElementById('editOrgMax').value = btn.dataset.max || 0;
     document.getElementById('editOrgRate').value = btn.dataset.rate || 0;
@@ -422,6 +445,9 @@ document.addEventListener('click', function (e) {
     }
     if (['designations', 'sections'].includes(type)) {
         document.querySelector('.org-f-dept').classList.remove('d-none');
+    }
+    if (type === 'designations' && document.querySelector('.org-f-sec')) {
+        document.querySelector('.org-f-sec').classList.remove('d-none');
     }
     if (type === 'salary_grades') {
         document.querySelector('.org-f-min').classList.remove('d-none');
@@ -439,6 +465,43 @@ document.addEventListener('click', function (e) {
     }
 
     new window.bootstrap.Modal(document.getElementById('orgEditModal')).show();
+});
+
+function filterCascade(parentEl, childEl, attr) {
+    if (!parentEl || !childEl) return;
+    const val = parentEl.value;
+    const current = childEl.value;
+    if (!childEl._allOptions) {
+        childEl._allOptions = Array.from(childEl.options).map(o => o.cloneNode(true));
+    }
+    childEl.innerHTML = '';
+    childEl._allOptions.forEach(opt => {
+        const optVal = opt.getAttribute('data-' + attr);
+        if (!opt.value || !val || !optVal || optVal === val) {
+            childEl.appendChild(opt.cloneNode(true));
+        }
+    });
+    if (Array.from(childEl.options).some(o => o.value === current)) {
+        childEl.value = current;
+    } else {
+        childEl.value = '';
+    }
+    if (window.$ && $(childEl).hasClass('select2-hidden-accessible')) {
+        $(childEl).trigger('change.select2');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const addDept = document.getElementById('addDesigDept');
+    const addSec = document.getElementById('addDesigSec');
+    if (addDept && addSec && window.$) {
+        $(addDept).on('change', () => filterCascade(addDept, addSec, 'department'));
+    }
+    const editDept = document.getElementById('editOrgDept');
+    const editSec = document.getElementById('editOrgSec');
+    if (editDept && editSec) {
+        editDept.addEventListener('change', () => filterCascade(editDept, editSec, 'department'));
+    }
 });
 </script>
 @endpush

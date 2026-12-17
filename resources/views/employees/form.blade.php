@@ -119,7 +119,7 @@
                 @endif
                 <div class="col-md-3">
                     <label class="form-label small">Department</label>
-                    <select name="department_id" class="form-select form-select-sm select2">
+                    <select name="department_id" id="empDeptSelect" class="form-select form-select-sm select2">
                         <option value="">-- Select --</option>
                         @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id', $employee?->department_id) == $d->id)>{{ $d->name }}</option>@endforeach
                     </select>
@@ -127,26 +127,26 @@
                 @if($has('section_id'))
                     <div class="col-md-3">
                         <label class="form-label small">Section{{ $star('section_id') }}</label>
-                        <select name="section_id" class="form-select form-select-sm select2" {{ $req('section_id') }}>
+                        <select name="section_id" id="empSecSelect" class="form-select form-select-sm select2" {{ $req('section_id') }}>
                             <option value="">-- Select --</option>
-                            @foreach($sections as $s)<option value="{{ $s->id }}" @selected(old('section_id', $employee?->section_id) == $s->id)>{{ $s->name }}</option>@endforeach
+                            @foreach($sections as $s)<option value="{{ $s->id }}" data-department="{{ $s->department_id }}" @selected(old('section_id', $employee?->section_id) == $s->id)>{{ $s->name }}</option>@endforeach
                         </select>
                     </div>
                 @endif
                 @if($has('line_id'))
                     <div class="col-md-3">
                         <label class="form-label small">Line{{ $star('line_id') }}</label>
-                        <select name="line_id" class="form-select form-select-sm select2" {{ $req('line_id') }}>
+                        <select name="line_id" id="empLineSelect" class="form-select form-select-sm select2" {{ $req('line_id') }}>
                             <option value="">-- Select --</option>
-                            @foreach($lines as $l)<option value="{{ $l->id }}" @selected(old('line_id', $employee?->line_id) == $l->id)>{{ $l->name }}</option>@endforeach
+                            @foreach($lines as $l)<option value="{{ $l->id }}" data-section="{{ $l->section_id }}" @selected(old('line_id', $employee?->line_id) == $l->id)>{{ $l->name }}</option>@endforeach
                         </select>
                     </div>
                 @endif
                 <div class="col-md-3">
                     <label class="form-label small">Designation</label>
-                    <select name="designation_id" class="form-select form-select-sm select2">
+                    <select name="designation_id" id="empDesigSelect" class="form-select form-select-sm select2">
                         <option value="">-- Select --</option>
-                        @foreach($designations as $des)<option value="{{ $des->id }}" @selected(old('designation_id', $employee?->designation_id) == $des->id)>{{ $des->name }}</option>@endforeach
+                        @foreach($designations as $des)<option value="{{ $des->id }}" data-department="{{ $des->department_id }}" data-section="{{ $des->section_id }}" @selected(old('designation_id', $employee?->designation_id) == $des->id)>{{ $des->name }}</option>@endforeach
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -235,3 +235,51 @@
     </div>
 </form>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const deptEl = document.getElementById('empDeptSelect');
+    const secEl = document.getElementById('empSecSelect');
+    const lineEl = document.getElementById('empLineSelect');
+    const desigEl = document.getElementById('empDesigSelect');
+
+    function filterSelect(childEl, filters) {
+        if (!childEl) return;
+        const current = childEl.value;
+        if (!childEl._allOptions) {
+            childEl._allOptions = Array.from(childEl.options).map(o => o.cloneNode(true));
+        }
+        childEl.innerHTML = '';
+        childEl._allOptions.forEach(opt => {
+            if (!opt.value) {
+                childEl.appendChild(opt.cloneNode(true));
+                return;
+            }
+            const ok = filters.every(f => {
+                const optVal = opt.getAttribute('data-' + f.attr);
+                return !f.val || !optVal || optVal === f.val;
+            });
+            if (ok) childEl.appendChild(opt.cloneNode(true));
+        });
+        childEl.value = Array.from(childEl.options).some(o => o.value === current) ? current : '';
+        if (window.$ && $(childEl).hasClass('select2-hidden-accessible')) {
+            $(childEl).trigger('change.select2');
+        }
+    }
+
+    function syncCascade() {
+        const dVal = deptEl ? deptEl.value : '';
+        filterSelect(secEl, [{ attr: 'department', val: dVal }]);
+        const sVal = secEl ? secEl.value : '';
+        filterSelect(lineEl, [{ attr: 'section', val: sVal }]);
+        filterSelect(desigEl, [{ attr: 'department', val: dVal }, { attr: 'section', val: sVal }]);
+    }
+
+    if (window.$) {
+        $(deptEl).on('change', syncCascade);
+        if (secEl) $(secEl).on('change', syncCascade);
+    }
+});
+</script>
+@endpush
