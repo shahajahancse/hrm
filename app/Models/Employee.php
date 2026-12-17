@@ -18,7 +18,7 @@ class Employee extends Model
         'join_date', 'probation_end_date', 'confirmation_date',
         'employment_type', 'status',
         'basic_salary', 'gross_salary', 'com_gross_salary', 'ot_rate',
-        'ot_eligible', 'eot_eligible', 'com_ot_eligible', 'piece_rate_eligible', 'maternity_eligible',
+        'ot_eligible', 'com_ot_eligible', 'piece_rate_eligible', 'maternity_eligible',
         'is_pf_member', 'welfare_fund_deduction', 'ta_applicable', 'active_lunch', 'religion',
     ];
 
@@ -35,7 +35,6 @@ class Employee extends Model
             'ot_rate' => 'decimal:2',
             'welfare_fund_deduction' => 'decimal:2',
             'ot_eligible' => 'boolean',
-            'eot_eligible' => 'boolean',
             'com_ot_eligible' => 'boolean',
             'piece_rate_eligible' => 'boolean',
             'maternity_eligible' => 'boolean',

@@ -42,7 +42,6 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
             'biometric_id' => '101',
             'join_date' => '2026-01-01',
             'ot_eligible' => true,
-            'eot_eligible' => true,
             'status' => 'active',
         ]);
 

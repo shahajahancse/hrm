@@ -184,10 +184,10 @@ class AttendanceProcessorService
         $otMinutes = 0;
         $eotMinutes = 0;
 
-        if ($outTime && $outTime->greaterThan($shiftEnd) && ($employee->ot_eligible || $employee->eot_eligible)) {
+        if ($outTime && $outTime->greaterThan($shiftEnd) && $employee->ot_eligible) {
             $extraMinutes = (int) $shiftEnd->diffInMinutes($outTime);
-            $otMinutes = $employee->ot_eligible ? min($extraMinutes, 120) : 0;
-            $eotMinutes = ($employee->eot_eligible && $extraMinutes > 120) ? ($extraMinutes - 120) : 0;
+            $otMinutes = min($extraMinutes, 120);
+            $eotMinutes = $extraMinutes > 120 ? ($extraMinutes - 120) : 0;
         }
 
         return [$status, $lateMinutes, $otMinutes, $eotMinutes];
