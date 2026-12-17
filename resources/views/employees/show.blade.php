@@ -137,8 +137,20 @@
                         <form action="{{ route('employees.submodules.store', [$employee, 'nominee']) }}" method="POST" class="mb-3">@csrf
                             <input type="text" name="name" class="form-control form-control-sm mb-1" placeholder="Nominee Name *" required>
                             <div class="row g-1 mb-1">
-                                <div class="col-7"><input type="text" name="relation" class="form-control form-control-sm" placeholder="Relation *" required></div>
-                                <div class="col-5"><input type="number" name="share_percentage" class="form-control form-control-sm" value="100" title="Share %" required></div>
+                                <div class="col-7">
+                                    <select name="relation" class="form-select form-select-sm" required>
+                                        <option value="">-- Relation * --</option>
+                                        @foreach(['Father', 'Mother', 'Spouse (Wife / Husband)', 'Son', 'Daughter', 'Brother', 'Sister', 'Uncle', 'Aunt', 'Other'] as $rel)
+                                            <option value="{{ $rel }}">{{ $rel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-5">
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" name="share_percentage" class="form-control form-control-sm" value="100" min="1" max="100" title="Share %" required>
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
                             </div>
                             <div class="row g-1 mb-2">
                                 <div class="col-6"><input type="text" name="phone" class="form-control form-control-sm" placeholder="Phone"></div>
