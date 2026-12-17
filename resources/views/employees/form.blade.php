@@ -247,7 +247,7 @@
             </div>
 
             <div class="d-flex flex-wrap gap-4 mt-3">
-                @foreach(['ot_eligible' => 'OT Eligible', 'eot_eligible' => 'EOT Eligible', 'com_ot_eligible' => 'Compliance OT Eligible', 'piece_rate_eligible' => 'Piece-Rate', 'maternity_eligible' => 'Maternity Eligible', 'is_pf_member' => 'PF Member', 'ta_applicable' => 'TA Applicable'] as $flag => $label)
+                @foreach(['ot_eligible' => 'OT Eligible', 'com_ot_eligible' => 'Compliance OT Eligible', 'piece_rate_eligible' => 'Piece-Rate', 'maternity_eligible' => 'Maternity Eligible', 'is_pf_member' => 'PF Member', 'ta_applicable' => 'TA Applicable'] as $flag => $label)
                     @if($has($flag) || ($isGarments && $flag === 'com_ot_eligible'))
                         <div class="form-check">
                             <input type="hidden" name="{{ $flag }}" value="0">

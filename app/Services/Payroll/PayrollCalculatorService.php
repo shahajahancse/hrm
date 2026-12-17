@@ -313,7 +313,8 @@ class PayrollCalculatorService
             $prevDeduct = ($prevSheet && (float) $prevSheet->net_payable < 0) ? abs((float) $prevSheet->net_payable) : 0.0;
 
             $otAmount = $emp->ot_eligible ? round($otHours * $otRate, 2) : 0.0;
-            $eotAmount = $emp->eot_eligible ? round($eotHours * $otRate, 2) : 0.0;
+            $eotEligible = (bool) ($emp->ot_eligible || $emp->eot_eligible);
+            $eotAmount = $eotEligible ? round($eotHours * $otRate, 2) : 0.0;
 
             $totalDeduction = round($absentDeduction + $lateDeduction + $abaDeduction + $pfDeduction + $welfareDeduction + $loanDeduction + $lunchDeduction + $stampDeduction + $prevDeduct, 2);
             $netPayable = round(($actualGross + $otAmount + $attnBonus + $pieceRateAmount + ($includeOptInSalary ? $optionalAllowTotal : 0.0)) - $totalDeduction, 2);
@@ -339,7 +340,7 @@ class PayrollCalculatorService
                     'ot_hours' => $emp->ot_eligible ? $otHours : 0,
                     'ot_rate' => $otRate,
                     'ot_amount' => $otAmount,
-                    'eot_hours' => $emp->eot_eligible ? $eotHours : 0,
+                    'eot_hours' => $eotEligible ? $eotHours : 0,
                     'eot_amount' => $eotAmount,
                     'attendance_bonus' => $attnBonus,
                     'piece_rate_amount' => $pieceRateAmount,

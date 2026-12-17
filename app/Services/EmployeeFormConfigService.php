@@ -54,7 +54,7 @@ class EmployeeFormConfigService
             ['field_key' => 'com_gross_salary', 'label' => 'Compliance Gross Salary', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'permission_name' => 'payroll.compliance', 'sort_order' => 31],
             ['field_key' => 'tin_no', 'label' => 'TIN Number', 'tab_key' => 'payroll', 'is_visible' => ! $isGarments, 'is_required' => false, 'sort_order' => 32],
             ['field_key' => 'ot_eligible', 'label' => 'OT Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 33],
-            ['field_key' => 'eot_eligible', 'label' => 'EOT Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 34],
+            ['field_key' => 'eot_eligible', 'label' => 'EOT Eligible', 'tab_key' => 'payroll', 'is_visible' => false, 'is_required' => false, 'sort_order' => 34],
             ['field_key' => 'com_ot_eligible', 'label' => 'Compliance OT Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'permission_name' => 'payroll.compliance', 'sort_order' => 34],
             ['field_key' => 'piece_rate_eligible', 'label' => 'Piece-Rate Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 35],
             ['field_key' => 'maternity_eligible', 'label' => 'Maternity Eligible', 'tab_key' => 'payroll', 'is_visible' => $isGarments, 'is_required' => false, 'sort_order' => 36],
