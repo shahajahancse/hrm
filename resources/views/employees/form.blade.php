@@ -176,14 +176,8 @@
                 @endif
                 @if($has('biometric_id'))
                     <div class="col-md-3">
-                        <label class="form-label small">Biometric ID{{ $star('biometric_id') }}</label>
-                        <input type="text" name="biometric_id" value="{{ old('biometric_id', $employee?->biometric_id) }}" class="form-control form-control-sm" {{ $req('biometric_id') }}>
-                    </div>
-                @endif
-                @if($has('proximity_card_no'))
-                    <div class="col-md-3">
-                        <label class="form-label small">Proximity Card No{{ $star('proximity_card_no') }}</label>
-                        <input type="text" name="proximity_card_no" value="{{ old('proximity_card_no', $employee?->proximity_card_no) }}" class="form-control form-control-sm" {{ $req('proximity_card_no') }}>
+                        <label class="form-label small">Biometric / Card ID{{ $star('biometric_id') }}</label>
+                        <input type="text" name="biometric_id" value="{{ old('biometric_id', $employee?->biometric_id ?? $employee?->proximity_card_no) }}" class="form-control form-control-sm" {{ $req('biometric_id') }}>
                     </div>
                 @endif
             </div>

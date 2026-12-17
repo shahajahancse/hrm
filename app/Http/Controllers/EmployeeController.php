@@ -229,6 +229,10 @@ class EmployeeController extends Controller
      */
     private function applySalaryBreakup(Company $company, array $data, ?Employee $existing = null): array
     {
+        if (array_key_exists('biometric_id', $data) && ! array_key_exists('proximity_card_no', $data)) {
+            $data['proximity_card_no'] = $data['biometric_id'];
+        }
+
         $gross = (float) ($data['gross_salary'] ?? $existing?->gross_salary ?? 0);
         if ($gross <= 0) {
             return $data;
