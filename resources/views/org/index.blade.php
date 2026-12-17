@@ -149,7 +149,7 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body table-responsive">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min - Max</th><th>Rent %</th><th>Basic (Auto)</th><th>Med / Food / Trans</th><th>OT Formula</th><th style="width: 100px;">Actions</th></tr></thead>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min - Max</th><th>Basic (Auto)</th><th>Rent %</th><th>Med / Food / Trans</th><th>OT Formula</th><th style="width: 100px;">Actions</th></tr></thead>
                     <tbody>@foreach($salaryGrades as $g)
                         @php
                             $fixed = (float)$g->medical_allowance + (float)$g->food_allowance + (float)$g->transport_allowance;
@@ -160,8 +160,8 @@
                         <tr>
                             <td class="fw-semibold">{{ $g->name }}</td>
                             <td>{{ number_format($g->min_salary, 0) }} - {{ number_format($g->max_salary, 0) }}</td>
-                            <td>{{ $g->house_rent_percent }}%</td>
                             <td>{{ number_format($minBasic, 0) }} - {{ number_format($maxBasic, 0) }}</td>
+                            <td>{{ $g->house_rent_percent }}%</td>
                             <td>{{ number_format($g->medical_allowance, 0) }} / {{ number_format($g->food_allowance, 0) }} / {{ number_format($g->transport_allowance, 0) }}</td>
                             <td><code>Basic*{{ $g->ot_multiplier }}/{{ $g->ot_divisor }}</code></td>
                             <td class="text-nowrap">
