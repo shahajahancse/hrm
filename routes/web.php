@@ -90,6 +90,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('company.can:org.manage')->group(function () {
         Route::post('/organization/{type}', [OrganizationController::class, 'store'])->name('org.store');
+        Route::put('/organization/{type}/{id}', [OrganizationController::class, 'update'])->name('org.update');
+        Route::delete('/organization/{type}/{id}', [OrganizationController::class, 'destroy'])->name('org.destroy');
     });
 
     // Phase 1: Dynamic Employee 360, Sub-modules, ID Card & Lifecycle

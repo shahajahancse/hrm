@@ -47,8 +47,17 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Department Name</th></tr></thead>
-                    <tbody>@foreach($departments as $d)<tr><td><code>{{ $d->code ?? '-' }}</code></td><td>{{ $d->name }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Department Name</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($departments as $d)
+                        <tr>
+                            <td><code>{{ $d->code ?? '-' }}</code></td>
+                            <td>{{ $d->name }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['departments', $d->id]) }}" data-type="departments" data-name="{{ $d->name }}" data-code="{{ $d->code }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['departments', $d->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this department?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
         </div>
@@ -72,8 +81,18 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Grade</th></tr></thead>
-                    <tbody>@foreach($designations as $d)<tr><td><code>{{ $d->code ?? '-' }}</code></td><td>{{ $d->name }}</td><td>{{ $d->salaryGrade?->name ?? '-' }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Grade</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($designations as $d)
+                        <tr>
+                            <td><code>{{ $d->code ?? '-' }}</code></td>
+                            <td>{{ $d->name }}</td>
+                            <td>{{ $d->salaryGrade?->name ?? '-' }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['designations', $d->id]) }}" data-type="designations" data-name="{{ $d->name }}" data-code="{{ $d->code }}" data-grade="{{ $d->salary_grade_id }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['designations', $d->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this designation?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
         </div>
@@ -92,8 +111,18 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min</th><th>Max</th></tr></thead>
-                    <tbody>@foreach($salaryGrades as $g)<tr><td>{{ $g->name }}</td><td>{{ number_format($g->min_salary, 2) }}</td><td>{{ number_format($g->max_salary, 2) }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min</th><th>Max</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($salaryGrades as $g)
+                        <tr>
+                            <td>{{ $g->name }}</td>
+                            <td>{{ number_format($g->min_salary, 2) }}</td>
+                            <td>{{ number_format($g->max_salary, 2) }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['salary_grades', $g->id]) }}" data-type="salary_grades" data-name="{{ $g->name }}" data-min="{{ $g->min_salary }}" data-max="{{ $g->max_salary }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['salary_grades', $g->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this salary grade?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
         </div>
@@ -112,8 +141,18 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Unit Name</th><th>Address</th></tr></thead>
-                    <tbody>@foreach($units as $u)<tr><td><code>{{ $u->code ?? '-' }}</code></td><td>{{ $u->name }}</td><td>{{ $u->address ?? '-' }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Unit Name</th><th>Address</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($units as $u)
+                        <tr>
+                            <td><code>{{ $u->code ?? '-' }}</code></td>
+                            <td>{{ $u->name }}</td>
+                            <td>{{ $u->address ?? '-' }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['units', $u->id]) }}" data-type="units" data-name="{{ $u->name }}" data-code="{{ $u->code }}" data-address="{{ $u->address }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['units', $u->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this unit?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
         </div>
@@ -133,8 +172,19 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Branch</th><th>TA Rate/km</th><th>Address</th></tr></thead>
-                    <tbody>@foreach($branches as $b)<tr><td><code>{{ $b->code ?? '-' }}</code></td><td>{{ $b->name }}</td><td>{{ $b->ta_rate_per_km }}</td><td>{{ $b->address ?? '-' }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Branch</th><th>TA Rate/km</th><th>Address</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($branches as $b)
+                        <tr>
+                            <td><code>{{ $b->code ?? '-' }}</code></td>
+                            <td>{{ $b->name }}</td>
+                            <td>{{ $b->ta_rate_per_km }}</td>
+                            <td>{{ $b->address ?? '-' }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['branches', $b->id]) }}" data-type="branches" data-name="{{ $b->name }}" data-code="{{ $b->code }}" data-ta="{{ $b->ta_rate_per_km }}" data-address="{{ $b->address }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['branches', $b->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this branch?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
         </div>
@@ -158,8 +208,18 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Section</th><th>Department</th></tr></thead>
-                    <tbody>@foreach($sections as $s)<tr><td><code>{{ $s->code ?? '-' }}</code></td><td>{{ $s->name }}</td><td>{{ $s->department?->name ?? '-' }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Section</th><th>Department</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($sections as $s)
+                        <tr>
+                            <td><code>{{ $s->code ?? '-' }}</code></td>
+                            <td>{{ $s->name }}</td>
+                            <td>{{ $s->department?->name ?? '-' }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['sections', $s->id]) }}" data-type="sections" data-name="{{ $s->name }}" data-code="{{ $s->code }}" data-dept="{{ $s->department_id }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['sections', $s->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this section?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
         </div>
@@ -183,8 +243,18 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Line</th><th>Section</th></tr></thead>
-                    <tbody>@foreach($lines as $l)<tr><td><code>{{ $l->code ?? '-' }}</code></td><td>{{ $l->name }}</td><td>{{ $l->section?->name ?? '-' }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Line</th><th>Section</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($lines as $l)
+                        <tr>
+                            <td><code>{{ $l->code ?? '-' }}</code></td>
+                            <td>{{ $l->name }}</td>
+                            <td>{{ $l->section?->name ?? '-' }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['lines', $l->id]) }}" data-type="lines" data-name="{{ $l->name }}" data-code="{{ $l->code }}" data-sec="{{ $l->section_id }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['lines', $l->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this line?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
         </div>
@@ -218,23 +288,132 @@
         </div>
         <div class="col-md-8">
             <div class="card mb-3"><div class="card-header bg-white fw-semibold">Operations</div><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Operation</th><th>Rate</th></tr></thead>
-                    <tbody>@foreach($operations as $op)<tr><td>{{ $op->name }}</td><td>{{ $op->rate }}</td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Operation</th><th>Rate</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($operations as $op)
+                        <tr>
+                            <td>{{ $op->name }}</td>
+                            <td>{{ $op->rate }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['operations', $op->id]) }}" data-type="operations" data-name="{{ $op->name }}" data-rate="{{ $op->rate }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['operations', $op->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this operation?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
                 </table>
             </div></div>
             <div class="card mb-3"><div class="card-header bg-white fw-semibold">Skills</div><div class="card-body">
-                @foreach($skills as $sk)<span class="badge bg-primary me-1 mb-1">{{ $sk->name }}</span>@endforeach
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Skill Name</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($skills as $sk)
+                        <tr>
+                            <td>{{ $sk->name }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['skills', $sk->id]) }}" data-type="skills" data-name="{{ $sk->name }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['skills', $sk->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this skill?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
+                </table>
             </div></div>
             <div class="card"><div class="card-header bg-white fw-semibold">Work Processes</div><div class="card-body">
-                @foreach($workProcesses as $wp)<span class="badge bg-info text-dark me-1 mb-1">{{ $wp->name }}</span>@endforeach
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Work Process</th><th style="width: 100px;">Actions</th></tr></thead>
+                    <tbody>@foreach($workProcesses as $wp)
+                        <tr>
+                            <td>{{ $wp->name }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['work_processes', $wp->id]) }}" data-type="work_processes" data-name="{{ $wp->name }}"><i class="fa-solid fa-pen"></i></button>
+                                <form action="{{ route('org.destroy', ['work_processes', $wp->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this work process?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
+                </table>
             </div></div>
         </div>
     @endif
+</div>
+
+{{-- Reusable Edit Modal for Organization Items --}}
+<div class="modal fade" id="orgEditModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <form id="orgEditForm" method="POST" class="modal-content">
+            @csrf @method('PUT')
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-semibold">Edit Organization Item</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="form-label small">Name *</label>
+                    <input type="text" name="name" id="editOrgName" class="form-control form-control-sm" required>
+                </div>
+                <div class="mb-2 org-field org-f-code">
+                    <label class="form-label small">Code</label>
+                    <input type="text" name="code" id="editOrgCode" class="form-control form-control-sm">
+                </div>
+                <div class="mb-2 org-field org-f-min">
+                    <label class="form-label small">Min Salary</label>
+                    <input type="number" step="0.01" name="min_salary" id="editOrgMin" class="form-control form-control-sm">
+                </div>
+                <div class="mb-2 org-field org-f-max">
+                    <label class="form-label small">Max Salary</label>
+                    <input type="number" step="0.01" name="max_salary" id="editOrgMax" class="form-control form-control-sm">
+                </div>
+                <div class="mb-2 org-field org-f-rate">
+                    <label class="form-label small">Rate</label>
+                    <input type="number" step="0.01" name="rate" id="editOrgRate" class="form-control form-control-sm">
+                </div>
+                <div class="mb-2 org-field org-f-ta">
+                    <label class="form-label small">TA Rate / km</label>
+                    <input type="number" step="0.01" name="ta_rate_per_km" id="editOrgTa" class="form-control form-control-sm">
+                </div>
+                <div class="mb-2 org-field org-f-address">
+                    <label class="form-label small">Address</label>
+                    <textarea name="address" id="editOrgAddress" class="form-control form-control-sm" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-sm btn-primary">Update</button>
+            </div>
+        </form>
+    </div>
 </div>
 @endsection
 
 @push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function () { $('.org-dt').DataTable({ pageLength: 10 }); });
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.btn-org-edit');
+    if (!btn) return;
+    const type = btn.dataset.type;
+    document.getElementById('orgEditForm').action = btn.dataset.url;
+    document.getElementById('editOrgName').value = btn.dataset.name || '';
+    document.getElementById('editOrgCode').value = btn.dataset.code || '';
+    document.getElementById('editOrgMin').value = btn.dataset.min || 0;
+    document.getElementById('editOrgMax').value = btn.dataset.max || 0;
+    document.getElementById('editOrgRate').value = btn.dataset.rate || 0;
+    document.getElementById('editOrgTa').value = btn.dataset.ta || 0;
+    document.getElementById('editOrgAddress').value = btn.dataset.address || '';
+
+    document.querySelectorAll('.org-field').forEach(el => el.classList.add('d-none'));
+    if (['departments', 'designations', 'units', 'branches', 'sections', 'lines'].includes(type)) {
+        document.querySelector('.org-f-code').classList.remove('d-none');
+    }
+    if (type === 'salary_grades') {
+        document.querySelector('.org-f-min').classList.remove('d-none');
+        document.querySelector('.org-f-max').classList.remove('d-none');
+    }
+    if (type === 'operations') {
+        document.querySelector('.org-f-rate').classList.remove('d-none');
+    }
+    if (type === 'branches') {
+        document.querySelector('.org-f-ta').classList.remove('d-none');
+        document.querySelector('.org-f-address').classList.remove('d-none');
+    }
+    if (type === 'units') {
+        document.querySelector('.org-f-address').classList.remove('d-none');
+    }
+
+    new window.bootstrap.Modal(document.getElementById('orgEditModal')).show();
+});
 </script>
 @endpush

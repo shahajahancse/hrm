@@ -77,6 +77,75 @@ class OrganizationController extends Controller
         return redirect()->route('org.index', ['tab' => $type])->with('success', ucfirst(str_replace('_', ' ', $type)).' added.');
     }
 
+    public function update(Request $request, string $type, int $id): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $common = ['name' => ['required', 'string', 'max:255'], 'code' => ['nullable', 'string', 'max:40']];
+        $companyId = $company->id;
+        $model = $this->resolveModel($type, $companyId, $id);
+
+        $data = match ($type) {
+            'units' => $request->validate($common + ['address' => ['nullable', 'string']]),
+            'branches' => $request->validate($common + ['address' => ['nullable', 'string'], 'ta_rate_per_km' => ['nullable', 'numeric', 'min:0']]),
+            'departments' => $request->validate($common),
+            'sections' => $request->validate($common + ['department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)]]),
+            'lines' => $request->validate($common + ['section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $companyId)]]),
+            'salary_grades' => $request->validate(['name' => ['required', 'string', 'max:255'], 'min_salary' => ['nullable', 'numeric', 'min:0'], 'max_salary' => ['nullable', 'numeric', 'min:0']]),
+            'designations' => $request->validate($common + ['salary_grade_id' => ['nullable', Rule::exists('salary_grades', 'id')->where('company_id', $companyId)]]),
+            'operations' => $request->validate(['name' => ['required', 'string', 'max:255'], 'rate' => ['nullable', 'numeric', 'min:0']]),
+            'group_designations', 'work_processes', 'skills' => $request->validate(['name' => ['required', 'string', 'max:255']]),
+            default => abort(404),
+        };
+
+        $model->update($data);
+        $this->permissionService->audit("org.{$type}_updated", "Updated {$type} #{$id} in {$company->name}");
+
+        $tab = in_array($type, ['skills', 'work_processes'], true) ? 'operations' : $type;
+
+        return redirect()->route('org.index', ['tab' => $tab])->with('success', ucfirst(str_replace('_', ' ', $type)).' updated.');
+    }
+
+    public function destroy(string $type, int $id): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $model = $this->resolveModel($type, $company->id, $id);
+
+        try {
+            $model->delete();
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Cannot delete this item because it is already linked to employees or child records.');
+        }
+
+        $this->permissionService->audit("org.{$type}_deleted", "Deleted {$type} #{$id} in {$company->name}");
+        $tab = in_array($type, ['skills', 'work_processes'], true) ? 'operations' : $type;
+
+        return redirect()->route('org.index', ['tab' => $tab])->with('success', ucfirst(str_replace('_', ' ', $type)).' deleted.');
+    }
+
+    private function resolveModel(string $type, int $companyId, int $id): \Illuminate\Database\Eloquent\Model
+    {
+        $modelClass = match ($type) {
+            'units' => Unit::class,
+            'branches' => Branch::class,
+            'departments' => Department::class,
+            'sections' => Section::class,
+            'lines' => Line::class,
+            'salary_grades' => SalaryGrade::class,
+            'designations' => Designation::class,
+            'operations' => Operation::class,
+            'group_designations' => GroupDesignation::class,
+            'work_processes' => WorkProcess::class,
+            'skills' => Skill::class,
+            default => abort(404),
+        };
+
+        return $modelClass::where('company_id', $companyId)->findOrFail($id);
+    }
+
     public function chart(): View
     {
         $company = $this->permissionService->activeCompany();
