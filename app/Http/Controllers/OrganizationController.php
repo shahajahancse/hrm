@@ -92,8 +92,9 @@ class OrganizationController extends Controller
         };
 
         $this->permissionService->audit("org.{$type}_created", "Created {$type} item in {$company->name}");
+        $tab = in_array($type, ['skills', 'work_processes'], true) ? 'operations' : $type;
 
-        return redirect()->route('org.index', ['tab' => $type])->with('success', ucfirst(str_replace('_', ' ', $type)).' added.');
+        return redirect()->route('org.index', ['tab' => $tab])->with('success', ucfirst(str_replace('_', ' ', $type)).' added.');
     }
 
     public function update(Request $request, string $type, int $id): RedirectResponse
