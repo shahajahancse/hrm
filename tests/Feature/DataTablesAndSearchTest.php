@@ -44,7 +44,7 @@ class DataTablesAndSearchTest extends TestCase
             ->assertOk()
             ->assertJsonStructure(['results', 'pagination' => ['more']]);
 
-        // Verify all 26 unified reports render in HTML Print/PDF view and Excel export
+        // Verify all 27 unified reports render in HTML Print/PDF view and Excel export
         $this->get(route('reports.index'))->assertOk();
         foreach (\App\Services\ReportBuilderService::catalog() as $items) {
             foreach ($items as $rpt) {
@@ -52,5 +52,34 @@ class DataTablesAndSearchTest extends TestCase
                 $this->get(route('reports.export', ['report' => $rpt['key']]))->assertOk();
             }
         }
+
+        // Verify Actual vs Compliance dual salary sheet reports return distinct calculations
+        $emp = \App\Models\Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'EMP-DUAL-01',
+            'first_name' => 'Test',
+            'last_name' => 'Worker',
+            'join_date' => now()->subMonths(2)->toDateString(),
+            'employment_type' => 'permanent',
+            'status' => 'active',
+            'basic_salary' => 8367,
+            'gross_salary' => 15000,
+            'com_gross_salary' => 12500,
+            'ot_eligible' => true,
+            'com_ot_eligible' => true,
+        ]);
+
+        $month = now()->format('Y-m');
+        app(\App\Services\Payroll\PayrollCalculatorService::class)->processMonth($company, $month, $admin->id);
+
+        $this->get(route('reports.view', ['report' => 'salary_sheet', 'month' => $month, 'sheet_type' => 'actual']))
+            ->assertOk()
+            ->assertSee('15,000.00')
+            ->assertSee('8,367.00');
+
+        $this->get(route('reports.view', ['report' => 'salary_sheet', 'month' => $month, 'sheet_type' => 'compliance']))
+            ->assertOk()
+            ->assertSee('12,500.00')
+            ->assertSee('6,700.00');
     }
 }

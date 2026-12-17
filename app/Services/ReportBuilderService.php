@@ -501,6 +501,7 @@ class ReportBuilderService
             $s->present_days,
             $s->absent_days,
             $s->ot_hours,
+            number_format((float) $s->ot_rate, 2),
             number_format((float) $s->ot_amount, 2),
             number_format((float) $s->attendance_bonus + (float) $s->piece_rate_amount, 2),
             number_format((float) $s->total_deduction, 2),
@@ -510,7 +511,7 @@ class ReportBuilderService
         return [
             'title' => 'Monthly Salary Sheet (' . strtoupper($sheetType) . ')',
             'subtitle' => "Salary Month: {$month}",
-            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Basic', 'Gross', 'Present', 'Absent', 'OT (h)', 'OT Amt', 'Bonus/Prod', 'Deduction', 'Net Payable'],
+            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Basic', 'Gross', 'Present', 'Absent', 'OT (h)', 'OT Rate', 'OT Amt', 'Bonus/Prod', 'Deduction', 'Net Payable'],
             'rows' => $rows,
             'totals' => [
                 'Headcount' => (string) $sheets->count(),
