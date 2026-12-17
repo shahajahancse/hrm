@@ -18,28 +18,40 @@ use App\Models\PayrollRun;
 use App\Models\PfContribution;
 use App\Models\PfSetting;
 use App\Models\ProductionLog;
+use App\Models\SalaryGrade;
 use App\Models\SalarySheet;
 use Carbon\Carbon;
 
 class PayrollCalculatorService
 {
     /**
-     * Garments Bangladesh Gazette salary breakup from Gross Salary.
+     * Garments Bangladesh Gazette / Dynamic Salary Grade breakup from Gross Salary.
      *
      * @return array{basic: float, house_rent: float, medical: float, transport: float, food: float, ot_rate: float}
      */
-    public function garmentsBreakup(float $gross): array
+    public function garmentsBreakup(float $gross, ?SalaryGrade $grade = null): array
     {
         if ($gross <= 0) {
             return ['basic' => 0, 'house_rent' => 0, 'medical' => 0, 'transport' => 0, 'food' => 0, 'ot_rate' => 0];
         }
 
-        $medical = 750.0;
-        $transport = 450.0;
-        $food = 1250.0;
-        $basic = (float) round(($gross - ($medical + $transport + $food)) / 1.5);
-        $houseRent = (float) round($basic * 0.50);
-        $otRate = round(($basic * 2) / 208, 2);
+        $medical = (float) ($grade?->medical_allowance ?? 750.0);
+        $transport = (float) ($grade?->transport_allowance ?? 450.0);
+        $food = (float) ($grade?->food_allowance ?? 1250.0);
+        $houseRentPct = (float) ($grade?->house_rent_percent ?? 50.0);
+        $basicPct = (float) ($grade?->basic_percent ?? 0.0);
+
+        if ($basicPct > 0) {
+            $basic = (float) round($gross * ($basicPct / 100));
+        } else {
+            $divisor = 1.0 + ($houseRentPct / 100);
+            $basic = (float) round(max(0, ($gross - ($medical + $transport + $food)) / max(0.01, $divisor)));
+        }
+
+        $houseRent = (float) round($basic * ($houseRentPct / 100));
+        $otMultiplier = (float) ($grade?->ot_multiplier ?? 2.0);
+        $otDivisor = max(1.0, (float) ($grade?->ot_divisor ?? 208.0));
+        $otRate = round(($basic * $otMultiplier) / $otDivisor, 2);
 
         return [
             'basic' => $basic,
@@ -176,7 +188,7 @@ class PayrollCalculatorService
             // Breakup for Actual Sheet
             if ($isGarments) {
                 $actualGross = (float) $emp->gross_salary;
-                $breakup = $this->garmentsBreakup($actualGross);
+                $breakup = $this->garmentsBreakup($actualGross, $emp->salaryGrade);
                 $basic = $breakup['basic'];
                 $houseRent = $breakup['house_rent'];
                 $medical = $breakup['medical'];
@@ -312,7 +324,7 @@ class PayrollCalculatorService
             // Compliance Dual Sheet (Garments)
             if ($company->hasFeature('compliance_dual_payroll')) {
                 $comGross = (float) ($emp->com_gross_salary > 0 ? $emp->com_gross_salary : $actualGross);
-                $comBreakup = $this->garmentsBreakup($comGross);
+                $comBreakup = $this->garmentsBreakup($comGross, $emp->salaryGrade);
                 $comAbsentDeduct = $payDays <= 0 ? $comGross : round(($comBreakup['basic'] / 30) * $absentDays, 2);
                 $comAbaDeduct = $payDays <= 0 ? 0.0 : round(($comGross / $daysInMonth) * $baAbsent, 2);
                 $comOtAmount = $emp->com_ot_eligible ? round($otHours * $comBreakup['ot_rate'], 2) : 0.0;

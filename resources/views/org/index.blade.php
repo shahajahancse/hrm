@@ -121,27 +121,56 @@
         </div>
     @elseif($activeTab === 'salary_grades')
         <div class="col-md-4">
-            <div class="card"><div class="card-header bg-white fw-semibold">Add Salary Grade</div>
+            <div class="card"><div class="card-header bg-white fw-semibold">Add Salary Grade (Dynamic Setup)</div>
                 <div class="card-body">
                     <form action="{{ route('org.store', 'salary_grades') }}" method="POST">@csrf
                         <div class="mb-2"><label class="form-label small">Grade Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
-                        <div class="mb-2"><label class="form-label small">Min Salary</label><input type="number" step="0.01" name="min_salary" class="form-control form-control-sm" value="0"></div>
-                        <div class="mb-3"><label class="form-label small">Max Salary</label><input type="number" step="0.01" name="max_salary" class="form-control form-control-sm" value="0"></div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small">Min Salary</label><input type="number" step="0.01" name="min_salary" class="form-control form-control-sm" value="12500"></div>
+                            <div class="col-6"><label class="form-label small">Max Salary</label><input type="number" step="0.01" name="max_salary" class="form-control form-control-sm" value="18000"></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small">Basic % <small class="text-muted">(0=Gazette)</small></label><input type="number" step="0.01" name="basic_percent" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-6"><label class="form-label small">House Rent %</label><input type="number" step="0.01" name="house_rent_percent" class="form-control form-control-sm" value="50"></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4"><label class="form-label small">Medical</label><input type="number" step="0.01" name="medical_allowance" class="form-control form-control-sm" value="750"></div>
+                            <div class="col-4"><label class="form-label small">Food</label><input type="number" step="0.01" name="food_allowance" class="form-control form-control-sm" value="1250"></div>
+                            <div class="col-4"><label class="form-label small">Transport</label><input type="number" step="0.01" name="transport_allowance" class="form-control form-control-sm" value="450"></div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6"><label class="form-label small">OT Multiplier</label><input type="number" step="0.01" name="ot_multiplier" class="form-control form-control-sm" value="2"></div>
+                            <div class="col-6"><label class="form-label small">OT Divisor (hrs)</label><input type="number" step="0.01" name="ot_divisor" class="form-control form-control-sm" value="208"></div>
+                        </div>
                         <button class="btn btn-primary btn-sm w-100">Save Grade</button>
                     </form>
                 </div>
             </div>
         </div>
         <div class="col-md-8">
-            <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min</th><th>Max</th><th style="width: 100px;">Actions</th></tr></thead>
+            <div class="card"><div class="card-body table-responsive">
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Grade</th><th>Min - Max</th><th>Basic / Rent</th><th>Med / Food / Trans</th><th>OT Formula</th><th style="width: 100px;">Actions</th></tr></thead>
                     <tbody>@foreach($salaryGrades as $g)
                         <tr>
-                            <td>{{ $g->name }}</td>
-                            <td>{{ number_format($g->min_salary, 2) }}</td>
-                            <td>{{ number_format($g->max_salary, 2) }}</td>
+                            <td class="fw-semibold">{{ $g->name }}</td>
+                            <td>{{ number_format($g->min_salary, 0) }} - {{ number_format($g->max_salary, 0) }}</td>
+                            <td>{{ $g->basic_percent > 0 ? $g->basic_percent.'%' : 'Gazette' }} / {{ $g->house_rent_percent }}%</td>
+                            <td>{{ number_format($g->medical_allowance, 0) }} / {{ number_format($g->food_allowance, 0) }} / {{ number_format($g->transport_allowance, 0) }}</td>
+                            <td><code>Basic*{{ $g->ot_multiplier }}/{{ $g->ot_divisor }}</code></td>
                             <td class="text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['salary_grades', $g->id]) }}" data-type="salary_grades" data-name="{{ $g->name }}" data-min="{{ $g->min_salary }}" data-max="{{ $g->max_salary }}"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit"
+                                    data-url="{{ route('org.update', ['salary_grades', $g->id]) }}"
+                                    data-type="salary_grades"
+                                    data-name="{{ $g->name }}"
+                                    data-min="{{ $g->min_salary }}"
+                                    data-max="{{ $g->max_salary }}"
+                                    data-basic="{{ $g->basic_percent }}"
+                                    data-rent="{{ $g->house_rent_percent }}"
+                                    data-medical="{{ $g->medical_allowance }}"
+                                    data-food="{{ $g->food_allowance }}"
+                                    data-transport="{{ $g->transport_allowance }}"
+                                    data-otmult="{{ $g->ot_multiplier }}"
+                                    data-otdiv="{{ $g->ot_divisor }}"><i class="fa-solid fa-pen"></i></button>
                                 <form action="{{ route('org.destroy', ['salary_grades', $g->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this salary grade?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
                             </td>
                         </tr>
@@ -396,6 +425,15 @@
                     <label class="form-label small">Max Salary</label>
                     <input type="number" step="0.01" name="max_salary" id="editOrgMax" class="form-control form-control-sm">
                 </div>
+                <div class="row g-2 mb-2 org-field org-f-grade-breakup">
+                    <div class="col-6"><label class="form-label small">Basic %</label><input type="number" step="0.01" name="basic_percent" id="editOrgBasic" class="form-control form-control-sm"></div>
+                    <div class="col-6"><label class="form-label small">House Rent %</label><input type="number" step="0.01" name="house_rent_percent" id="editOrgRent" class="form-control form-control-sm"></div>
+                    <div class="col-4"><label class="form-label small">Medical</label><input type="number" step="0.01" name="medical_allowance" id="editOrgMedical" class="form-control form-control-sm"></div>
+                    <div class="col-4"><label class="form-label small">Food</label><input type="number" step="0.01" name="food_allowance" id="editOrgFood" class="form-control form-control-sm"></div>
+                    <div class="col-4"><label class="form-label small">Transport</label><input type="number" step="0.01" name="transport_allowance" id="editOrgTransport" class="form-control form-control-sm"></div>
+                    <div class="col-6"><label class="form-label small">OT Mult</label><input type="number" step="0.01" name="ot_multiplier" id="editOrgOtMult" class="form-control form-control-sm"></div>
+                    <div class="col-6"><label class="form-label small">OT Divisor</label><input type="number" step="0.01" name="ot_divisor" id="editOrgOtDiv" class="form-control form-control-sm"></div>
+                </div>
                 <div class="mb-2 org-field org-f-rate">
                     <label class="form-label small">Rate</label>
                     <input type="number" step="0.01" name="rate" id="editOrgRate" class="form-control form-control-sm">
@@ -435,6 +473,13 @@ document.addEventListener('click', function (e) {
     }
     document.getElementById('editOrgMin').value = btn.dataset.min || 0;
     document.getElementById('editOrgMax').value = btn.dataset.max || 0;
+    document.getElementById('editOrgBasic').value = btn.dataset.basic || 0;
+    document.getElementById('editOrgRent').value = btn.dataset.rent || 50;
+    document.getElementById('editOrgMedical').value = btn.dataset.medical || 750;
+    document.getElementById('editOrgFood').value = btn.dataset.food || 1250;
+    document.getElementById('editOrgTransport').value = btn.dataset.transport || 450;
+    document.getElementById('editOrgOtMult').value = btn.dataset.otmult || 2;
+    document.getElementById('editOrgOtDiv').value = btn.dataset.otdiv || 208;
     document.getElementById('editOrgRate').value = btn.dataset.rate || 0;
     document.getElementById('editOrgTa').value = btn.dataset.ta || 0;
     document.getElementById('editOrgAddress').value = btn.dataset.address || '';
@@ -452,6 +497,7 @@ document.addEventListener('click', function (e) {
     if (type === 'salary_grades') {
         document.querySelector('.org-f-min').classList.remove('d-none');
         document.querySelector('.org-f-max').classList.remove('d-none');
+        document.querySelector('.org-f-grade-breakup').classList.remove('d-none');
     }
     if (type === 'operations') {
         document.querySelector('.org-f-rate').classList.remove('d-none');
