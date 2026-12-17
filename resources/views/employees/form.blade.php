@@ -192,20 +192,24 @@
                 @php $isGarments = $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS; @endphp
                 @if($has('gross_salary'))
                     <div class="col-md-3">
-                        <label class="form-label small">{{ $isGarments ? 'Gross Salary (Actual / Non-Compliance)' : 'Gross Salary' }}{{ $star('gross_salary') }}</label>
+                        <label class="form-label small">{{ $isGarments ? 'Gross Salary (Actual)' : 'Gross Salary' }}{{ $star('gross_salary') }}</label>
                         <input type="number" step="0.01" name="gross_salary" id="empGrossSalary" value="{{ old('gross_salary', $employee?->gross_salary ?? 0) }}" class="form-control form-control-sm" {{ $req('gross_salary') }}>
                     </div>
                 @endif
                 @if($has('basic_salary'))
-                    <div class="col-md-3">
+                    <div class="{{ $isGarments ? 'col-md-2' : 'col-md-3' }}">
                         <label class="form-label small">Basic Salary{{ $star('basic_salary') }} @if($isGarments)<small class="text-muted">(Auto)</small>@endif</label>
                         <input type="number" step="0.01" name="basic_salary" id="empBasicSalary" value="{{ old('basic_salary', $employee?->basic_salary ?? 0) }}" class="form-control form-control-sm {{ $isGarments ? 'bg-light' : '' }}" {{ $isGarments ? 'readonly' : '' }} {{ $req('basic_salary') }}>
                     </div>
                 @endif
                 @if($isGarments)
-                    <div class="col-md-6 d-flex align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label small">OT Rate <small class="text-muted">(Auto)</small></label>
+                        <input type="text" id="empOtRate" value="{{ $employee?->ot_rate ?? 0 }}" class="form-control form-control-sm bg-light" readonly>
+                    </div>
+                    <div class="col-md-5 d-flex align-items-end">
                         <div id="garmentsBreakupPreview" class="small text-muted border rounded px-2 py-1 bg-light w-100">
-                            Enter Actual Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) &amp; OT Rate.
+                            Enter Actual Gross to see Rent, Med, Food, Trans (100%).
                         </div>
                     </div>
                     @if($has('com_gross_salary') || $company->hasFeature('compliance_dual_payroll'))
@@ -213,9 +217,17 @@
                             <label class="form-label small">Compliance Gross Salary</label>
                             <input type="number" step="0.01" name="com_gross_salary" id="empComGrossSalary" value="{{ old('com_gross_salary', $employee?->com_gross_salary ?? 0) }}" class="form-control form-control-sm">
                         </div>
-                        <div class="col-md-9 d-flex align-items-end">
+                        <div class="col-md-2">
+                            <label class="form-label small">Com. Basic <small class="text-muted">(Auto)</small></label>
+                            <input type="text" id="empComBasic" value="0" class="form-control form-control-sm bg-light" readonly>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">Com. OT Rate <small class="text-muted">(Auto)</small></label>
+                            <input type="text" id="empComOtRate" value="0" class="form-control form-control-sm bg-light" readonly>
+                        </div>
+                        <div class="col-md-5 d-flex align-items-end">
                             <div id="garmentsComBreakupPreview" class="small text-muted border rounded px-2 py-1 bg-light w-100">
-                                Enter Compliance Gross Salary (or leave 0 to mirror Actual) for Compliance Salary Sheet.
+                                Enter Compliance Gross (or 0 to mirror Actual).
                             </div>
                         </div>
                     @endif
@@ -306,8 +318,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const gradeEl = document.getElementById('empGradeSelect');
     const grossEl = document.getElementById('empGrossSalary');
     const basicEl = document.getElementById('empBasicSalary');
+    const otRateEl = document.getElementById('empOtRate');
     const previewEl = document.getElementById('garmentsBreakupPreview');
     const comGrossEl = document.getElementById('empComGrossSalary');
+    const comBasicEl = document.getElementById('empComBasic');
+    const comOtRateEl = document.getElementById('empComOtRate');
     const comPreviewEl = document.getElementById('garmentsComBreakupPreview');
 
     function computeBreakup(gross) {
@@ -330,20 +345,26 @@ document.addEventListener('DOMContentLoaded', function () {
             const gross = parseFloat(grossEl.value) || 0;
             if (gross <= 0) {
                 basicEl.value = 0;
-                previewEl.textContent = 'Enter Actual Gross Salary to auto-calculate Basic, Rent, Medical, Food, Transport (100%) & OT Rate.';
+                if (otRateEl) otRateEl.value = '0.00';
+                previewEl.textContent = 'Enter Actual Gross to see Rent, Med, Food, Trans (100%).';
             } else {
                 const b = computeBreakup(gross);
                 basicEl.value = b.basic;
-                previewEl.innerHTML = `<strong>Basic:</strong> ${b.basic} | <strong>Rent:</strong> ${b.rent} | <strong>Med:</strong> ${b.med} | <strong>Food:</strong> ${b.food} | <strong>Trans:</strong> ${b.trans} | <strong>Total:</strong> ${(b.basic + b.rent + b.med + b.food + b.trans).toFixed(0)} (100%) | <strong>OT/hr:</strong> ${b.otRate}`;
+                if (otRateEl) otRateEl.value = b.otRate;
+                previewEl.innerHTML = `<strong>Rent:</strong> ${b.rent} | <strong>Med:</strong> ${b.med} | <strong>Food:</strong> ${b.food} | <strong>Trans:</strong> ${b.trans} | <strong>Total:</strong> ${(b.basic + b.rent + b.med + b.food + b.trans).toFixed(0)} (100%)`;
             }
         }
         if (comGrossEl && comPreviewEl) {
             const comGross = parseFloat(comGrossEl.value) || 0;
             if (comGross <= 0) {
-                comPreviewEl.textContent = 'Enter Compliance Gross Salary (or leave 0 to mirror Actual) for Compliance Salary Sheet.';
+                if (comBasicEl) comBasicEl.value = 0;
+                if (comOtRateEl) comOtRateEl.value = '0.00';
+                comPreviewEl.textContent = 'Enter Compliance Gross (or 0 to mirror Actual).';
             } else {
                 const c = computeBreakup(comGross);
-                comPreviewEl.innerHTML = `<strong>Com Basic:</strong> ${c.basic} | <strong>Rent:</strong> ${c.rent} | <strong>Med:</strong> ${c.med} | <strong>Food:</strong> ${c.food} | <strong>Trans:</strong> ${c.trans} | <strong>Total:</strong> ${(c.basic + c.rent + c.med + c.food + c.trans).toFixed(0)} (100%) | <strong>OT/hr:</strong> ${c.otRate}`;
+                if (comBasicEl) comBasicEl.value = c.basic;
+                if (comOtRateEl) comOtRateEl.value = c.otRate;
+                comPreviewEl.innerHTML = `<strong>Rent:</strong> ${c.rent} | <strong>Med:</strong> ${c.med} | <strong>Food:</strong> ${c.food} | <strong>Trans:</strong> ${c.trans} | <strong>Total:</strong> ${(c.basic + c.rent + c.med + c.food + c.trans).toFixed(0)} (100%)`;
             }
         }
     }
