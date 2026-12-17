@@ -191,6 +191,28 @@ class PayrollController extends Controller
         return redirect()->route('payroll.settings')->with('success', 'Allowance setting added.');
     }
 
+    public function storeOptionalAllowances(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'night_allowance_rate' => ['required', 'numeric', 'min:0'],
+            'tiffin_allowance_rate' => ['required', 'numeric', 'min:0'],
+            'tiffin_min_ot_minutes' => ['required', 'integer', 'min:0'],
+            'iftar_allowance_rate' => ['required', 'numeric', 'min:0'],
+            'holiday_allowance_rate' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $settings = $company->settings ?? [];
+        $settings['optional_allowances'] = $validated;
+        $company->update(['settings' => $settings]);
+
+        $this->permissionService->audit('payroll.optional_allowances_updated', "Updated Night/Tiffin/Iftar/Holiday allowance rates for {$company->name}");
+
+        return redirect()->route('payroll.settings')->with('success', 'Optional shift & attendance allowances saved.');
+    }
+
     public function storeBonusRule(Request $request): RedirectResponse
     {
         $company = $this->permissionService->activeCompany();

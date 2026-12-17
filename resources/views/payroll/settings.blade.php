@@ -6,6 +6,39 @@
 @section('content')
 <div class="row g-3">
     <div class="col-md-4">
+        <div class="card mb-3"><div class="card-header bg-white fw-semibold">Optional Allowances (Night, Tiffin, Iftar, Holiday)</div>
+            <div class="card-body">
+                @php $opt = $company->settings['optional_allowances'] ?? []; @endphp
+                <form action="{{ route('payroll.settings.optional-allowances') }}" method="POST">@csrf
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small">Night Allowance / Day</label>
+                            <input type="number" step="0.01" name="night_allowance_rate" value="{{ $opt['night_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Holiday / Weekend / Day</label>
+                            <input type="number" step="0.01" name="holiday_allowance_rate" value="{{ $opt['holiday_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small">Tiffin Allowance / Day</label>
+                            <input type="number" step="0.01" name="tiffin_allowance_rate" value="{{ $opt['tiffin_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Tiffin Min OT (mins)</label>
+                            <input type="number" name="tiffin_min_ot_minutes" value="{{ $opt['tiffin_min_ot_minutes'] ?? 120 }}" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Iftar Allowance / Day (During Ramadan)</label>
+                        <input type="number" step="0.01" name="iftar_allowance_rate" value="{{ $opt['iftar_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
+                    </div>
+                    <button class="btn btn-primary btn-sm w-100">Save Optional Allowances</button>
+                </form>
+            </div>
+        </div>
+
         <div class="card mb-3"><div class="card-header bg-white fw-semibold">Add Allowance Setting (Bank/Corp)</div>
             <div class="card-body">
                 <form action="{{ route('payroll.settings.allowance') }}" method="POST">@csrf

@@ -18,6 +18,7 @@ use App\Models\PayrollRun;
 use App\Models\PfContribution;
 use App\Models\PfSetting;
 use App\Models\ProductionLog;
+use App\Models\RamadanSchedule;
 use App\Models\SalaryGrade;
 use App\Models\SalarySheet;
 use Carbon\Carbon;
@@ -142,8 +143,22 @@ class PayrollCalculatorService
         $bonusRule = AttendanceBonusRule::where('company_id', $company->id)->where('is_active', true)->first();
         $leaveSetting = LeaveSetting::where('company_id', $company->id)->where('is_active', true)->first();
         $pfSetting = PfSetting::where('company_id', $company->id)->where('is_active', true)->first();
+        $optCfg = $company->settings['optional_allowances'] ?? [];
+        $nightRate = (float) ($optCfg['night_allowance_rate'] ?? 0);
+        $tiffinRate = (float) ($optCfg['tiffin_allowance_rate'] ?? 0);
+        $tiffinMinOt = (int) ($optCfg['tiffin_min_ot_minutes'] ?? 120);
+        $iftarRate = (float) ($optCfg['iftar_allowance_rate'] ?? 0);
+        $holidayRate = (float) ($optCfg['holiday_allowance_rate'] ?? 0);
+        $ramadanRanges = $iftarRate > 0
+            ? RamadanSchedule::where('company_id', $company->id)
+                ->where('is_active', true)
+                ->whereDate('to_date', '>=', $firstDate->toDateString())
+                ->whereDate('from_date', '<=', $endDate->toDateString())
+                ->get(['from_date', 'to_date'])
+            : collect();
 
-        $employees = Employee::where('company_id', $company->id)
+        $employees = Employee::with(['salaryGrade', 'shift'])
+            ->where('company_id', $company->id)
             ->whereDate('join_date', '<=', $endDate->toDateString())
             ->whereIn('status', ['active', 'resigned', 'terminated', 'left'])
             ->get();
@@ -167,6 +182,25 @@ class PayrollCalculatorService
 
             $otHours = round($attns->sum('ot_minutes') / 60, 2);
             $eotHours = round($attns->sum('eot_minutes') / 60, 2);
+
+            // Optional Garments / Shift Allowances (Night, Tiffin, Iftar, Holiday/Weekend)
+            $isNightShift = (bool) ($emp->shift?->is_night_shift ?? false);
+            $nightDays = ($nightRate > 0 && $isNightShift) ? $attns->whereIn('status', ['present', 'late'])->count() : 0;
+            $tiffinDays = $tiffinRate > 0 ? $attns->where('ot_minutes', '>=', $tiffinMinOt)->count() : 0;
+            $holidayWorkDays = $holidayRate > 0 ? $attns->whereIn('status', ['holiday', 'weekend'])->whereNotNull('in_time')->count() : 0;
+            $iftarDays = 0;
+            if ($iftarRate > 0 && $ramadanRanges->isNotEmpty()) {
+                $iftarDays = $attns->whereIn('status', ['present', 'late'])->filter(function ($a) use ($ramadanRanges) {
+                    $d = $a->attendance_date?->toDateString();
+
+                    return $d && $ramadanRanges->contains(fn ($r) => $d >= $r->from_date->toDateString() && $d <= $r->to_date->toDateString());
+                })->count();
+            }
+            $nightAllowance = round($nightDays * $nightRate, 2);
+            $tiffinAllowance = round($tiffinDays * $tiffinRate, 2);
+            $iftarAllowance = round($iftarDays * $iftarRate, 2);
+            $holidayAllowance = round($holidayWorkDays * $holidayRate, 2);
+            $optionalAllowTotal = $nightAllowance + $tiffinAllowance + $iftarAllowance + $holidayAllowance;
 
             $payDays = $presentDays + $holidayWeekend + $leaveDays;
 
@@ -281,7 +315,7 @@ class PayrollCalculatorService
             $eotAmount = $emp->eot_eligible ? round($eotHours * $otRate, 2) : 0.0;
 
             $totalDeduction = round($absentDeduction + $lateDeduction + $abaDeduction + $pfDeduction + $welfareDeduction + $loanDeduction + $lunchDeduction + $stampDeduction + $prevDeduct, 2);
-            $netPayable = round(($actualGross + $otAmount + $attnBonus + $pieceRateAmount) - $totalDeduction, 2);
+            $netPayable = round(($actualGross + $otAmount + $attnBonus + $pieceRateAmount + $optionalAllowTotal) - $totalDeduction, 2);
 
             SalarySheet::updateOrCreate(
                 ['employee_id' => $emp->id, 'salary_month' => $salaryMonth, 'sheet_type' => 'actual'],
@@ -308,6 +342,10 @@ class PayrollCalculatorService
                     'eot_amount' => $eotAmount,
                     'attendance_bonus' => $attnBonus,
                     'piece_rate_amount' => $pieceRateAmount,
+                    'night_allowance' => $nightAllowance,
+                    'tiffin_allowance' => $tiffinAllowance,
+                    'iftar_allowance' => $iftarAllowance,
+                    'holiday_allowance' => $holidayAllowance,
                     'absent_deduction' => $absentDeduction,
                     'late_deduction' => $lateDeduction,
                     'aba_deduction' => $abaDeduction,

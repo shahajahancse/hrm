@@ -181,6 +181,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/payroll/sheet/{sheet}/stop', [PayrollController::class, 'toggleStop'])->name('payroll.stop');
         Route::get('/payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
         Route::post('/payroll/settings/allowance', [PayrollController::class, 'storeAllowance'])->name('payroll.settings.allowance');
+        Route::post('/payroll/settings/optional-allowances', [PayrollController::class, 'storeOptionalAllowances'])->name('payroll.settings.optional-allowances');
         Route::post('/payroll/settings/bonus-rule', [PayrollController::class, 'storeBonusRule'])->name('payroll.settings.bonus-rule');
         Route::post('/payroll/settings/pf', [PayrollController::class, 'storePfSetting'])->name('payroll.settings.pf');
         Route::get('/payroll/production', [PayrollController::class, 'production'])->name('payroll.production');
