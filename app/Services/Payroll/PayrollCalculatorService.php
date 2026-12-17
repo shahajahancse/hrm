@@ -43,12 +43,13 @@ class PayrollCalculatorService
 
         if ($basicPct > 0) {
             $basic = (float) round($gross * ($basicPct / 100));
+            $houseRent = (float) round($basic * ($houseRentPct / 100));
         } else {
             $divisor = 1.0 + ($houseRentPct / 100);
             $basic = (float) round(max(0, ($gross - ($medical + $transport + $food)) / max(0.01, $divisor)));
+            // Ensure Basic + House Rent + Medical + Food + Transport = 100% of Gross with zero rounding drift
+            $houseRent = max(0.0, round($gross - $basic - $medical - $transport - $food, 2));
         }
-
-        $houseRent = (float) round($basic * ($houseRentPct / 100));
         $otMultiplier = (float) ($grade?->ot_multiplier ?? 2.0);
         $otDivisor = max(1.0, (float) ($grade?->ot_divisor ?? 208.0));
         $otRate = round(($basic * $otMultiplier) / $otDivisor, 2);
