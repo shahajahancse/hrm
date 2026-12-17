@@ -136,13 +136,29 @@
                     <div class="card-body">
                         <form action="{{ route('employees.submodules.store', [$employee, 'nominee']) }}" method="POST" class="mb-3">@csrf
                             <input type="text" name="name" class="form-control form-control-sm mb-1" placeholder="Nominee Name *" required>
-                            <div class="row g-1 mb-2">
+                            <div class="row g-1 mb-1">
                                 <div class="col-7"><input type="text" name="relation" class="form-control form-control-sm" placeholder="Relation *" required></div>
-                                <div class="col-5"><input type="number" name="share_percentage" class="form-control form-control-sm" value="100" required></div>
+                                <div class="col-5"><input type="number" name="share_percentage" class="form-control form-control-sm" value="100" title="Share %" required></div>
+                            </div>
+                            <div class="row g-1 mb-2">
+                                <div class="col-6"><input type="text" name="phone" class="form-control form-control-sm" placeholder="Phone"></div>
+                                <div class="col-6"><input type="text" name="nid_no" class="form-control form-control-sm" placeholder="NID / Birth Cert."></div>
                             </div>
                             <button class="btn btn-primary btn-sm w-100">Add Nominee</button>
                         </form>
-                        @foreach($employee->nominees as $nom)<div class="small border-bottom py-1">{{ $nom->name }} ({{ $nom->relation }} - {{ $nom->share_percentage }}%)</div>@endforeach
+                        @forelse($employee->nominees as $nom)
+                            <div class="small border-bottom py-1">
+                                <strong>{{ $nom->name }}</strong> ({{ $nom->relation }} — {{ $nom->share_percentage }}%)
+                                @if($nom->phone || $nom->nid_no)
+                                    <div class="text-muted" style="font-size: 0.78rem;">
+                                        {{ $nom->phone ? "Ph: {$nom->phone}" : '' }}
+                                        {{ $nom->nid_no ? " | NID: {$nom->nid_no}" : '' }}
+                                    </div>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="small text-muted">No nominee records.</div>
+                        @endforelse
                     </div>
                 </div>
             </div>
