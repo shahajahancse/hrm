@@ -10,6 +10,9 @@
         <span class="badge {{ $employee->status === 'active' ? 'bg-success' : 'bg-danger' }} text-uppercase">{{ $employee->status }}</span>
     </div>
     <div class="d-flex gap-2">
+        <a href="{{ route('employees.service-book', $employee) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+            <i class="fa-solid fa-book me-1"></i> Service Book
+        </a>
         <a href="{{ route('employees.id-card', $employee) }}" target="_blank" class="btn btn-sm btn-outline-info">
             <i class="fa-solid fa-id-card me-1"></i> ID Card
         </a>

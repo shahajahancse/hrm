@@ -226,6 +226,26 @@ class EmployeeController extends Controller
         return view('employees.id_card', compact('company', 'employee'));
     }
 
+    public function serviceBook(Employee $employee): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $employee->company_id !== $company->id, 403);
+
+        $employee->load([
+            'unit', 'branch', 'department', 'section', 'line', 'designation', 'salaryGrade',
+            'educations', 'experiences', 'trainings', 'nominees',
+            'lifecycles.fromDesignation', 'lifecycles.toDesignation',
+            'lifecycles.fromDepartment', 'lifecycles.toDepartment',
+            'lifecycles.fromSection', 'lifecycles.toSection',
+            'lifecycles.fromLine', 'lifecycles.toLine',
+            'lifecycles.fromUnit', 'lifecycles.toUnit',
+            'lifecycles.fromBranch', 'lifecycles.toBranch',
+            'exits',
+        ]);
+
+        return view('employees.service_book', compact('company', 'employee'));
+    }
+
     /**
      * Precompute Basic (for Garments) and OT Rate on Employee so reports load with zero runtime calculation delay.
      *

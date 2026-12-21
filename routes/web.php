@@ -98,6 +98,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('company.can:employees.view')->group(function () {
         Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
         Route::get('/employees/{employee}/id-card', [EmployeeController::class, 'idCard'])->name('employees.id-card');
+        Route::get('/employees/{employee}/service-book', [EmployeeController::class, 'serviceBook'])->name('employees.service-book');
     });
     Route::middleware('company.can:employees.create')->group(function () {
         Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
