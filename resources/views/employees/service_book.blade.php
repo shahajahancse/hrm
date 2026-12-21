@@ -102,7 +102,7 @@
                             @elseif($ev->transfer_type === 'branch')
                                 Branch: {{ $ev->fromBranch?->name ?? '-' }} &rarr; <strong>{{ $ev->toBranch?->name ?? '-' }}</strong>
                             @else
-                                Dept: {{ $ev->fromDepartment?->name ?? '-' }} &rarr; <strong>{{ $ev->toDepartment?->name ?? '-' }}</strong>
+                                {{ $ev->fromDepartment?->name ?? '-' }}{{ $ev->fromLine ? ' / '.$ev->fromLine->name : '' }} &rarr; <strong>{{ $ev->toDepartment?->name ?? '-' }}{{ $ev->toLine ? ' / '.$ev->toLine->name : '' }}</strong>
                             @endif
                         @else
                             Confirmed as <strong>Permanent</strong>

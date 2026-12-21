@@ -209,8 +209,11 @@ class EmployeeController extends Controller
             $validated['photo'] = $request->file('photo')->store('employees/photos', 'public');
         }
 
+        $old = $employee->only(['unit_id', 'branch_id', 'department_id', 'section_id', 'line_id', 'designation_id', 'gross_salary']);
+
         $validated = $this->applySalaryBreakup($company, $validated, $employee);
         $employee->update($validated);
+        $this->recordProfileLifecycleChanges($employee, $old);
         $this->permissionService->audit('employee.updated', "Updated employee {$employee->employee_code}", Employee::class, $employee->id);
 
         return redirect()->route('employees.show', $employee)->with('success', 'Employee updated successfully.');
@@ -287,6 +290,78 @@ class EmployeeController extends Controller
         }
 
         return $data;
+    }
+
+    /**
+     * Auto-track career changes (Designation, Dept/Section/Line/Unit/Branch, Gross) when edited directly.
+     *
+     * @param  array<string, mixed>  $old
+     */
+    private function recordProfileLifecycleChanges(Employee $employee, array $old): void
+    {
+        $today = now()->toDateString();
+        $desigChanged = (int) ($old['designation_id'] ?? 0) !== (int) ($employee->designation_id ?? 0);
+        $orgChanged = (int) ($old['unit_id'] ?? 0) !== (int) ($employee->unit_id ?? 0)
+            || (int) ($old['branch_id'] ?? 0) !== (int) ($employee->branch_id ?? 0)
+            || (int) ($old['department_id'] ?? 0) !== (int) ($employee->department_id ?? 0)
+            || (int) ($old['section_id'] ?? 0) !== (int) ($employee->section_id ?? 0)
+            || (int) ($old['line_id'] ?? 0) !== (int) ($employee->line_id ?? 0);
+        $grossChanged = round((float) ($old['gross_salary'] ?? 0), 2) !== round((float) $employee->gross_salary, 2);
+
+        if ($desigChanged) {
+            $employee->lifecycles()->create([
+                'company_id' => $employee->company_id,
+                'event_type' => 'promotion',
+                'effective_date' => $today,
+                'from_designation_id' => $old['designation_id'] ?: null,
+                'to_designation_id' => $employee->designation_id,
+                'from_department_id' => $old['department_id'] ?: null,
+                'to_department_id' => $employee->department_id,
+                'from_section_id' => $old['section_id'] ?: null,
+                'to_section_id' => $employee->section_id,
+                'from_line_id' => $old['line_id'] ?: null,
+                'to_line_id' => $employee->line_id,
+                'reason' => 'Updated via Edit Profile',
+                'approved_by' => auth()->id(),
+            ]);
+        } elseif ($orgChanged) {
+            $employee->lifecycles()->create([
+                'company_id' => $employee->company_id,
+                'event_type' => 'transfer',
+                'transfer_type' => 'department',
+                'effective_date' => $today,
+                'from_unit_id' => $old['unit_id'] ?: null,
+                'to_unit_id' => $employee->unit_id,
+                'from_branch_id' => $old['branch_id'] ?: null,
+                'to_branch_id' => $employee->branch_id,
+                'from_department_id' => $old['department_id'] ?: null,
+                'to_department_id' => $employee->department_id,
+                'from_section_id' => $old['section_id'] ?: null,
+                'to_section_id' => $employee->section_id,
+                'from_line_id' => $old['line_id'] ?: null,
+                'to_line_id' => $employee->line_id,
+                'reason' => 'Updated via Edit Profile',
+                'approved_by' => auth()->id(),
+            ]);
+        }
+
+        if ($grossChanged) {
+            $prevGross = (float) ($old['gross_salary'] ?? 0);
+            $newGross = (float) $employee->gross_salary;
+            $employee->lifecycles()->create([
+                'company_id' => $employee->company_id,
+                'event_type' => 'increment',
+                'effective_date' => $today,
+                'previous_gross' => $prevGross,
+                'increment_amount' => $newGross - $prevGross,
+                'new_gross' => $newGross,
+                'to_designation_id' => $employee->designation_id,
+                'to_department_id' => $employee->department_id,
+                'to_line_id' => $employee->line_id,
+                'reason' => 'Updated via Edit Profile',
+                'approved_by' => auth()->id(),
+            ]);
+        }
     }
 
     /**
