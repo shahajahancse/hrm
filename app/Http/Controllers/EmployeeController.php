@@ -17,6 +17,7 @@ use App\Models\Unit;
 use App\Models\WorkProcess;
 use App\Services\CompanyPermissionService;
 use App\Services\EmployeeFormConfigService;
+use App\Services\EmployeeImportService;
 use App\Services\Payroll\PayrollCalculatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -257,8 +258,8 @@ class EmployeeController extends Controller
 
         $headers = [
             'employee_code', 'first_name', 'last_name', 'phone', 'email', 'gender',
-            'nid_no', 'join_date', 'employment_type', 'status',
-            'unit_name', 'branch_name', 'department_name', 'section_name', 'line_name',
+            'nid_no', 'join_date', 'employment_type',
+            'unit_or_branch', 'department_name', 'section_name', 'line_name',
             'designation_name', 'salary_grade_name', 'shift_name', 'biometric_id',
             'gross_salary', 'com_gross_salary', 'ot_eligible', 'com_ot_eligible', 'is_pf_member',
             'payment_type', 'bank_name', 'bank_account_no',
@@ -269,8 +270,8 @@ class EmployeeController extends Controller
         $isBank = $company->industry_type === Company::INDUSTRY_BANK;
         $sampleRow = [
             'EMP-1001', 'Md. Rafiqul', 'Islam', '01711000001', 'rafiqul@company.test', 'male',
-            '1995123456789', now()->toDateString(), 'permanent', 'active',
-            $isBank ? '' : 'Unit 1', $isBank ? 'Head Office' : '', $isBank ? 'Retail Banking' : 'Sewing',
+            '1995123456789', now()->toDateString(), 'permanent',
+            $isBank ? 'Head Office' : 'Unit 1', $isBank ? 'Retail Banking' : 'Sewing',
             $isBank ? '' : 'Sewing Section A', $isBank ? '' : 'Line 1',
             $isBank ? 'Senior Officer' : 'Senior Operator', 'Grade 1', 'General Shift', '10001',
             $isBank ? '45000' : '14500', $isBank ? '0' : '12500', $isBank ? '0' : '1', $isBank ? '0' : '1', '1',
@@ -286,6 +287,26 @@ class EmployeeController extends Controller
             fputcsv($handle, $sampleRow);
             fclose($handle);
         }, 'employee_import_format.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function import(Request $request, EmployeeImportService $importer): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:10240'],
+            'default_employment_type' => ['required', 'string', 'max:40'],
+        ]);
+
+        $content = file_get_contents($request->file('file')->getRealPath()) ?: '';
+        $result = $importer->importCsv($company, $content, $validated['default_employment_type']);
+
+        $this->permissionService->audit('employees.bulk_imported', "Bulk imported employees: {$result['created']} created, {$result['updated']} updated, {$result['skipped']} skipped");
+
+        $msg = "Bulk Import complete: {$result['created']} created, {$result['updated']} updated" . ($result['skipped'] ? ", {$result['skipped']} skipped." : '.');
+
+        return redirect()->route('employees.index')->with('success', $msg);
     }
 
     /**

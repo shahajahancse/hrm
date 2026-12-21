@@ -103,6 +103,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('company.can:employees.create')->group(function () {
         Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
         Route::get('/employees/import/template', [EmployeeController::class, 'downloadImportTemplate'])->name('employees.import.template');
+        Route::post('/employees/import', [EmployeeController::class, 'import'])->name('employees.import');
         Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
     });
     Route::middleware('company.can:employees.view')->group(function () {

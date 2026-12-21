@@ -81,5 +81,28 @@ class DataTablesAndSearchTest extends TestCase
             ->assertOk()
             ->assertSee('12,500.00')
             ->assertSee('6,700.00');
+
+        // Verify Bulk Employee Import format & auto-creation of org hierarchy by string names
+        $this->get(route('employees.import.template'))
+            ->assertOk();
+
+        $csv = "employee_code,first_name,last_name,unit_or_branch,department_name,section_name,line_name,designation_name,salary_grade_name,gross_salary\n"
+            . "EMP-IMP-901,Md. Karim,Uddin,Unit Alpha,New Sewing,Sec X,Line Z,Master Operator,Grade A,15000\n";
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('employees.csv', $csv);
+
+        $this->post(route('employees.import'), [
+            'file' => $file,
+            'default_employment_type' => 'probation',
+        ])->assertRedirect(route('employees.index'));
+
+        $this->assertDatabaseHas('employees', [
+            'company_id' => $company->id,
+            'employee_code' => 'EMP-IMP-901',
+            'status' => 'active',
+            'employment_type' => 'probation',
+            'basic_salary' => 8367.00,
+        ]);
+        $this->assertDatabaseHas('departments', ['company_id' => $company->id, 'name' => 'New Sewing']);
+        $this->assertDatabaseHas('lines', ['company_id' => $company->id, 'name' => 'Line Z']);
     }
 }
