@@ -199,9 +199,9 @@
                 <div class="card mb-3"><div class="card-header bg-white fw-semibold">Increment</div>
                     <div class="card-body">
                         <form action="{{ route('employees.lifecycle.store', [$employee, 'increment']) }}" method="POST" class="row g-2 mb-2">@csrf
-                            <div class="col-4"><input type="number" step="0.01" name="increment_amount" class="form-control form-control-sm" placeholder="Amount *" required></div>
-                            <div class="col-4"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
-                            <div class="col-4"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason"></div>
+                            <div class="col-6"><input type="number" step="0.01" name="increment_amount" class="form-control form-control-sm" placeholder="Amount *" required></div>
+                            <div class="col-6"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
+                            <div class="col-12"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason / Remarks"></div>
                             <div class="col-12"><button class="btn btn-primary btn-sm w-100">Apply Increment</button></div>
                         </form>
                         @forelse($employee->lifecycles->where('event_type', 'increment') as $inc)
@@ -245,6 +245,7 @@
                                     @foreach($lines as $l)<option value="{{ $l->id }}" @selected($employee->line_id === $l->id)>{{ $l->name }}</option>@endforeach
                                 </select>
                             </div>
+                            <div class="col-12"><input type="text" name="remarks" class="form-control form-control-sm" placeholder="Promotion Remarks / Reason"></div>
                             <div class="col-12"><button class="btn btn-primary btn-sm w-100">Promote</button></div>
                         </form>
                         @forelse($employee->lifecycles->where('event_type', 'promotion') as $pro)
@@ -268,9 +269,9 @@
                 <div class="card mt-3"><div class="card-header bg-white fw-semibold">Confirmation / Permanent</div>
                     <div class="card-body">
                         <form action="{{ route('employees.lifecycle.store', [$employee, 'confirmation']) }}" method="POST" class="row g-2 mb-2">@csrf
-                            <div class="col-5"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
-                            <div class="col-4"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Remarks"></div>
-                            <div class="col-3"><button class="btn btn-success btn-sm w-100">Confirm</button></div>
+                            <div class="col-12"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
+                            <div class="col-12"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Confirmation Remarks"></div>
+                            <div class="col-12"><button class="btn btn-success btn-sm w-100">Confirm as Permanent</button></div>
                         </form>
                         @forelse($employee->lifecycles->where('event_type', 'confirmation') as $conf)
                             <div class="small border-bottom py-1 text-success">
@@ -312,6 +313,7 @@
                                 </select>
                             </div>
                             <div class="col-4"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
+                            <div class="col-12"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Transfer Reason / Remarks"></div>
                             <div class="col-12"><button class="btn btn-primary btn-sm w-100">Record Transfer</button></div>
                         </form>
                         @forelse($employee->lifecycles->where('event_type', 'transfer') as $tr)
@@ -333,7 +335,7 @@
                 <div class="card"><div class="card-header bg-white fw-semibold text-danger">Exit / Resignation / Termination</div>
                     <div class="card-body">
                         <form action="{{ route('employees.lifecycle.store', [$employee, 'exit']) }}" method="POST" class="row g-2 mb-2">@csrf
-                            <div class="col-4">
+                            <div class="col-6">
                                 <select name="exit_type" class="form-select form-select-sm" required>
                                     <option value="resigned">Resigned</option>
                                     <option value="terminated">Terminated</option>
@@ -341,8 +343,8 @@
                                     <option value="retired">Retired</option>
                                 </select>
                             </div>
-                            <div class="col-4"><input type="date" name="exit_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
-                            <div class="col-4"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason"></div>
+                            <div class="col-6"><input type="date" name="exit_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
+                            <div class="col-12"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Exit Reason / Remarks"></div>
                             <div class="col-12"><button class="btn btn-danger btn-sm w-100">Record Exit</button></div>
                         </form>
                         @forelse($employee->exits as $ex)
