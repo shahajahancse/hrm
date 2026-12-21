@@ -198,27 +198,68 @@
                         <form action="{{ route('employees.lifecycle.store', [$employee, 'increment']) }}" method="POST" class="row g-2 mb-2">@csrf
                             <div class="col-4"><input type="number" step="0.01" name="increment_amount" class="form-control form-control-sm" placeholder="Amount *" required></div>
                             <div class="col-4"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
-                            <div class="col-4"><button class="btn btn-primary btn-sm w-100">Apply Increment</button></div>
+                            <div class="col-4"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason"></div>
+                            <div class="col-12"><button class="btn btn-primary btn-sm w-100">Apply Increment</button></div>
                         </form>
-                        @foreach($employee->increments as $inc)
-                            <div class="small border-bottom py-1">{{ $inc->effective_date->format('Y-m-d') }}: +{{ $inc->increment_amount }} &rarr; <strong>{{ $inc->new_gross }}</strong></div>
-                        @endforeach
+                        @forelse($employee->increments as $inc)
+                            <div class="small border-bottom py-1">
+                                {{ $inc->effective_date->format('Y-m-d') }}: {{ number_format($inc->previous_gross, 0) }} + {{ number_format($inc->increment_amount, 0) }} &rarr; <strong>{{ number_format($inc->new_gross, 0) }}</strong>
+                                @if($inc->reason)<span class="text-muted">({{ $inc->reason }})</span>@endif
+                            </div>
+                        @empty
+                            <div class="small text-muted">No increment records.</div>
+                        @endforelse
                     </div>
                 </div>
-                <div class="card"><div class="card-header bg-white fw-semibold">Promotion</div>
+                <div class="card"><div class="card-header bg-white fw-semibold">Promotion (Designation / Dept / Line Track)</div>
                     <div class="card-body">
                         <form action="{{ route('employees.lifecycle.store', [$employee, 'promotion']) }}" method="POST" class="row g-2 mb-2">@csrf
-                            <div class="col-5">
+                            <div class="col-6">
+                                <label class="form-label small mb-0">New Designation *</label>
                                 <select name="to_designation_id" class="form-select form-select-sm" required>
-                                    @foreach($designations as $des)<option value="{{ $des->id }}">{{ $des->name }}</option>@endforeach
+                                    @foreach($designations as $des)<option value="{{ $des->id }}" @selected($employee->designation_id === $des->id)>{{ $des->name }}</option>@endforeach
                                 </select>
                             </div>
-                            <div class="col-4"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
-                            <div class="col-3"><button class="btn btn-primary btn-sm w-100">Promote</button></div>
+                            <div class="col-6">
+                                <label class="form-label small mb-0">Effective Date *</label>
+                                <input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required>
+                            </div>
+                            <div class="col-4">
+                                <select name="to_department_id" class="form-select form-select-sm">
+                                    <option value="">-- Same Dept --</option>
+                                    @foreach($departments as $d)<option value="{{ $d->id }}" @selected($employee->department_id === $d->id)>{{ $d->name }}</option>@endforeach
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <select name="to_section_id" class="form-select form-select-sm">
+                                    <option value="">-- Same Section --</option>
+                                    @foreach($sections as $s)<option value="{{ $s->id }}" @selected($employee->section_id === $s->id)>{{ $s->name }}</option>@endforeach
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <select name="to_line_id" class="form-select form-select-sm">
+                                    <option value="">-- Same Line --</option>
+                                    @foreach($lines as $l)<option value="{{ $l->id }}" @selected($employee->line_id === $l->id)>{{ $l->name }}</option>@endforeach
+                                </select>
+                            </div>
+                            <div class="col-12"><button class="btn btn-primary btn-sm w-100">Promote</button></div>
                         </form>
-                        @foreach($employee->promotions as $pro)
-                            <div class="small border-bottom py-1">{{ $pro->effective_date->format('Y-m-d') }}: {{ $pro->fromDesignation?->name ?? '-' }} &rarr; <strong>{{ $pro->toDesignation?->name }}</strong></div>
-                        @endforeach
+                        @forelse($employee->promotions as $pro)
+                            <div class="small border-bottom py-1">
+                                <strong>{{ $pro->effective_date->format('Y-m-d') }}:</strong>
+                                {{ $pro->fromDesignation?->name ?? '-' }}
+                                @if($pro->fromDepartment || $pro->fromLine)
+                                    <span class="text-muted">({{ $pro->fromDepartment?->name ?? '-' }}{{ $pro->fromLine ? ' / '.$pro->fromLine->name : '' }})</span>
+                                @endif
+                                &rarr;
+                                <strong>{{ $pro->toDesignation?->name }}</strong>
+                                @if($pro->toDepartment || $pro->toLine)
+                                    <span class="text-primary">({{ $pro->toDepartment?->name ?? '-' }}{{ $pro->toLine ? ' / '.$pro->toLine->name : '' }})</span>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="small text-muted">No promotion records.</div>
+                        @endforelse
                     </div>
                 </div>
             </div>
@@ -227,24 +268,47 @@
                     <div class="card-body">
                         <form action="{{ route('employees.lifecycle.store', [$employee, 'transfer']) }}" method="POST" class="row g-2 mb-2">@csrf
                             <div class="col-4">
-                                <select name="transfer_type" class="form-select form-select-sm" required>
+                                <select name="transfer_type" id="transferTypeSelect" class="form-select form-select-sm" required>
                                     <option value="department">Department</option>
-                                    <option value="unit">Unit</option>
-                                    <option value="branch">Branch</option>
+                                    @if($units->isNotEmpty())<option value="unit">Unit</option>@endif
+                                    @if($branches->isNotEmpty())<option value="branch">Branch</option>@endif
                                 </select>
                             </div>
-                            <div class="col-4">
+                            <div class="col-4 transfer-target transfer-dept">
                                 <select name="to_department_id" class="form-select form-select-sm">
                                     <option value="">-- Dept --</option>
                                     @foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach
                                 </select>
                             </div>
+                            <div class="col-4 transfer-target transfer-unit d-none">
+                                <select name="to_unit_id" class="form-select form-select-sm">
+                                    <option value="">-- Unit --</option>
+                                    @foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach
+                                </select>
+                            </div>
+                            <div class="col-4 transfer-target transfer-branch d-none">
+                                <select name="to_branch_id" class="form-select form-select-sm">
+                                    <option value="">-- Branch --</option>
+                                    @foreach($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach
+                                </select>
+                            </div>
                             <div class="col-4"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
                             <div class="col-12"><button class="btn btn-primary btn-sm w-100">Record Transfer</button></div>
                         </form>
-                        @foreach($employee->transfers as $tr)
-                            <div class="small border-bottom py-1">{{ $tr->effective_date->format('Y-m-d') }} ({{ $tr->transfer_type }}): {{ $tr->fromDepartment?->name ?? '-' }} &rarr; {{ $tr->toDepartment?->name ?? '-' }}</div>
-                        @endforeach
+                        @forelse($employee->transfers as $tr)
+                            <div class="small border-bottom py-1">
+                                {{ $tr->effective_date->format('Y-m-d') }} ({{ strtoupper($tr->transfer_type) }}):
+                                @if($tr->transfer_type === 'unit')
+                                    {{ $tr->fromUnit?->name ?? '-' }} &rarr; <strong>{{ $tr->toUnit?->name ?? '-' }}</strong>
+                                @elseif($tr->transfer_type === 'branch')
+                                    {{ $tr->fromBranch?->name ?? '-' }} &rarr; <strong>{{ $tr->toBranch?->name ?? '-' }}</strong>
+                                @else
+                                    {{ $tr->fromDepartment?->name ?? '-' }} &rarr; <strong>{{ $tr->toDepartment?->name ?? '-' }}</strong>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="small text-muted">No transfer records.</div>
+                        @endforelse
                     </div>
                 </div>
                 <div class="card"><div class="card-header bg-white fw-semibold text-danger">Exit / Resignation / Termination</div>
@@ -259,8 +323,16 @@
                                 </select>
                             </div>
                             <div class="col-4"><input type="date" name="exit_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
-                            <div class="col-4"><button class="btn btn-danger btn-sm w-100">Record Exit</button></div>
+                            <div class="col-4"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason"></div>
+                            <div class="col-12"><button class="btn btn-danger btn-sm w-100">Record Exit</button></div>
                         </form>
+                        @forelse($employee->exits as $ex)
+                            <div class="small border-bottom py-1 text-danger">
+                                {{ $ex->exit_date->format('Y-m-d') }} — <strong>{{ strtoupper($ex->exit_type) }}</strong> {{ $ex->reason ? "({$ex->reason})" : '' }}
+                            </div>
+                        @empty
+                            <div class="small text-muted">Active employee (no exit recorded).</div>
+                        @endforelse
                     </div>
                 </div>
             </div>
@@ -268,3 +340,20 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const tType = document.getElementById('transferTypeSelect');
+    if (tType) {
+        function syncTransferTarget() {
+            document.querySelectorAll('.transfer-target').forEach(el => el.classList.add('d-none'));
+            const cls = tType.value === 'unit' ? '.transfer-unit' : (tType.value === 'branch' ? '.transfer-branch' : '.transfer-dept');
+            document.querySelector(cls)?.classList.remove('d-none');
+        }
+        tType.addEventListener('change', syncTransferTarget);
+        syncTransferTarget();
+    }
+});
+</script>
+@endpush

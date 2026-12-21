@@ -165,8 +165,15 @@ class EmployeeController extends Controller
             'unit', 'branch', 'department', 'section', 'line', 'designation', 'salaryGrade',
             'operation', 'workProcess', 'skill',
             'educations', 'experiences', 'trainings', 'nominees', 'documents', 'bankAccounts',
-            'increments', 'promotions.fromDesignation', 'promotions.toDesignation',
-            'transfers.fromDepartment', 'transfers.toDepartment', 'exits',
+            'increments',
+            'promotions.fromDesignation', 'promotions.toDesignation',
+            'promotions.fromDepartment', 'promotions.toDepartment',
+            'promotions.fromSection', 'promotions.toSection',
+            'promotions.fromLine', 'promotions.toLine',
+            'transfers.fromDepartment', 'transfers.toDepartment',
+            'transfers.fromUnit', 'transfers.toUnit',
+            'transfers.fromBranch', 'transfers.toBranch',
+            'exits',
         ]);
 
         return view('employees.show', [

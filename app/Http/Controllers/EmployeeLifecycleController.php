@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\Employee;
 use App\Services\CompanyPermissionService;
+use App\Services\Payroll\PayrollCalculatorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class EmployeeLifecycleController extends Controller
 {
-    public function __construct(private readonly CompanyPermissionService $permissionService) {}
+    public function __construct(
+        private readonly CompanyPermissionService $permissionService,
+        private readonly PayrollCalculatorService $payrollCalculator
+    ) {}
 
     public function storeSubmodule(Request $request, Employee $employee, string $type): RedirectResponse
     {
@@ -120,26 +125,53 @@ class EmployeeLifecycleController extends Controller
             'approved_by' => auth()->id(),
         ]);
 
-        $employee->update(['gross_salary' => $newGross]);
+        $updateData = ['gross_salary' => $newGross];
+        $company = $employee->company;
+        if ($company && $company->industry_type === Company::INDUSTRY_GARMENTS) {
+            $b = $this->payrollCalculator->garmentsBreakup($newGross, $employee->salaryGrade);
+            $updateData['basic_salary'] = $b['basic'];
+            $updateData['ot_rate'] = $b['ot_rate'];
+        }
+
+        $employee->update($updateData);
     }
 
     private function handlePromotion(Request $request, Employee $employee): void
     {
+        $companyId = $employee->company_id;
         $validated = $request->validate([
-            'to_designation_id' => ['required', Rule::exists('designations', 'id')->where('company_id', $employee->company_id)],
+            'to_designation_id' => ['required', Rule::exists('designations', 'id')->where('company_id', $companyId)],
+            'to_department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)],
+            'to_section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $companyId)],
+            'to_line_id' => ['nullable', Rule::exists('lines', 'id')->where('company_id', $companyId)],
             'effective_date' => ['required', 'date'],
             'remarks' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $toDept = $validated['to_department_id'] ?? $employee->department_id;
+        $toSec = $validated['to_section_id'] ?? $employee->section_id;
+        $toLine = $validated['to_line_id'] ?? $employee->line_id;
+
         $employee->promotions()->create([
-            'company_id' => $employee->company_id,
+            'company_id' => $companyId,
             'from_designation_id' => $employee->designation_id,
             'to_designation_id' => $validated['to_designation_id'],
+            'from_department_id' => $employee->department_id,
+            'to_department_id' => $toDept,
+            'from_section_id' => $employee->section_id,
+            'to_section_id' => $toSec,
+            'from_line_id' => $employee->line_id,
+            'to_line_id' => $toLine,
             'effective_date' => $validated['effective_date'],
             'remarks' => $validated['remarks'] ?? null,
         ]);
 
-        $employee->update(['designation_id' => $validated['to_designation_id']]);
+        $employee->update([
+            'designation_id' => $validated['to_designation_id'],
+            'department_id' => $toDept,
+            'section_id' => $toSec,
+            'line_id' => $toLine,
+        ]);
     }
 
     private function handleTransfer(Request $request, Employee $employee): void
