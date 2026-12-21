@@ -25,21 +25,27 @@
                             <div class="col-5"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm" placeholder="DAY-1"></div>
                         </div>
                         <div class="row g-2 mb-2">
-                            <div class="col-6"><label class="form-label small">Unit (Optional)</label>
+                            @if($company->industry_type !== \App\Models\Company::INDUSTRY_BANK)
+                            <div class="{{ $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS ? 'col-12' : 'col-6' }}">
+                                <label class="form-label small">Unit (Optional)</label>
                                 <select name="unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
                             </div>
-                            <div class="col-6"><label class="form-label small">Branch (Optional)</label>
+                            @endif
+                            @if($company->industry_type !== \App\Models\Company::INDUSTRY_GARMENTS)
+                            <div class="{{ $company->industry_type === \App\Models\Company::INDUSTRY_BANK ? 'col-12' : 'col-6' }}">
+                                <label class="form-label small">Branch (Optional)</label>
                                 <select name="branch_id" class="form-select form-select-sm"><option value="">-- All Branches --</option>@foreach($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select>
                             </div>
+                            @endif
                         </div>
 
                         <div class="border rounded p-2 bg-light mb-2">
                             <div class="small fw-bold text-primary mb-1">In-Punch Window</div>
                             <div class="row g-2">
-                                <div class="col-3"><label class="form-label small">In Start *</label><input type="time" name="in_start" class="form-control form-control-sm" value="06:00" required></div>
-                                <div class="col-3"><label class="form-label small">In Time *</label><input type="time" name="start_time" class="form-control form-control-sm" value="08:00" required></div>
-                                <div class="col-3"><label class="form-label small">Late Start *</label><input type="time" name="late_start" class="form-control form-control-sm" value="08:16" required></div>
-                                <div class="col-3"><label class="form-label small">In End *</label><input type="time" name="in_end" class="form-control form-control-sm" value="12:00" required></div>
+                                <div class="col-6"><label class="form-label small">In Start *</label><input type="time" name="in_start" class="form-control form-control-sm" value="06:00" required></div>
+                                <div class="col-6"><label class="form-label small">In Time *</label><input type="time" name="start_time" class="form-control form-control-sm" value="08:00" required></div>
+                                <div class="col-6"><label class="form-label small">Late Start *</label><input type="time" name="late_start" class="form-control form-control-sm" value="08:16" required></div>
+                                <div class="col-6"><label class="form-label small">In End *</label><input type="time" name="in_end" class="form-control form-control-sm" value="12:00" required></div>
                             </div>
                         </div>
 
@@ -65,7 +71,7 @@
                 </div></div>
             </div>
             <div class="col-lg-7">
-                <div class="card"><div class="card-body">
+                <div class="card"><div class="card-body table-responsive">
                     <table class="table table-bordered table-sm">
                         <thead><tr><th>Shift</th><th>In Window</th><th>Late</th><th>Lunch</th><th>Out Window</th><th>Default</th><th>Actions</th></tr></thead>
                         <tbody>
