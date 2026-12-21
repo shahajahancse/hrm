@@ -677,23 +677,28 @@ class ReportBuilderService
             ->get();
 
         $rows = [];
+        $totalInc = 0.0;
         foreach ($events as $ev) {
             $e = $ev->employee;
             if ($ev->event_type === 'increment') {
-                $rows[] = ['Increment', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', 'Gross: ' . number_format((float) $ev->previous_gross, 2), 'Gross: ' . number_format((float) $ev->new_gross, 2), $ev->reason ?? '-'];
+                $totalInc += (float) $ev->increment_amount;
+                $rows[] = ['Increment', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', 'Gross: ' . number_format((float) $ev->previous_gross, 2), number_format((float) $ev->increment_amount, 2), 'Gross: ' . number_format((float) $ev->new_gross, 2), $ev->reason ?? '-'];
             } elseif ($ev->event_type === 'promotion') {
-                $rows[] = ['Promotion', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', $ev->fromDesignation?->name ?? '-', $ev->toDesignation?->name ?? '-', $ev->reason ?? '-'];
+                $rows[] = ['Promotion', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', $ev->fromDesignation?->name ?? '-', '-', $ev->toDesignation?->name ?? '-', $ev->reason ?? '-'];
             } else {
-                $rows[] = ['Permanent / Confirmation', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', 'Probation', 'Permanent', $ev->reason ?? '-'];
+                $rows[] = ['Permanent / Confirmation', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', 'Probation', '-', 'Permanent', $ev->reason ?? '-'];
             }
         }
 
         return [
             'title' => 'Increment, Promotion & Confirmation Report',
             'subtitle' => "Period: {$from} to {$to}",
-            'headers' => ['Type', 'Effective Date', 'Code', 'Employee Name', 'From', 'To', 'Reason / Remarks'],
+            'headers' => ['Type', 'Effective Date', 'Code', 'Employee Name', 'From', 'Increment Amt', 'To', 'Reason / Remarks'],
             'rows' => $rows,
-            'totals' => ['Total Records' => (string) count($rows)],
+            'totals' => [
+                'Total Records' => (string) count($rows),
+                'Total Increment' => number_format($totalInc, 2),
+            ],
         ];
     }
 
