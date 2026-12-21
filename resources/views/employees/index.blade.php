@@ -14,6 +14,9 @@
                 </a>
             @endcompanyCan
             @companyCan('employees.create')
+                <a href="{{ route('employees.import.template') }}" class="btn btn-sm btn-outline-success">
+                    <i class="fa-solid fa-file-excel me-1"></i> Download Import Format
+                </a>
                 <a href="{{ route('employees.create') }}" class="btn btn-sm btn-primary">
                     <i class="fa-solid fa-user-plus me-1"></i> Add Employee
                 </a>

@@ -22,6 +22,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class EmployeeController extends Controller
@@ -247,6 +248,44 @@ class EmployeeController extends Controller
         ]);
 
         return view('employees.service_book', compact('company', 'employee'));
+    }
+
+    public function downloadImportTemplate(): StreamedResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $headers = [
+            'employee_code', 'first_name', 'last_name', 'phone', 'email', 'gender',
+            'nid_no', 'join_date', 'employment_type', 'status',
+            'unit_name', 'branch_name', 'department_name', 'section_name', 'line_name',
+            'designation_name', 'salary_grade_name', 'shift_name', 'biometric_id',
+            'gross_salary', 'com_gross_salary', 'ot_eligible', 'com_ot_eligible', 'is_pf_member',
+            'payment_type', 'bank_name', 'bank_account_no',
+            'present_division', 'present_district', 'present_thana', 'present_post_office', 'present_village',
+            'permanent_division', 'permanent_district', 'permanent_thana', 'permanent_post_office', 'permanent_village',
+        ];
+
+        $isBank = $company->industry_type === Company::INDUSTRY_BANK;
+        $sampleRow = [
+            'EMP-1001', 'Md. Rafiqul', 'Islam', '01711000001', 'rafiqul@company.test', 'male',
+            '1995123456789', now()->toDateString(), 'permanent', 'active',
+            $isBank ? '' : 'Unit 1', $isBank ? 'Head Office' : '', $isBank ? 'Retail Banking' : 'Sewing',
+            $isBank ? '' : 'Sewing Section A', $isBank ? '' : 'Line 1',
+            $isBank ? 'Senior Officer' : 'Senior Operator', 'Grade 1', 'General Shift', '10001',
+            $isBank ? '45000' : '14500', $isBank ? '0' : '12500', $isBank ? '0' : '1', $isBank ? '0' : '1', '1',
+            'bkash', 'bKash', '01711000001',
+            'Dhaka', 'Gazipur', 'Tongi', 'Tongi Bazar', 'House 12, Road 3',
+            'Barishal', 'Bhola', 'Bhola Sadar', 'Bhola', 'Charfashion',
+        ];
+
+        return response()->streamDownload(function () use ($headers, $sampleRow) {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $headers);
+            fputcsv($handle, $sampleRow);
+            fclose($handle);
+        }, 'employee_import_format.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     /**
