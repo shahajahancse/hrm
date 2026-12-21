@@ -146,19 +146,9 @@ class Employee extends Model
         return $this->hasMany(EmployeeBankAccount::class);
     }
 
-    public function increments(): HasMany
+    public function lifecycles(): HasMany
     {
-        return $this->hasMany(EmployeeIncrement::class);
-    }
-
-    public function promotions(): HasMany
-    {
-        return $this->hasMany(EmployeePromotion::class);
-    }
-
-    public function transfers(): HasMany
-    {
-        return $this->hasMany(EmployeeTransfer::class);
+        return $this->hasMany(EmployeeLifecycle::class)->orderByDesc('effective_date')->orderByDesc('id');
     }
 
     public function exits(): HasMany

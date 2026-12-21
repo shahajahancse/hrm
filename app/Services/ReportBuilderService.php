@@ -9,8 +9,7 @@ use App\Models\DisciplineRecognition;
 use App\Models\EarnLeave;
 use App\Models\Employee;
 use App\Models\EmployeeExit;
-use App\Models\EmployeeIncrement;
-use App\Models\EmployeePromotion;
+use App\Models\EmployeeLifecycle;
 use App\Models\FestivalBonus;
 use App\Models\GatePass;
 use App\Models\JobApplication;
@@ -670,23 +669,27 @@ class ReportBuilderService
 
     private function buildIncrementPromotion(Company $company, string $from, string $to): array
     {
-        $incs = EmployeeIncrement::where('company_id', $company->id)->whereBetween('effective_date', [$from, $to])->get();
-        $proms = EmployeePromotion::with(['fromDesignation:id,name', 'toDesignation:id,name'])->where('company_id', $company->id)->whereBetween('effective_date', [$from, $to])->get();
-        $empIds = $incs->pluck('employee_id')->merge($proms->pluck('employee_id'))->unique();
-        $emps = Employee::whereIn('id', $empIds)->get()->keyBy('id');
+        $events = EmployeeLifecycle::with(['employee:id,employee_code,first_name,last_name', 'fromDesignation:id,name', 'toDesignation:id,name'])
+            ->where('company_id', $company->id)
+            ->whereIn('event_type', ['increment', 'promotion', 'confirmation'])
+            ->whereBetween('effective_date', [$from, $to])
+            ->orderByDesc('effective_date')
+            ->get();
 
         $rows = [];
-        foreach ($incs as $inc) {
-            $e = $emps[$inc->employee_id] ?? null;
-            $rows[] = ['Increment', $inc->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', 'Gross: ' . number_format((float) $inc->previous_gross, 2), 'Gross: ' . number_format((float) $inc->new_gross, 2), $inc->reason ?? '-'];
-        }
-        foreach ($proms as $p) {
-            $e = $emps[$p->employee_id] ?? null;
-            $rows[] = ['Promotion', $p->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', $p->fromDesignation?->name ?? '-', $p->toDesignation?->name ?? '-', $p->remarks ?? '-'];
+        foreach ($events as $ev) {
+            $e = $ev->employee;
+            if ($ev->event_type === 'increment') {
+                $rows[] = ['Increment', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', 'Gross: ' . number_format((float) $ev->previous_gross, 2), 'Gross: ' . number_format((float) $ev->new_gross, 2), $ev->reason ?? '-'];
+            } elseif ($ev->event_type === 'promotion') {
+                $rows[] = ['Promotion', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', $ev->fromDesignation?->name ?? '-', $ev->toDesignation?->name ?? '-', $ev->reason ?? '-'];
+            } else {
+                $rows[] = ['Permanent / Confirmation', $ev->effective_date?->format('Y-m-d'), $e?->employee_code ?? '-', $e?->full_name ?? '-', 'Probation', 'Permanent', $ev->reason ?? '-'];
+            }
         }
 
         return [
-            'title' => 'Increment & Promotion Report',
+            'title' => 'Increment, Promotion & Confirmation Report',
             'subtitle' => "Period: {$from} to {$to}",
             'headers' => ['Type', 'Effective Date', 'Code', 'Employee Name', 'From', 'To', 'Reason / Remarks'],
             'rows' => $rows,

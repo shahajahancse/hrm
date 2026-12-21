@@ -201,7 +201,7 @@
                             <div class="col-4"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason"></div>
                             <div class="col-12"><button class="btn btn-primary btn-sm w-100">Apply Increment</button></div>
                         </form>
-                        @forelse($employee->increments as $inc)
+                        @forelse($employee->lifecycles->where('event_type', 'increment') as $inc)
                             <div class="small border-bottom py-1">
                                 {{ $inc->effective_date->format('Y-m-d') }}: {{ number_format($inc->previous_gross, 0) }} + {{ number_format($inc->increment_amount, 0) }} &rarr; <strong>{{ number_format($inc->new_gross, 0) }}</strong>
                                 @if($inc->reason)<span class="text-muted">({{ $inc->reason }})</span>@endif
@@ -244,7 +244,7 @@
                             </div>
                             <div class="col-12"><button class="btn btn-primary btn-sm w-100">Promote</button></div>
                         </form>
-                        @forelse($employee->promotions as $pro)
+                        @forelse($employee->lifecycles->where('event_type', 'promotion') as $pro)
                             <div class="small border-bottom py-1">
                                 <strong>{{ $pro->effective_date->format('Y-m-d') }}:</strong>
                                 {{ $pro->fromDesignation?->name ?? '-' }}
@@ -259,6 +259,22 @@
                             </div>
                         @empty
                             <div class="small text-muted">No promotion records.</div>
+                        @endforelse
+                    </div>
+                </div>
+                <div class="card mt-3"><div class="card-header bg-white fw-semibold">Confirmation / Permanent</div>
+                    <div class="card-body">
+                        <form action="{{ route('employees.lifecycle.store', [$employee, 'confirmation']) }}" method="POST" class="row g-2 mb-2">@csrf
+                            <div class="col-5"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
+                            <div class="col-4"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Remarks"></div>
+                            <div class="col-3"><button class="btn btn-success btn-sm w-100">Confirm</button></div>
+                        </form>
+                        @forelse($employee->lifecycles->where('event_type', 'confirmation') as $conf)
+                            <div class="small border-bottom py-1 text-success">
+                                {{ $conf->effective_date->format('Y-m-d') }} — <strong>Permanent</strong> {{ $conf->reason ? "({$conf->reason})" : '' }}
+                            </div>
+                        @empty
+                            <div class="small text-muted">No confirmation record yet.</div>
                         @endforelse
                     </div>
                 </div>
@@ -295,7 +311,7 @@
                             <div class="col-4"><input type="date" name="effective_date" class="form-control form-control-sm" value="{{ now()->format('Y-m-d') }}" required></div>
                             <div class="col-12"><button class="btn btn-primary btn-sm w-100">Record Transfer</button></div>
                         </form>
-                        @forelse($employee->transfers as $tr)
+                        @forelse($employee->lifecycles->where('event_type', 'transfer') as $tr)
                             <div class="small border-bottom py-1">
                                 {{ $tr->effective_date->format('Y-m-d') }} ({{ strtoupper($tr->transfer_type) }}):
                                 @if($tr->transfer_type === 'unit')

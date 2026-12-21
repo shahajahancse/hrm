@@ -78,6 +78,7 @@ class EmployeeLifecycleController extends Controller
             'increment' => $this->handleIncrement($request, $employee),
             'promotion' => $this->handlePromotion($request, $employee),
             'transfer' => $this->handleTransfer($request, $employee),
+            'confirmation' => $this->handleConfirmation($request, $employee),
             'exit' => $this->handleExit($request, $employee),
             default => abort(404),
         };
@@ -115,8 +116,9 @@ class EmployeeLifecycleController extends Controller
         $previous = (float) $employee->gross_salary;
         $newGross = $previous + (float) $validated['increment_amount'];
 
-        $employee->increments()->create([
+        $employee->lifecycles()->create([
             'company_id' => $employee->company_id,
+            'event_type' => 'increment',
             'previous_gross' => $previous,
             'increment_amount' => $validated['increment_amount'],
             'new_gross' => $newGross,
@@ -152,8 +154,9 @@ class EmployeeLifecycleController extends Controller
         $toSec = $validated['to_section_id'] ?? $employee->section_id;
         $toLine = $validated['to_line_id'] ?? $employee->line_id;
 
-        $employee->promotions()->create([
+        $employee->lifecycles()->create([
             'company_id' => $companyId,
+            'event_type' => 'promotion',
             'from_designation_id' => $employee->designation_id,
             'to_designation_id' => $validated['to_designation_id'],
             'from_department_id' => $employee->department_id,
@@ -163,7 +166,8 @@ class EmployeeLifecycleController extends Controller
             'from_line_id' => $employee->line_id,
             'to_line_id' => $toLine,
             'effective_date' => $validated['effective_date'],
-            'remarks' => $validated['remarks'] ?? null,
+            'reason' => $validated['remarks'] ?? null,
+            'approved_by' => auth()->id(),
         ]);
 
         $employee->update([
@@ -186,8 +190,9 @@ class EmployeeLifecycleController extends Controller
             'reason' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $employee->transfers()->create([
+        $employee->lifecycles()->create([
             'company_id' => $employee->company_id,
+            'event_type' => 'transfer',
             'transfer_type' => $validated['transfer_type'],
             'from_unit_id' => $employee->unit_id,
             'to_unit_id' => $validated['to_unit_id'] ?? $employee->unit_id,
@@ -197,6 +202,7 @@ class EmployeeLifecycleController extends Controller
             'to_department_id' => $validated['to_department_id'] ?? $employee->department_id,
             'effective_date' => $validated['effective_date'],
             'reason' => $validated['reason'] ?? null,
+            'approved_by' => auth()->id(),
         ]);
 
         $employee->update(array_filter([
@@ -204,6 +210,27 @@ class EmployeeLifecycleController extends Controller
             'branch_id' => $validated['to_branch_id'] ?? null,
             'department_id' => $validated['to_department_id'] ?? null,
         ], fn ($v) => ! is_null($v)));
+    }
+
+    private function handleConfirmation(Request $request, Employee $employee): void
+    {
+        $validated = $request->validate([
+            'effective_date' => ['required', 'date'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $employee->lifecycles()->create([
+            'company_id' => $employee->company_id,
+            'event_type' => 'confirmation',
+            'effective_date' => $validated['effective_date'],
+            'reason' => $validated['reason'] ?? 'Confirmed as Permanent',
+            'approved_by' => auth()->id(),
+        ]);
+
+        $employee->update([
+            'employment_type' => 'permanent',
+            'confirmation_date' => $validated['effective_date'],
+        ]);
     }
 
     private function handleExit(Request $request, Employee $employee): void
