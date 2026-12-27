@@ -97,9 +97,13 @@ class EmployeeController extends Controller
             ->where('status', 'active')
             ->when($q !== '', function ($builder) use ($q) {
                 $builder->where(function ($sub) use ($q) {
+                    $concatSql = $sub->getConnection()->getDriverName() === 'sqlite'
+                        ? "(first_name || ' ' || COALESCE(last_name, '')) like ?"
+                        : "CONCAT(first_name, ' ', COALESCE(last_name, '')) like ?";
                     $sub->where('employee_code', 'like', "%{$q}%")
                         ->orWhere('first_name', 'like', "%{$q}%")
                         ->orWhere('last_name', 'like', "%{$q}%")
+                        ->orWhereRaw($concatSql, ["%{$q}%"])
                         ->orWhere('email', 'like', "%{$q}%");
                 });
             })
