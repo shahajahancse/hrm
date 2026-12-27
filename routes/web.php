@@ -127,6 +127,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/shifts', [ShiftHolidayController::class, 'storeShift'])->name('shifts.store');
         Route::put('/shifts/{shift}', [ShiftHolidayController::class, 'updateShift'])->name('shifts.update');
         Route::delete('/shifts/{shift}', [ShiftHolidayController::class, 'destroyShift'])->name('shifts.destroy');
+        Route::post('/shift-schedules', [ShiftHolidayController::class, 'storeSchedule'])->name('shift-schedules.store');
+        Route::put('/shift-schedules/{shiftSchedule}', [ShiftHolidayController::class, 'updateSchedule'])->name('shift-schedules.update');
+        Route::delete('/shift-schedules/{shiftSchedule}', [ShiftHolidayController::class, 'destroySchedule'])->name('shift-schedules.destroy');
         Route::post('/holidays', [ShiftHolidayController::class, 'storeHoliday'])->name('holidays.store');
         Route::delete('/holidays/{holiday}', [ShiftHolidayController::class, 'destroyHoliday'])->name('holidays.destroy');
         Route::post('/rosters', [ShiftHolidayController::class, 'storeRoster'])->name('rosters.store');

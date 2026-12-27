@@ -77,13 +77,16 @@ class AttendanceProcessorService
             $inTime = $this->resolveInPunch($logs, $targetDate, $shift);
             $outTime = $this->resolveOutPunch($logs, $targetDate, $shift, $inTime);
 
+            $isScheduleOffDay = $shift && ! empty($shift->off_days)
+                && in_array(Carbon::parse($targetDate)->format('D'), $shift->off_days, true);
+
             if ($onLeave) {
                 $status = 'leave';
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;
-            } elseif ($isHoliday || $roster?->is_off_day) {
-                $status = $roster?->is_off_day ? 'weekend' : 'holiday';
+            } elseif ($isHoliday || $roster?->is_off_day || ($isScheduleOffDay && ! $inTime)) {
+                $status = ($roster?->is_off_day || $isScheduleOffDay) ? 'weekend' : 'holiday';
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;
@@ -184,8 +187,16 @@ class AttendanceProcessorService
         $otMinutes = 0;
         $eotMinutes = 0;
 
-        if ($outTime && $outTime->greaterThan($shiftEnd) && $employee->ot_eligible) {
-            $extraMinutes = (int) $shiftEnd->diffInMinutes($outTime);
+        $otBase = $shift->ot_start ? Carbon::parse("{$date} {$shift->ot_start}") : $shiftEnd;
+        if ($shift->is_night_shift && $otBase->lessThanOrEqualTo($shiftStart)) {
+            $otBase->addDay();
+        }
+
+        if ($outTime && $outTime->greaterThan($otBase) && $employee->ot_eligible) {
+            $extraMinutes = (int) $otBase->diffInMinutes($outTime);
+            if ($shift->ot_minute > 0 && $extraMinutes < $shift->ot_minute) {
+                $extraMinutes = 0;
+            }
             $otMinutes = min($extraMinutes, 120);
             $eotMinutes = $extraMinutes > 120 ? ($extraMinutes - 120) : 0;
         }

@@ -13,6 +13,7 @@ use App\Models\RamadanSchedule;
 use App\Models\Section;
 use App\Models\Shift;
 use App\Models\ShiftRoster;
+use App\Models\ShiftSchedule;
 use App\Models\Unit;
 use App\Services\CompanyPermissionService;
 use Carbon\Carbon;
@@ -34,7 +35,8 @@ class ShiftHolidayController extends Controller
 
         return view('attendance.shifts', [
             'company' => $company,
-            'shifts' => Shift::with(['unit', 'branch'])->where('company_id', $company->id)->orderBy('name')->get(),
+            'shifts' => Shift::with(['unit', 'branch', 'schedule'])->where('company_id', $company->id)->orderBy('name')->get(),
+            'schedules' => ShiftSchedule::with(['unit', 'branch'])->where('company_id', $company->id)->orderBy('name')->get(),
             'holidays' => Holiday::where('company_id', $company->id)->orderByDesc('holiday_date')->get(),
             'devices' => BiometricDevice::where('company_id', $company->id)->orderBy('name')->get(),
             'units' => Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(),
@@ -54,20 +56,22 @@ class ShiftHolidayController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
+        $hasSchedule = $request->filled('shift_schedule_id');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'code' => ['nullable', 'string', 'max:30'],
             'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
             'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
-            'in_start' => ['required'],
-            'start_time' => ['required'],
-            'late_start' => ['required'],
-            'in_end' => ['required'],
+            'shift_schedule_id' => ['nullable', Rule::exists('shift_schedules', 'id')->where('company_id', $company->id)],
+            'in_start' => [$hasSchedule ? 'nullable' : 'required'],
+            'start_time' => [$hasSchedule ? 'nullable' : 'required'],
+            'late_start' => [$hasSchedule ? 'nullable' : 'required'],
+            'in_end' => [$hasSchedule ? 'nullable' : 'required'],
             'lunch_time' => ['nullable'],
             'lunch_minute' => ['nullable', 'integer', 'min:0'],
-            'out_start' => ['required'],
-            'end_time' => ['required'],
-            'out_end' => ['required'],
+            'out_start' => [$hasSchedule ? 'nullable' : 'required'],
+            'end_time' => [$hasSchedule ? 'nullable' : 'required'],
+            'out_end' => [$hasSchedule ? 'nullable' : 'required'],
             'is_night_shift' => ['nullable', 'boolean'],
             'is_default' => ['nullable', 'boolean'],
         ]);
@@ -76,18 +80,39 @@ class ShiftHolidayController extends Controller
             Shift::where('company_id', $company->id)->update(['is_default' => false]);
         }
 
-        $grace = (int) Carbon::parse($validated['start_time'])->diffInMinutes(Carbon::parse($validated['late_start']), false);
+        if ($hasSchedule) {
+            $schedule = ShiftSchedule::where('company_id', $company->id)->findOrFail($validated['shift_schedule_id']);
+            $timingPayload = $schedule->shiftSyncPayload();
+            $timingPayload['off_days'] = $schedule->off_days;
+        } else {
+            $grace = (int) Carbon::parse($validated['start_time'])->diffInMinutes(Carbon::parse($validated['late_start']), false);
+            $timingPayload = [
+                'in_start' => $validated['in_start'],
+                'start_time' => $validated['start_time'],
+                'late_start' => $validated['late_start'],
+                'in_end' => $validated['in_end'],
+                'lunch_time' => $validated['lunch_time'] ?? null,
+                'lunch_minute' => $validated['lunch_minute'] ?? 60,
+                'out_start' => $validated['out_start'],
+                'end_time' => $validated['end_time'],
+                'out_end' => $validated['out_end'],
+                'grace_minutes' => max(0, $grace),
+                'is_night_shift' => $request->boolean('is_night_shift'),
+            ];
+        }
 
         Shift::create([
             'company_id' => $company->id,
-            ...$validated,
-            'grace_minutes' => max(0, $grace),
-            'lunch_minute' => $validated['lunch_minute'] ?? 60,
-            'is_night_shift' => $request->boolean('is_night_shift'),
+            'name' => $validated['name'],
+            'code' => $validated['code'] ?? null,
+            'unit_id' => $validated['unit_id'] ?? null,
+            'branch_id' => $validated['branch_id'] ?? null,
+            'shift_schedule_id' => $validated['shift_schedule_id'] ?? null,
+            ...$timingPayload,
             'is_default' => $request->boolean('is_default'),
         ]);
 
-        return redirect()->route('shifts.index')->with('success', 'Shift schedule created.');
+        return redirect()->route('shifts.index')->with('success', 'Shift group created.');
     }
 
     public function updateShift(Request $request, Shift $shift): RedirectResponse
@@ -95,20 +120,22 @@ class ShiftHolidayController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company || $shift->company_id !== $company->id, 403);
 
+        $hasSchedule = $request->filled('shift_schedule_id');
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'code' => ['nullable', 'string', 'max:30'],
             'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
             'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
-            'in_start' => ['required'],
-            'start_time' => ['required'],
-            'late_start' => ['required'],
-            'in_end' => ['required'],
+            'shift_schedule_id' => ['nullable', Rule::exists('shift_schedules', 'id')->where('company_id', $company->id)],
+            'in_start' => [$hasSchedule ? 'nullable' : 'required'],
+            'start_time' => [$hasSchedule ? 'nullable' : 'required'],
+            'late_start' => [$hasSchedule ? 'nullable' : 'required'],
+            'in_end' => [$hasSchedule ? 'nullable' : 'required'],
             'lunch_time' => ['nullable'],
             'lunch_minute' => ['nullable', 'integer', 'min:0'],
-            'out_start' => ['required'],
-            'end_time' => ['required'],
-            'out_end' => ['required'],
+            'out_start' => [$hasSchedule ? 'nullable' : 'required'],
+            'end_time' => [$hasSchedule ? 'nullable' : 'required'],
+            'out_end' => [$hasSchedule ? 'nullable' : 'required'],
             'is_night_shift' => ['nullable', 'boolean'],
             'is_default' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
@@ -118,18 +145,126 @@ class ShiftHolidayController extends Controller
             Shift::where('company_id', $company->id)->where('id', '!=', $shift->id)->update(['is_default' => false]);
         }
 
-        $grace = (int) Carbon::parse($validated['start_time'])->diffInMinutes(Carbon::parse($validated['late_start']), false);
+        if ($hasSchedule) {
+            $schedule = ShiftSchedule::where('company_id', $company->id)->findOrFail($validated['shift_schedule_id']);
+            $timingPayload = $schedule->shiftSyncPayload();
+            $timingPayload['off_days'] = $schedule->off_days;
+        } else {
+            $grace = (int) Carbon::parse($validated['start_time'])->diffInMinutes(Carbon::parse($validated['late_start']), false);
+            $timingPayload = [
+                'in_start' => $validated['in_start'],
+                'start_time' => $validated['start_time'],
+                'late_start' => $validated['late_start'],
+                'in_end' => $validated['in_end'],
+                'lunch_time' => $validated['lunch_time'] ?? null,
+                'lunch_minute' => $validated['lunch_minute'] ?? 60,
+                'out_start' => $validated['out_start'],
+                'end_time' => $validated['end_time'],
+                'out_end' => $validated['out_end'],
+                'grace_minutes' => max(0, $grace),
+                'is_night_shift' => $request->boolean('is_night_shift'),
+            ];
+        }
 
         $shift->update([
-            ...$validated,
-            'grace_minutes' => max(0, $grace),
-            'lunch_minute' => $validated['lunch_minute'] ?? 60,
-            'is_night_shift' => $request->boolean('is_night_shift'),
+            'name' => $validated['name'],
+            'code' => $validated['code'] ?? null,
+            'unit_id' => $validated['unit_id'] ?? null,
+            'branch_id' => $validated['branch_id'] ?? null,
+            'shift_schedule_id' => $validated['shift_schedule_id'] ?? null,
+            ...$timingPayload,
             'is_default' => $request->boolean('is_default'),
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return redirect()->route('shifts.index')->with('success', 'Shift schedule updated.');
+        return redirect()->route('shifts.index')->with('success', 'Shift group updated.');
+    }
+
+    public function storeSchedule(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $this->validateSchedule($request, $company->id);
+        $grace = (int) Carbon::parse($validated['in_time'])->diffInMinutes(Carbon::parse($validated['late_start']), false);
+
+        ShiftSchedule::create([
+            'company_id' => $company->id,
+            ...$validated,
+            'grace_minutes' => max(0, $grace),
+            'ot_minute' => $validated['ot_minute'] ?? 0,
+            'lunch_minute' => $validated['lunch_minute'] ?? 60,
+            'tiffin_minute' => $validated['tiffin_minute'] ?? 0,
+            'tiffin_minute_2' => $validated['tiffin_minute_2'] ?? 0,
+            'random_minute' => $validated['random_minute'] ?? 0,
+            'is_night_shift' => $request->boolean('is_night_shift'),
+        ]);
+
+        return redirect()->route('shifts.index', ['tab' => 'tabSchedules'])->with('success', 'Shift schedule created.');
+    }
+
+    public function updateSchedule(Request $request, ShiftSchedule $shiftSchedule): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $shiftSchedule->company_id !== $company->id, 403);
+
+        $validated = $this->validateSchedule($request, $company->id);
+        $grace = (int) Carbon::parse($validated['in_time'])->diffInMinutes(Carbon::parse($validated['late_start']), false);
+
+        $shiftSchedule->update([
+            ...$validated,
+            'grace_minutes' => max(0, $grace),
+            'ot_minute' => $validated['ot_minute'] ?? 0,
+            'lunch_minute' => $validated['lunch_minute'] ?? 60,
+            'tiffin_minute' => $validated['tiffin_minute'] ?? 0,
+            'tiffin_minute_2' => $validated['tiffin_minute_2'] ?? 0,
+            'random_minute' => $validated['random_minute'] ?? 0,
+            'is_night_shift' => $request->boolean('is_night_shift'),
+        ]);
+
+        $shiftSchedule->syncToLinkedShifts();
+
+        return redirect()->route('shifts.index', ['tab' => 'tabSchedules'])->with('success', 'Shift schedule updated and synced to linked Shift groups.');
+    }
+
+    public function destroySchedule(ShiftSchedule $shiftSchedule): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $shiftSchedule->company_id !== $company->id, 403);
+
+        $shiftSchedule->delete();
+
+        return redirect()->route('shifts.index', ['tab' => 'tabSchedules'])->with('success', 'Shift schedule deleted.');
+    }
+
+    private function validateSchedule(Request $request, int $companyId): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $companyId)],
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $companyId)],
+            'in_start' => ['required'],
+            'in_time' => ['required'],
+            'late_start' => ['required'],
+            'in_end' => ['required'],
+            'out_start' => ['required'],
+            'out_time' => ['required'],
+            'out_end' => ['required'],
+            'ot_start' => ['nullable'],
+            'ot_minute' => ['nullable', 'integer', 'min:0'],
+            'one_hour_ot_time' => ['nullable'],
+            'two_hour_ot_time' => ['nullable'],
+            'lunch_start' => ['nullable'],
+            'lunch_minute' => ['nullable', 'integer', 'min:0'],
+            'tiffin_break' => ['nullable'],
+            'tiffin_minute' => ['nullable', 'integer', 'min:0'],
+            'tiffin_break_2' => ['nullable'],
+            'tiffin_minute_2' => ['nullable', 'integer', 'min:0'],
+            'random_minute' => ['nullable', 'integer', 'min:0'],
+            'off_days' => ['nullable', 'array'],
+            'off_days.*' => ['in:Fri,Sat,Sun,Mon,Tue,Wed,Thu'],
+            'is_night_shift' => ['nullable', 'boolean'],
+        ]);
     }
 
     public function destroyShift(Shift $shift): RedirectResponse

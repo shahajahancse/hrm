@@ -11,6 +11,7 @@ use App\Models\RamadanSchedule;
 use App\Models\RawAttendanceLog;
 use App\Models\Shift;
 use App\Models\ShiftRoster;
+use App\Models\ShiftSchedule;
 use App\Models\User;
 use App\Services\Attendance\AttendanceProcessorService;
 use App\Services\CompanyPermissionService;
@@ -305,5 +306,70 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
 
         $this->assertEquals($ramadanShift->id, $during->shift_id);
         $this->assertEquals($normalShift->id, $after->shift_id);
+    }
+
+    public function test_shift_schedule_and_shift_group_sync(): void
+    {
+        $company = Company::create(['name' => 'Garments Schedule Co', 'code' => 'GS-01', 'industry_type' => Company::INDUSTRY_GARMENTS]);
+        $perms = collect(['org.manage', 'attendance.view'])->map(fn ($n) => Permission::firstOrCreate(['name' => $n, 'guard_name' => 'web']));
+        app(CompanyPermissionService::class)->syncCompanyPermissions($company, $perms->pluck('id')->all());
+        $role = Role::create(['company_id' => $company->id, 'name' => 'Admin', 'guard_name' => 'web']);
+        $role->syncPermissions($perms->pluck('id')->all());
+        $user = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $user->assignRole($role);
+
+        // 1. Create a Shift Schedule with Garments OT & Off Days
+        $this->actingAs($user)
+            ->post(route('shift-schedules.store'), [
+                'name' => 'General Schedule',
+                'in_start' => '07:00',
+                'in_time' => '08:00',
+                'late_start' => '08:15',
+                'in_end' => '11:00',
+                'out_start' => '16:30',
+                'out_time' => '17:00',
+                'out_end' => '23:59',
+                'ot_start' => '17:00',
+                'ot_minute' => 30,
+                'lunch_start' => '13:00',
+                'lunch_minute' => 60,
+                'off_days' => ['Fri'],
+            ])
+            ->assertRedirect(route('shifts.index', ['tab' => 'tabSchedules']));
+
+        $schedule = ShiftSchedule::where('company_id', $company->id)->firstOrFail();
+
+        // 2. Create a Shift Group linked to that Schedule
+        $this->actingAs($user)
+            ->post(route('shifts.store'), [
+                'name' => 'General Shift',
+                'shift_schedule_id' => $schedule->id,
+                'is_default' => 1,
+            ])
+            ->assertRedirect(route('shifts.index'));
+
+        $shift = Shift::where('company_id', $company->id)->where('name', 'General Shift')->firstOrFail();
+        $this->assertEquals($schedule->id, $shift->shift_schedule_id);
+        $this->assertEquals('08:00', substr($shift->start_time, 0, 5));
+        $this->assertEquals(['Fri'], $shift->off_days);
+
+        // 3. Updating Schedule automatically syncs to linked Shift Group
+        $this->actingAs($user)
+            ->put(route('shift-schedules.update', $schedule), [
+                'name' => 'Ramadan Schedule',
+                'in_start' => '07:00',
+                'in_time' => '08:30',
+                'late_start' => '08:45',
+                'in_end' => '11:00',
+                'out_start' => '15:30',
+                'out_time' => '16:00',
+                'out_end' => '23:59',
+                'off_days' => ['Fri'],
+            ])
+            ->assertRedirect(route('shifts.index', ['tab' => 'tabSchedules']));
+
+        $shift->refresh();
+        $this->assertEquals('08:30', substr($shift->start_time, 0, 5));
+        $this->assertEquals('16:00', substr($shift->end_time, 0, 5));
     }
 }

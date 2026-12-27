@@ -6,8 +6,9 @@
 @section('content')
 @php $activeTab = request()->query('tab', 'tabShifts'); @endphp
 <ul class="nav nav-tabs mb-3" role="tablist">
-    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabShifts' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabShifts" type="button">Shift / Group Schedule</button></li>
-    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabRoster' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabRoster" type="button">Group Shift Change</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabShifts' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabShifts" type="button">Shift Management</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabSchedules' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabSchedules" type="button">Shift Schedule</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabRoster' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabRoster" type="button">Shift Change</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabHolidays' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabHolidays" type="button">Holidays</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabRamadan' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabRamadan" type="button">Ramadan / Seasonal</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabDevices' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabDevices" type="button">Biometric Devices</button></li>
@@ -15,15 +16,15 @@
 </ul>
 
 <div class="tab-content">
-    <!-- Shift Schedule (Smart HRM + Garments Punch Windows) -->
+    <!-- 1. Shift Management (Shift / Group -> Assigned Schedule) -->
     <div class="tab-pane fade {{ $activeTab === 'tabShifts' ? 'show active' : '' }}" id="tabShifts">
         <div class="row g-3">
-            <div class="col-lg-5">
-                <div class="card"><div class="card-header bg-white fw-semibold">Add Shift Schedule</div><div class="card-body">
+            <div class="col-lg-4">
+                <div class="card"><div class="card-header bg-white fw-semibold">Add Shift / Group</div><div class="card-body">
                     <form action="{{ route('shifts.store') }}" method="POST">@csrf
                         <div class="row g-2 mb-2">
-                            <div class="col-7"><label class="form-label small">Shift Name / Type *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Day Shift (8AM-5PM)" required></div>
-                            <div class="col-5"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm" placeholder="DAY-1"></div>
+                            <div class="col-8"><label class="form-label small">Shift Name / Group *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. General Shift" required></div>
+                            <div class="col-4"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm" placeholder="GEN-1"></div>
                         </div>
                         <div class="row g-2 mb-2">
                             @if($company->industry_type !== \App\Models\Company::INDUSTRY_BANK)
@@ -40,49 +41,37 @@
                             @endif
                         </div>
 
-                        <div class="border rounded p-2 bg-light mb-2">
-                            <div class="small fw-bold text-primary mb-1">In-Punch Window</div>
-                            <div class="row g-2">
-                                <div class="col-6"><label class="form-label small">In Start *</label><input type="time" name="in_start" class="form-control form-control-sm" value="06:00" required></div>
-                                <div class="col-6"><label class="form-label small">In Time *</label><input type="time" name="start_time" class="form-control form-control-sm" value="08:00" required></div>
-                                <div class="col-6"><label class="form-label small">Late Start *</label><input type="time" name="late_start" class="form-control form-control-sm" value="08:16" required></div>
-                                <div class="col-6"><label class="form-label small">In End *</label><input type="time" name="in_end" class="form-control form-control-sm" value="12:00" required></div>
-                            </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Schedule (Shift Type) *</label>
+                            <select name="shift_schedule_id" class="form-select form-select-sm" required>
+                                <option value="">-- Select Schedule --</option>
+                                @foreach($schedules as $sch)
+                                    <option value="{{ $sch->id }}">{{ $sch->name }} ({{ substr($sch->in_time, 0, 5) }} - {{ substr($sch->out_time, 0, 5) }})</option>
+                                @endforeach
+                            </select>
+                            <div class="form-text small">Create or edit time rules in the <strong>Shift Schedule</strong> tab.</div>
                         </div>
 
-                        <div class="border rounded p-2 bg-light mb-2">
-                            <div class="small fw-bold text-primary mb-1">Lunch &amp; Out-Punch Window</div>
-                            <div class="row g-2 mb-2">
-                                <div class="col-6"><label class="form-label small">Lunch Start</label><input type="time" name="lunch_time" class="form-control form-control-sm" value="13:00"></div>
-                                <div class="col-6"><label class="form-label small">Lunch Minutes</label><input type="number" name="lunch_minute" class="form-control form-control-sm" value="60"></div>
-                            </div>
-                            <div class="row g-2">
-                                <div class="col-4"><label class="form-label small">Out Start *</label><input type="time" name="out_start" class="form-control form-control-sm" value="16:00" required></div>
-                                <div class="col-4"><label class="form-label small">Out Time *</label><input type="time" name="end_time" class="form-control form-control-sm" value="17:00" required></div>
-                                <div class="col-4"><label class="form-label small">Out End *</label><input type="time" name="out_end" class="form-control form-control-sm" value="23:59" required></div>
-                            </div>
+                        <div class="form-check mb-3">
+                            <input type="checkbox" name="is_default" value="1" class="form-check-input" id="defShift">
+                            <label class="form-check-label small" for="defShift">Default Shift</label>
                         </div>
-
-                        <div class="d-flex gap-3 mb-2">
-                            <div class="form-check"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="nightShift"><label class="form-check-label small" for="nightShift">Night Shift</label></div>
-                            <div class="form-check"><input type="checkbox" name="is_default" value="1" class="form-check-input" id="defShift"><label class="form-check-label small" for="defShift">Default Shift</label></div>
-                        </div>
-                        <button class="btn btn-primary btn-sm w-100">Save Shift Schedule</button>
+                        <button class="btn btn-primary btn-sm w-100">Save Shift</button>
                     </form>
                 </div></div>
             </div>
-            <div class="col-lg-7">
-                <div class="card"><div class="card-body table-responsive">
+            <div class="col-lg-8">
+                <div class="card"><div class="card-header bg-white fw-semibold">Shift Management List</div><div class="card-body table-responsive">
                     <table class="table table-bordered table-sm">
-                        <thead><tr><th>Shift</th><th>In Window</th><th>Late</th><th>Lunch</th><th>Out Window</th><th>Default</th><th>Actions</th></tr></thead>
+                        <thead><tr><th>Shift Name</th><th>Unit / Branch</th><th>Schedule (Shift Type)</th><th>In &rarr; Out</th><th>Late</th><th>Default</th><th>Actions</th></tr></thead>
                         <tbody>
                             @foreach($shifts as $s)
                                 <tr>
                                     <td class="fw-semibold">{{ $s->name }}</td>
-                                    <td class="small">{{ $s->in_start }} &rarr; <strong>{{ $s->start_time }}</strong> &rarr; {{ $s->in_end }}</td>
-                                    <td class="small text-danger">{{ $s->late_start ?? ($s->grace_minutes.'m') }}</td>
-                                    <td class="small">{{ $s->lunch_time ?? '-' }} ({{ $s->lunch_minute }}m)</td>
-                                    <td class="small">{{ $s->out_start }} &rarr; <strong>{{ $s->end_time }}</strong> &rarr; {{ $s->out_end }}</td>
+                                    <td class="small">{{ $s->unit?->name ?? $s->branch?->name ?? 'All' }}</td>
+                                    <td class="small"><span class="badge bg-info text-dark">{{ $s->schedule?->name ?? 'Custom' }}</span></td>
+                                    <td class="small">{{ substr($s->start_time, 0, 5) }} &rarr; {{ substr($s->end_time, 0, 5) }}</td>
+                                    <td class="small text-danger">{{ $s->late_start ? substr($s->late_start, 0, 5) : ($s->grace_minutes.'m') }}</td>
                                     <td>{{ $s->is_default ? 'Yes' : 'No' }}</td>
                                     <td class="text-nowrap">
                                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-shift"
@@ -102,6 +91,101 @@
                 </div></div>
             </div>
         </div>
+    </div>
+
+    <!-- 2. Shift Schedule (Full Garments & Smart HRM Time Rules) -->
+    <div class="tab-pane fade {{ $activeTab === 'tabSchedules' ? 'show active' : '' }}" id="tabSchedules">
+        <div class="card mb-3">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span>Add Shift Schedule (Time Rules)</span>
+                <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addScheduleCollapse">+ Add Schedule</button>
+            </div>
+            <div class="collapse {{ $schedules->isEmpty() ? 'show' : '' }}" id="addScheduleCollapse">
+                <div class="card-body">
+                    <form action="{{ route('shift-schedules.store') }}" method="POST">@csrf
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4"><label class="form-label small">Schedule Name (Shift Type) *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Ramadan Schedule" required></div>
+                            @if($company->industry_type !== \App\Models\Company::INDUSTRY_BANK)
+                            <div class="col-md-4"><label class="form-label small">Unit (Optional)</label><select name="unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select></div>
+                            @endif
+                            @if($company->industry_type !== \App\Models\Company::INDUSTRY_GARMENTS)
+                            <div class="col-md-4"><label class="form-label small">Branch (Optional)</label><select name="branch_id" class="form-select form-select-sm"><option value="">-- All Branches --</option>@foreach($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select></div>
+                            @endif
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-3"><label class="form-label small">IN Start *</label><input type="time" name="in_start" class="form-control form-control-sm" value="06:00" required></div>
+                            <div class="col-md-3"><label class="form-label small">IN Time *</label><input type="time" name="in_time" class="form-control form-control-sm" value="08:00" required></div>
+                            <div class="col-md-3"><label class="form-label small">Late Start *</label><input type="time" name="late_start" class="form-control form-control-sm" value="08:16" required></div>
+                            <div class="col-md-3"><label class="form-label small">IN End *</label><input type="time" name="in_end" class="form-control form-control-sm" value="12:00" required></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-3"><label class="form-label small">OUT Start *</label><input type="time" name="out_start" class="form-control form-control-sm" value="16:00" required></div>
+                            <div class="col-md-3"><label class="form-label small">OUT Time *</label><input type="time" name="out_time" class="form-control form-control-sm" value="17:00" required></div>
+                            <div class="col-md-3"><label class="form-label small">OUT End *</label><input type="time" name="out_end" class="form-control form-control-sm" value="23:59" required></div>
+                            <div class="col-md-3"><label class="form-label small">OT Start</label><input type="time" name="ot_start" class="form-control form-control-sm" value="17:00"></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-2"><label class="form-label small">OT Min</label><input type="number" name="ot_minute" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">1 Hr OT Time</label><input type="time" name="one_hour_ot_time" class="form-control form-control-sm"></div>
+                            <div class="col-md-2"><label class="form-label small">2 Hr OT Time</label><input type="time" name="two_hour_ot_time" class="form-control form-control-sm"></div>
+                            <div class="col-md-2"><label class="form-label small">Lunch Start</label><input type="time" name="lunch_start" class="form-control form-control-sm" value="13:00"></div>
+                            <div class="col-md-2"><label class="form-label small">Lunch Min</label><input type="number" name="lunch_minute" class="form-control form-control-sm" value="60"></div>
+                            <div class="col-md-2"><label class="form-label small">Random Min</label><input type="number" name="random_minute" class="form-control form-control-sm" value="0"></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-2"><label class="form-label small">Tiffin Break</label><input type="time" name="tiffin_break" class="form-control form-control-sm"></div>
+                            <div class="col-md-2"><label class="form-label small">Tiffin Min</label><input type="number" name="tiffin_minute" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">Tiffin Break 2</label><input type="time" name="tiffin_break_2" class="form-control form-control-sm"></div>
+                            <div class="col-md-2"><label class="form-label small">Tiffin Min 2</label><input type="number" name="tiffin_minute_2" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Off Days</label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @foreach(['Fri','Sat','Sun','Mon','Tue','Wed','Thu'] as $d)
+                                        <label class="form-check-label small"><input type="checkbox" name="off_days[]" value="{{ $d }}" class="form-check-input" {{ $d === 'Fri' ? 'checked' : '' }}> {{ $d }}</label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div class="form-check"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="schNight"><label class="form-check-label small" for="schNight">Night Shift</label></div>
+                            <button class="btn btn-primary btn-sm px-4">Create Schedule</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="card"><div class="card-header bg-white fw-semibold">Shift Schedule List</div><div class="card-body table-responsive">
+            <table class="table table-bordered table-sm align-middle">
+                <thead><tr><th>SL</th><th>Schedule Name</th><th>Unit / Branch</th><th>IN Window</th><th>Late</th><th>OUT Window</th><th>OT Start / Min</th><th>Lunch</th><th>Tiffin</th><th>Off Days</th><th>Actions</th></tr></thead>
+                <tbody>
+                    @foreach($schedules as $idx => $sch)
+                        <tr>
+                            <td>{{ $idx + 1 }}</td>
+                            <td class="fw-semibold">{{ $sch->name }} @if($sch->is_night_shift)<span class="badge bg-dark">Night</span>@endif</td>
+                            <td class="small">{{ $sch->unit?->name ?? $sch->branch?->name ?? 'All' }}</td>
+                            <td class="small">{{ substr($sch->in_start,0,5) }} &rarr; <strong>{{ substr($sch->in_time,0,5) }}</strong> &rarr; {{ substr($sch->in_end,0,5) }}</td>
+                            <td class="small text-danger">{{ substr($sch->late_start ?? '',0,5) }}</td>
+                            <td class="small">{{ substr($sch->out_start,0,5) }} &rarr; <strong>{{ substr($sch->out_time,0,5) }}</strong> &rarr; {{ substr($sch->out_end,0,5) }}</td>
+                            <td class="small">{{ $sch->ot_start ? substr($sch->ot_start,0,5) : '-' }} ({{ $sch->ot_minute }}m)</td>
+                            <td class="small">{{ $sch->lunch_start ? substr($sch->lunch_start,0,5) : '-' }} ({{ $sch->lunch_minute }}m)</td>
+                            <td class="small">{{ $sch->tiffin_break ? substr($sch->tiffin_break,0,5).' ('.$sch->tiffin_minute.'m)' : '-' }}</td>
+                            <td class="small">{{ !empty($sch->off_days) ? implode(', ', $sch->off_days) : '-' }}</td>
+                            <td class="text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-schedule"
+                                    data-action="{{ route('shift-schedules.update', $sch) }}"
+                                    data-schedule='@json($sch)'>
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form action="{{ route('shift-schedules.destroy', $sch) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this schedule?')">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div></div>
     </div>
 
     <!-- Group Shift Change (Simple + Optional Date Roster) -->
@@ -336,37 +420,32 @@
 
 <!-- Edit Shift Modal -->
 <div class="modal fade" id="editShiftModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog">
         <div class="modal-content">
             <form id="editShiftForm" method="POST">
                 @csrf @method('PUT')
                 <div class="modal-header">
-                    <h6 class="modal-title fw-semibold">Edit Shift Schedule</h6>
+                    <h6 class="modal-title fw-semibold">Edit Shift / Group</h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-2 mb-2">
-                        <div class="col-6"><label class="form-label small">Shift Name *</label><input type="text" name="name" id="es_name" class="form-control form-control-sm" required></div>
-                        <div class="col-6"><label class="form-label small">Code</label><input type="text" name="code" id="es_code" class="form-control form-control-sm"></div>
+                        <div class="col-8"><label class="form-label small">Shift Name / Group *</label><input type="text" name="name" id="es_name" class="form-control form-control-sm" required></div>
+                        <div class="col-4"><label class="form-label small">Code</label><input type="text" name="code" id="es_code" class="form-control form-control-sm"></div>
                     </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-3"><label class="form-label small">In Start *</label><input type="time" name="in_start" id="es_in_start" class="form-control form-control-sm" required></div>
-                        <div class="col-3"><label class="form-label small">In Time *</label><input type="time" name="start_time" id="es_start_time" class="form-control form-control-sm" required></div>
-                        <div class="col-3"><label class="form-label small">Late Start *</label><input type="time" name="late_start" id="es_late_start" class="form-control form-control-sm" required></div>
-                        <div class="col-3"><label class="form-label small">In End *</label><input type="time" name="in_end" id="es_in_end" class="form-control form-control-sm" required></div>
+                    <div class="mb-2">
+                        <label class="form-label small">Assigned Schedule (Shift Type) *</label>
+                        <select name="shift_schedule_id" id="es_schedule_id" class="form-select form-select-sm" required>
+                            <option value="">-- Select Schedule --</option>
+                            @foreach($schedules as $sch)
+                                <option value="{{ $sch->id }}">{{ $sch->name }} ({{ substr($sch->in_time, 0, 5) }} - {{ substr($sch->out_time, 0, 5) }})</option>
+                            @endforeach
+                        </select>
+                        <div class="form-text small">Changing the schedule updates timing for all employees in this shift group.</div>
                     </div>
-                    <div class="row g-2 mb-2">
-                        <div class="col-4"><label class="form-label small">Lunch Time</label><input type="time" name="lunch_time" id="es_lunch_time" class="form-control form-control-sm"></div>
-                        <div class="col-4"><label class="form-label small">Lunch Min</label><input type="number" name="lunch_minute" id="es_lunch_minute" class="form-control form-control-sm"></div>
-                        <div class="col-4 d-flex align-items-end gap-3">
-                            <div class="form-check"><input type="checkbox" name="is_default" value="1" class="form-check-input" id="es_is_default"><label class="form-check-label small" for="es_is_default">Default</label></div>
-                            <div class="form-check"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="es_is_night"><label class="form-check-label small" for="es_is_night">Night</label></div>
-                        </div>
-                    </div>
-                    <div class="row g-2">
-                        <div class="col-4"><label class="form-label small">Out Start *</label><input type="time" name="out_start" id="es_out_start" class="form-control form-control-sm" required></div>
-                        <div class="col-4"><label class="form-label small">Out Time *</label><input type="time" name="end_time" id="es_end_time" class="form-control form-control-sm" required></div>
-                        <div class="col-4"><label class="form-label small">Out End *</label><input type="time" name="out_end" id="es_out_end" class="form-control form-control-sm" required></div>
+                    <div class="form-check">
+                        <input type="checkbox" name="is_default" value="1" class="form-check-input" id="es_is_default">
+                        <label class="form-check-label small" for="es_is_default">Default Shift</label>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -377,30 +456,101 @@
         </div>
     </div>
 </div>
+
+<!-- Edit Shift Schedule Modal -->
+<div class="modal fade" id="editScheduleModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="editScheduleForm" method="POST">
+                @csrf @method('PUT')
+                <div class="modal-header">
+                    <h6 class="modal-title fw-semibold">Edit Shift Schedule (Syncs to Linked Shifts)</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small">Schedule Name (Shift Type) *</label><input type="text" name="name" id="esch_name" class="form-control form-control-sm" required></div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-3"><label class="form-label small">IN Start *</label><input type="time" name="in_start" id="esch_in_start" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">IN Time *</label><input type="time" name="in_time" id="esch_in_time" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">Late Start *</label><input type="time" name="late_start" id="esch_late_start" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">IN End *</label><input type="time" name="in_end" id="esch_in_end" class="form-control form-control-sm" required></div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-3"><label class="form-label small">OUT Start *</label><input type="time" name="out_start" id="esch_out_start" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">OUT Time *</label><input type="time" name="out_time" id="esch_out_time" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">OUT End *</label><input type="time" name="out_end" id="esch_out_end" class="form-control form-control-sm" required></div>
+                        <div class="col-3"><label class="form-label small">OT Start</label><input type="time" name="ot_start" id="esch_ot_start" class="form-control form-control-sm"></div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-2"><label class="form-label small">OT Min</label><input type="number" name="ot_minute" id="esch_ot_minute" class="form-control form-control-sm"></div>
+                        <div class="col-2"><label class="form-label small">Lunch Start</label><input type="time" name="lunch_start" id="esch_lunch_start" class="form-control form-control-sm"></div>
+                        <div class="col-2"><label class="form-label small">Lunch Min</label><input type="number" name="lunch_minute" id="esch_lunch_minute" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small">Tiffin Break</label><input type="time" name="tiffin_break" id="esch_tiffin_break" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small">Tiffin Min</label><input type="number" name="tiffin_minute" id="esch_tiffin_minute" class="form-control form-control-sm"></div>
+                    </div>
+                    <div class="row g-2 align-items-center">
+                        <div class="col-8">
+                            <label class="form-label small">Off Days</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach(['Fri','Sat','Sun','Mon','Tue','Wed','Thu'] as $d)
+                                    <label class="form-check-label small"><input type="checkbox" name="off_days[]" value="{{ $d }}" class="form-check-input esch-offday"> {{ $d }}</label>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="form-check mt-3"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="esch_is_night"><label class="form-check-label small" for="esch_is_night">Night Shift</label></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Update &amp; Sync Shifts</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        const trimTime = (t) => t ? t.substring(0, 5) : '';
+
         document.querySelectorAll('.btn-edit-shift').forEach(function (btn) {
             btn.addEventListener('click', function () {
                 const s = JSON.parse(this.dataset.shift);
-                const trimTime = (t) => t ? t.substring(0, 5) : '';
                 document.getElementById('editShiftForm').action = this.dataset.action;
                 document.getElementById('es_name').value = s.name || '';
                 document.getElementById('es_code').value = s.code || '';
-                document.getElementById('es_in_start').value = trimTime(s.in_start);
-                document.getElementById('es_start_time').value = trimTime(s.start_time);
-                document.getElementById('es_late_start').value = trimTime(s.late_start);
-                document.getElementById('es_in_end').value = trimTime(s.in_end);
-                document.getElementById('es_lunch_time').value = trimTime(s.lunch_time);
-                document.getElementById('es_lunch_minute').value = s.lunch_minute ?? 60;
-                document.getElementById('es_out_start').value = trimTime(s.out_start);
-                document.getElementById('es_end_time').value = trimTime(s.end_time);
-                document.getElementById('es_out_end').value = trimTime(s.out_end);
+                document.getElementById('es_schedule_id').value = s.shift_schedule_id || '';
                 document.getElementById('es_is_default').checked = !!s.is_default;
-                document.getElementById('es_is_night').checked = !!s.is_night_shift;
                 new bootstrap.Modal(document.getElementById('editShiftModal')).show();
+            });
+        });
+
+        document.querySelectorAll('.btn-edit-schedule').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const sch = JSON.parse(this.dataset.schedule);
+                document.getElementById('editScheduleForm').action = this.dataset.action;
+                document.getElementById('esch_name').value = sch.name || '';
+                document.getElementById('esch_in_start').value = trimTime(sch.in_start);
+                document.getElementById('esch_in_time').value = trimTime(sch.in_time);
+                document.getElementById('esch_late_start').value = trimTime(sch.late_start);
+                document.getElementById('esch_in_end').value = trimTime(sch.in_end);
+                document.getElementById('esch_out_start').value = trimTime(sch.out_start);
+                document.getElementById('esch_out_time').value = trimTime(sch.out_time);
+                document.getElementById('esch_out_end').value = trimTime(sch.out_end);
+                document.getElementById('esch_ot_start').value = trimTime(sch.ot_start);
+                document.getElementById('esch_ot_minute').value = sch.ot_minute ?? 0;
+                document.getElementById('esch_lunch_start').value = trimTime(sch.lunch_start);
+                document.getElementById('esch_lunch_minute').value = sch.lunch_minute ?? 60;
+                document.getElementById('esch_tiffin_break').value = trimTime(sch.tiffin_break);
+                document.getElementById('esch_tiffin_minute').value = sch.tiffin_minute ?? 0;
+                document.getElementById('esch_is_night').checked = !!sch.is_night_shift;
+                const offs = Array.isArray(sch.off_days) ? sch.off_days : [];
+                document.querySelectorAll('.esch-offday').forEach(cb => { cb.checked = offs.includes(cb.value); });
+                new bootstrap.Modal(document.getElementById('editScheduleModal')).show();
             });
         });
 
