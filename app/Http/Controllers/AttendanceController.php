@@ -215,6 +215,9 @@ class AttendanceController extends Controller
         }
 
         $month = $request->query('month', now()->format('Y-m'));
+        $fromDate = $request->query('from_date');
+        $toDate = $request->query('to_date');
+        $useDateRange = ! empty($fromDate) && ! empty($toDate);
         $employeeIds = array_values(array_filter((array) $request->query('employee_ids', [])));
         $singleId = $request->query('employee_id');
         if ($singleId && empty($employeeIds)) {
@@ -257,7 +260,8 @@ class AttendanceController extends Controller
         if ($targetEmployees->isNotEmpty()) {
             $attendanceByEmp = DailyAttendance::with('shift')
                 ->whereIn('employee_id', $targetEmployees->pluck('id'))
-                ->where('attendance_date', 'like', "{$month}%")
+                ->when($useDateRange, fn ($q) => $q->whereDate('attendance_date', '>=', $fromDate)->whereDate('attendance_date', '<=', $toDate))
+                ->when(! $useDateRange, fn ($q) => $q->where('attendance_date', 'like', "{$month}%"))
                 ->orderBy('attendance_date')
                 ->get()
                 ->groupBy('employee_id');
@@ -296,7 +300,7 @@ class AttendanceController extends Controller
         $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
 
         return view('attendance.job_card', compact(
-            'company', 'cards', 'month', 'mode', 'allowedModes',
+            'company', 'cards', 'month', 'fromDate', 'toDate', 'useDateRange', 'mode', 'allowedModes',
             'units', 'branches', 'departments', 'sections', 'lines',
             'unitId', 'branchId', 'deptId', 'secId', 'lineId'
         ));

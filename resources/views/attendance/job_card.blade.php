@@ -83,6 +83,14 @@
                 <input type="month" name="month" value="{{ $month }}" class="form-control form-control-sm">
             </div>
             <div class="col-md-2">
+                <label class="form-label small">From Date (Optional)</label>
+                <input type="date" name="from_date" value="{{ $fromDate }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">To Date (Optional)</label>
+                <input type="date" name="to_date" value="{{ $toDate }}" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
                 <label class="form-label small">Report Mode</label>
                 <select name="mode" class="form-select form-select-sm">
                     @foreach($allowedModes as $m)
@@ -103,7 +111,7 @@
     <div class="card-header bg-white py-2">
         <div class="d-flex justify-content-between align-items-center">
             <div>
-                <h6 class="mb-0 fw-bold">{{ $company->name }} — Monthly Job Card ({{ $month }})</h6>
+                <h6 class="mb-0 fw-bold">{{ $company->name }} — Job Card ({{ $useDateRange ? "{$fromDate} to {$toDate}" : $month }})</h6>
                 <div class="small text-muted">
                     <strong>{{ $emp->full_name }}</strong> (<code>{{ $emp->employee_code }}</code>)
                     | Desig: {{ $emp->designation?->name ?? '-' }}

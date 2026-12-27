@@ -118,9 +118,20 @@
             <span class="badge bg-secondary">Leave: {{ $summary['leave'] ?? 0 }}</span>
             <span class="badge bg-danger">Absent: {{ $summary['absent'] ?? 0 }}</span>
         </div>
-        <a href="{{ route('attendance.job-card') }}" class="btn btn-sm btn-outline-primary">
-            <i class="fa-solid fa-address-card me-1"></i> Job Card
-        </a>
+        <div class="d-flex flex-wrap gap-1">
+            <a href="{{ route('reports.view', ['report' => 'daily_present_absent', 'from_date' => $date]) }}" class="btn btn-sm btn-outline-dark" title="Daily Printable Report">
+                <i class="fa-solid fa-print me-1"></i> Daily Report
+            </a>
+            <a href="{{ route('reports.view', ['report' => 'daily_attendance_summary', 'from_date' => $date]) }}" class="btn btn-sm btn-outline-secondary" title="Dept/Line Summary">
+                <i class="fa-solid fa-table-list me-1"></i> Daily Summary
+            </a>
+            <a href="{{ route('reports.view', ['report' => 'continuous_present_ot', 'from_date' => \Carbon\Carbon::parse($date)->startOfMonth()->toDateString(), 'to_date' => $date]) }}" class="btn btn-sm btn-outline-info" title="Date-Between Continuous Report">
+                <i class="fa-solid fa-calendar-week me-1"></i> Date Between
+            </a>
+            <a href="{{ route('attendance.job-card', ['month' => substr($date, 0, 7)]) }}" class="btn btn-sm btn-outline-primary">
+                <i class="fa-solid fa-address-card me-1"></i> Job Card
+            </a>
+        </div>
     </div>
     <div class="card-body">
         <table id="attnTable" class="table table-bordered table-striped table-sm w-100">
