@@ -349,8 +349,8 @@ class ShiftHolidayController extends Controller
 
         $employeeIds = Employee::where('company_id', $company->id)
             ->where('status', 'active')
-            ->when(! empty($validated['employee_ids']), fn ($q) => $q->whereIn('id', $validated['employee_ids']))
-            ->when(empty($validated['employee_ids']) && ($validated['employee_id'] ?? null), fn ($q) => $q->where('id', $validated['employee_id']))
+            ->when($validated['employee_id'] ?? null, fn ($q, $id) => $q->where('id', $id))
+            ->when(empty($validated['employee_id']) && ! empty($validated['employee_ids']), fn ($q) => $q->whereIn('id', $validated['employee_ids']))
             ->when(empty($validated['employee_ids']) && ($validated['from_shift_id'] ?? null), fn ($q, $v) => $q->where('shift_id', $v))
             ->when(empty($validated['employee_ids']) && ($validated['unit_id'] ?? null), fn ($q, $v) => $q->where('unit_id', $validated['unit_id']))
             ->when(empty($validated['employee_ids']) && ($validated['branch_id'] ?? null), fn ($q, $v) => $q->where('branch_id', $validated['branch_id']))
