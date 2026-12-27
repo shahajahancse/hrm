@@ -290,25 +290,6 @@
                                 @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
                             </select>
                         </div>
-                        <div class="row g-2 mb-2">
-                            <div class="col-6"><label class="form-label small">Weekly Off</label>
-                                <select name="off_weekday" class="form-select form-select-sm">
-                                    <option value="">-- None --</option>
-                                    <option value="5" selected>Friday</option>
-                                    <option value="6">Saturday</option>
-                                    <option value="0">Sunday</option>
-                                </select>
-                            </div>
-                            <div class="col-6"><label class="form-label small">Assign Department</label>
-                                <select name="department_id" class="form-select form-select-sm"><option value="">-- All Departments --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
-                            </div>
-                        </div>
-                        @if($company->hasFeature('floor_line_hierarchy'))
-                        <div class="row g-2 mb-2">
-                            <div class="col-6"><label class="form-label small">Section</label><select name="section_id" class="form-select form-select-sm"><option value="">-- All --</option>@foreach($sections as $sec)<option value="{{ $sec->id }}">{{ $sec->name }}</option>@endforeach</select></div>
-                            <div class="col-6"><label class="form-label small">Line</label><select name="line_id" class="form-select form-select-sm"><option value="">-- All --</option>@foreach($lines as $ln)<option value="{{ $ln->id }}">{{ $ln->name }}</option>@endforeach</select></div>
-                        </div>
-                        @endif
                         <button type="submit" class="btn btn-primary btn-sm w-100 mt-1">Assign Roster Shift</button>
                     </form>
                 </div></div>
@@ -316,7 +297,7 @@
             <div class="col-md-7">
                 <div class="card"><div class="card-header bg-white fw-semibold small">Assigned Roster Shifts</div><div class="card-body table-responsive">
                     <table class="table table-bordered table-sm">
-                        <thead><tr><th>Roster Name</th><th>Date</th><th>Employee</th><th>Shift</th><th>Off Day</th></tr></thead>
+                        <thead><tr><th>Roster Name</th><th>Date</th><th>Employee</th><th>Shift</th></tr></thead>
                         <tbody>
                             @foreach($rosters as $r)
                                 <tr>
@@ -324,7 +305,6 @@
                                     <td class="small">{{ $r->roster_date->format('Y-m-d') }}</td>
                                     <td class="small">{{ $r->employee?->full_name }}</td>
                                     <td class="small">{{ $r->shift?->name }}</td>
-                                    <td class="small">{{ $r->is_off_day ? 'Weekend/Off' : '-' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
