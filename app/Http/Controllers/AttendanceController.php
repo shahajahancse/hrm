@@ -214,32 +214,92 @@ class AttendanceController extends Controller
             abort(403, "You do not have permission for {$mode} report mode.");
         }
 
-        $employees = Employee::where('company_id', $company->id)
-            ->orderBy('employee_code')
-            ->limit(25)
-            ->get(['id', 'employee_code', 'first_name', 'last_name']);
-        $employeeId = $request->query('employee_id', $employees->first()?->id);
         $month = $request->query('month', now()->format('Y-m'));
+        $employeeIds = array_values(array_filter((array) $request->query('employee_ids', [])));
+        $singleId = $request->query('employee_id');
+        if ($singleId && empty($employeeIds)) {
+            $employeeIds = [(int) $singleId];
+        }
 
-        $rows = collect();
-        $selectedEmployee = null;
-        if ($employeeId) {
-            $selectedEmployee = Employee::where('company_id', $company->id)->findOrFail($employeeId);
-            $rows = DailyAttendance::with('shift')
-                ->where('employee_id', $selectedEmployee->id)
+        $unitId = $request->query('unit_id');
+        $branchId = $request->query('branch_id');
+        $deptId = $request->query('department_id');
+        $secId = $request->query('section_id');
+        $lineId = $request->query('line_id');
+
+        $hasFilter = ! empty($employeeIds) || $unitId || $branchId || $deptId || $secId || $lineId;
+
+        $targetEmployees = collect();
+        if ($hasFilter) {
+            $targetEmployees = Employee::with(['department:id,name', 'section:id,name', 'line:id,name', 'designation:id,name', 'shift:id,name'])
+                ->where('company_id', $company->id)
+                ->when(! empty($employeeIds), fn ($q) => $q->whereIn('id', $employeeIds))
+                ->when(empty($employeeIds) && $unitId, fn ($q) => $q->where('unit_id', $unitId))
+                ->when(empty($employeeIds) && $branchId, fn ($q) => $q->where('branch_id', $branchId))
+                ->when(empty($employeeIds) && $deptId, fn ($q) => $q->where('department_id', $deptId))
+                ->when(empty($employeeIds) && $secId, fn ($q) => $q->where('section_id', $secId))
+                ->when(empty($employeeIds) && $lineId, fn ($q) => $q->where('line_id', $lineId))
+                ->orderBy('employee_code')
+                ->limit(100)
+                ->get();
+        } else {
+            $firstEmp = Employee::with(['department:id,name', 'section:id,name', 'line:id,name', 'designation:id,name', 'shift:id,name'])
+                ->where('company_id', $company->id)
+                ->where('status', 'active')
+                ->orderBy('employee_code')
+                ->first();
+            if ($firstEmp) {
+                $targetEmployees = collect([$firstEmp]);
+            }
+        }
+
+        $attendanceByEmp = collect();
+        if ($targetEmployees->isNotEmpty()) {
+            $attendanceByEmp = DailyAttendance::with('shift')
+                ->whereIn('employee_id', $targetEmployees->pluck('id'))
                 ->where('attendance_date', 'like', "{$month}%")
                 ->orderBy('attendance_date')
                 ->get()
-                ->map(function (DailyAttendance $row) use ($mode) {
-                    $capped = $this->processor->applyReportModeCap($row, $mode);
-                    $row->setAttribute('display_out_time', $capped['out_time']);
-                    $row->setAttribute('display_ot_minutes', $capped['total_ot_minutes']);
-
-                    return $row;
-                });
+                ->groupBy('employee_id');
         }
 
-        return view('attendance.job_card', compact('company', 'employees', 'selectedEmployee', 'month', 'mode', 'allowedModes', 'rows'));
+        $cards = $targetEmployees->map(function (Employee $emp) use ($attendanceByEmp, $mode) {
+            $empRows = $attendanceByEmp->get($emp->id, collect())->map(function (DailyAttendance $row) use ($mode) {
+                $capped = $this->processor->applyReportModeCap($row, $mode);
+                $row->setAttribute('display_out_time', $capped['out_time']);
+                $row->setAttribute('display_ot_minutes', $capped['total_ot_minutes']);
+
+                return $row;
+            });
+
+            $totalOtMin = (int) $empRows->sum('display_ot_minutes');
+
+            return [
+                'employee' => $emp,
+                'rows' => $empRows,
+                'summary' => [
+                    'present' => $empRows->where('status', 'present')->count(),
+                    'late' => $empRows->where('status', 'late')->count(),
+                    'absent' => $empRows->where('status', 'absent')->count(),
+                    'weekend' => $empRows->where('status', 'weekend')->count(),
+                    'holiday' => $empRows->where('status', 'holiday')->count(),
+                    'leave' => $empRows->where('status', 'leave')->count(),
+                    'ot_hours' => round($totalOtMin / 60, 2),
+                ],
+            ];
+        });
+
+        $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+
+        return view('attendance.job_card', compact(
+            'company', 'cards', 'month', 'mode', 'allowedModes',
+            'units', 'branches', 'departments', 'sections', 'lines',
+            'unitId', 'branchId', 'deptId', 'secId', 'lineId'
+        ));
     }
 
     /**

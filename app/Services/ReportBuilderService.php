@@ -40,6 +40,9 @@ class ReportBuilderService
         return [
             'Attendance & Manpower' => [
                 ['key' => 'daily_present_absent', 'title' => 'Daily Attendance (Out-In / Status)', 'desc' => 'Mode-wise daily In/Out, Late & OT/EOT (Actual, 7PM, 9PM, 10PM, 12AM)', 'icon' => 'fa-fingerprint'],
+                ['key' => 'daily_attendance_summary', 'title' => 'Daily Attendance Summary (Dept / Line)', 'desc' => 'Department & Line-wise Present, Late, Absent, Leave & Present %', 'icon' => 'fa-table-list'],
+                ['key' => 'daily_ot_costing', 'title' => 'Daily OT & Costing Report (Garments)', 'desc' => 'Daily employee-wise OT hours, OT rate & OT costing amount', 'icon' => 'fa-coins'],
+                ['key' => 'ot_acknowledgement', 'title' => 'OT Acknowledgement Sheet (Signature)', 'desc' => 'Monthly OT hours, rate, payable amount & signature sheet', 'icon' => 'fa-signature'],
                 ['key' => 'daily_absent', 'title' => 'Daily Absent Report', 'desc' => 'Absent employees list for selected date & department', 'icon' => 'fa-user-xmark'],
                 ['key' => 'daily_late', 'title' => 'Daily Late Report', 'desc' => 'Late arrival employees with late minutes', 'icon' => 'fa-clock'],
                 ['key' => 'continuous_present_ot', 'title' => 'Continuous Attendance & OT Summary', 'desc' => 'Date-range Present, Absent, Late, Leave & Total OT hours', 'icon' => 'fa-calendar-check'],
@@ -93,6 +96,9 @@ class ReportBuilderService
 
         return match ($reportKey) {
             'daily_present_absent', 'daily_absent', 'daily_late' => $this->buildDailyAttendance($company, $reportKey, $fromDate, $deptId, $mode),
+            'daily_attendance_summary' => $this->buildDailyAttendanceSummary($company, $fromDate, $deptId),
+            'daily_ot_costing' => $this->buildDailyOtCosting($company, $fromDate, $deptId, $mode),
+            'ot_acknowledgement' => $this->buildOtAcknowledgement($company, $month, $deptId, $mode),
             'continuous_present_ot' => $this->buildContinuousAttendance($company, $fromDate, $toDate, $deptId, $mode),
             'holiday_weekend_present' => $this->buildHolidayWeekendPresent($company, $fromDate, $toDate, $deptId),
             'manpower_summary' => $this->buildManpowerSummary($company),
@@ -936,6 +942,136 @@ class ReportBuilderService
             'headers' => ['Module', 'Period / Job Post', 'Code', 'Person Name', 'KPI / Contact', 'Score / Stage'],
             'rows' => $rows,
             'totals' => ['Total Records' => (string) count($rows)],
+        ];
+    }
+
+    private function buildDailyAttendanceSummary(Company $company, string $date, ?int $deptId): array
+    {
+        $rowsQuery = DailyAttendance::with(['employee.department:id,name', 'employee.line:id,name'])
+            ->where('company_id', $company->id)
+            ->whereDate('attendance_date', $date);
+        if ($deptId) {
+            $rowsQuery->whereHas('employee', fn ($q) => $q->where('department_id', $deptId));
+        }
+
+        $grouped = $rowsQuery->get()->groupBy(fn (DailyAttendance $r) => ($r->employee?->department?->name ?? 'Unassigned') . '||' . ($r->employee?->line?->name ?? '-'));
+        $rows = [];
+        $totAll = $totP = $totL = $totA = 0;
+
+        foreach ($grouped as $key => $items) {
+            [$dept, $line] = explode('||', $key);
+            $cnt = $items->count();
+            $p = $items->where('status', 'present')->count();
+            $l = $items->where('status', 'late')->count();
+            $a = $items->where('status', 'absent')->count();
+            $lv = $items->where('status', 'leave')->count();
+            $wk = $items->whereIn('status', ['weekend', 'holiday'])->count();
+            $pct = $cnt > 0 ? round((($p + $l) / $cnt) * 100, 1) . '%' : '0%';
+            $rows[] = [$dept, $line, $cnt, $p, $l, $a, $lv, $wk, $pct];
+            $totAll += $cnt;
+            $totP += $p;
+            $totL += $l;
+            $totA += $a;
+        }
+
+        return [
+            'title' => 'Daily Attendance Summary (Dept / Line Wise)',
+            'subtitle' => "Date: {$date}",
+            'headers' => ['Department', 'Line', 'Total', 'Present', 'Late', 'Absent', 'Leave', 'Off/Holiday', 'Present %'],
+            'rows' => $rows,
+            'totals' => ['Total' => (string) $totAll, 'Present' => (string) $totP, 'Late' => (string) $totL, 'Absent' => (string) $totA],
+        ];
+    }
+
+    private function buildDailyOtCosting(Company $company, string $date, ?int $deptId, string $mode): array
+    {
+        $query = DailyAttendance::with(['employee.department:id,name', 'employee.designation:id,name'])
+            ->where('company_id', $company->id)
+            ->whereDate('attendance_date', $date)
+            ->where(fn ($q) => $q->where('ot_minutes', '>', 0)->orWhere('eot_minutes', '>', 0));
+        if ($deptId) {
+            $query->whereHas('employee', fn ($q) => $q->where('department_id', $deptId));
+        }
+
+        $processor = app(\App\Services\Attendance\AttendanceProcessorService::class);
+        $rows = [];
+        $totHrs = 0.0;
+        $totAmt = 0.0;
+
+        foreach ($query->get() as $r) {
+            $capped = $processor->applyReportModeCap($r, $mode);
+            $hrs = round($capped['total_ot_minutes'] / 60, 2);
+            if ($hrs <= 0) {
+                continue;
+            }
+            $rate = (float) ($r->employee?->ot_rate ?? 0);
+            $amt = round($hrs * $rate, 2);
+            $totHrs += $hrs;
+            $totAmt += $amt;
+            $rows[] = [
+                $r->employee?->employee_code ?? '-',
+                $r->employee?->full_name ?? '-',
+                $r->employee?->department?->name ?? '-',
+                $r->employee?->designation?->name ?? '-',
+                number_format($hrs, 2),
+                number_format($rate, 2),
+                number_format($amt, 2),
+            ];
+        }
+
+        return [
+            'title' => 'Daily OT & Costing Report (' . strtoupper($mode) . ' Mode)',
+            'subtitle' => "Date: {$date}",
+            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'OT Hours', 'OT Rate', 'OT Cost (BDT)'],
+            'rows' => $rows,
+            'totals' => ['Total OT Hours' => number_format($totHrs, 2), 'Total OT Cost' => number_format($totAmt, 2)],
+        ];
+    }
+
+    private function buildOtAcknowledgement(Company $company, string $month, ?int $deptId, string $mode): array
+    {
+        $query = DailyAttendance::with(['employee.department:id,name', 'employee.designation:id,name'])
+            ->where('company_id', $company->id)
+            ->where('attendance_date', 'like', "{$month}%");
+        if ($deptId) {
+            $query->whereHas('employee', fn ($q) => $q->where('department_id', $deptId));
+        }
+
+        $processor = app(\App\Services\Attendance\AttendanceProcessorService::class);
+        $grouped = $query->get()->groupBy('employee_id');
+        $rows = [];
+        $totHrs = 0.0;
+        $totAmt = 0.0;
+
+        foreach ($grouped as $items) {
+            $emp = $items->first()->employee;
+            $otMin = $items->sum(fn (DailyAttendance $r) => $processor->applyReportModeCap($r, $mode)['total_ot_minutes']);
+            $hrs = round($otMin / 60, 2);
+            if ($hrs <= 0) {
+                continue;
+            }
+            $rate = (float) ($emp?->ot_rate ?? 0);
+            $amt = round($hrs * $rate, 2);
+            $totHrs += $hrs;
+            $totAmt += $amt;
+            $rows[] = [
+                $emp?->employee_code ?? '-',
+                $emp?->full_name ?? '-',
+                $emp?->department?->name ?? '-',
+                $emp?->designation?->name ?? '-',
+                number_format($hrs, 2),
+                number_format($rate, 2),
+                number_format($amt, 2),
+                '',
+            ];
+        }
+
+        return [
+            'title' => 'OT Acknowledgement Sheet (' . strtoupper($mode) . ' Mode)',
+            'subtitle' => "Month: {$month}",
+            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Total OT (Hr)', 'OT Rate', 'OT Amount', 'Signature'],
+            'rows' => $rows,
+            'totals' => ['Total OT (Hr)' => number_format($totHrs, 2), 'Total Amount' => number_format($totAmt, 2)],
         ];
     }
 }
