@@ -3,10 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\BiometricDevice;
+use App\Models\Branch;
 use App\Models\Company;
 use App\Models\DailyAttendance;
+use App\Models\Department;
 use App\Models\Employee;
+use App\Models\Line;
+use App\Models\Section;
 use App\Models\Shift;
+use App\Models\Unit;
 use App\Services\Attendance\AttendanceProcessorService;
 use App\Services\Attendance\TextFileAttendanceAdapter;
 use App\Services\Attendance\ZKTecoAdmsAdapter;
@@ -78,7 +83,13 @@ class AttendanceController extends Controller
             ->groupBy('status')
             ->pluck('cnt', 'status');
 
-        return view('attendance.index', compact('company', 'date', 'employees', 'shifts', 'summary'));
+        $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+
+        return view('attendance.index', compact('company', 'date', 'employees', 'shifts', 'summary', 'units', 'branches', 'departments', 'sections', 'lines'));
     }
 
     public function uploadFile(Request $request, TextFileAttendanceAdapter $adapter): RedirectResponse
@@ -103,16 +114,31 @@ class AttendanceController extends Controller
             'date' => ['nullable', 'date'],
             'from_date' => ['nullable', 'date'],
             'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+            'employee_ids' => ['nullable', 'array'],
+            'employee_ids.*' => ['integer', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $company->id)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $company->id)],
+            'line_id' => ['nullable', Rule::exists('lines', 'id')->where('company_id', $company->id)],
         ]);
 
         $fromDate = $validated['from_date'] ?? $validated['date'] ?? now()->toDateString();
         $toDate = $validated['to_date'] ?? $fromDate;
+        $filters = array_filter([
+            'employee_ids' => $validated['employee_ids'] ?? null,
+            'unit_id' => $validated['unit_id'] ?? null,
+            'branch_id' => $validated['branch_id'] ?? null,
+            'department_id' => $validated['department_id'] ?? null,
+            'section_id' => $validated['section_id'] ?? null,
+            'line_id' => $validated['line_id'] ?? null,
+        ]);
 
         $period = \Carbon\CarbonPeriod::create($fromDate, $toDate);
         $days = 0;
         $totalProcessed = 0;
         foreach ($period as $d) {
-            $totalProcessed += $this->processor->processDate($company, $d->toDateString());
+            $totalProcessed += $this->processor->processDate($company, $d->toDateString(), $filters);
             $days++;
         }
 

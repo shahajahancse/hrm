@@ -24,6 +24,36 @@
                             <input type="date" name="to_date" value="{{ $date }}" class="form-control form-control-sm" required>
                         </div>
                     </div>
+                    <div class="mb-2">
+                        <a class="small text-decoration-none" data-bs-toggle="collapse" href="#processTargetFilter">+ Target: Single / Multiple / Dept / Sec / Line</a>
+                        <div class="collapse mt-1 border rounded p-2 bg-light" id="processTargetFilter">
+                            <div class="mb-1">
+                                <label class="form-label small mb-0">Single / Multiple Employees</label>
+                                <select name="employee_ids[]" class="form-select form-select-sm select2-employee" multiple></select>
+                            </div>
+                            <div class="row g-1 mb-1">
+                                @if($company->industry_type !== \App\Models\Company::INDUSTRY_BANK)
+                                <div class="{{ $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS ? 'col-6' : 'col-6' }}">
+                                    <select name="unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
+                                </div>
+                                @endif
+                                @if($company->industry_type !== \App\Models\Company::INDUSTRY_GARMENTS)
+                                <div class="col-6">
+                                    <select name="branch_id" class="form-select form-select-sm"><option value="">-- All Branches --</option>@foreach($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select>
+                                </div>
+                                @endif
+                                <div class="col-6">
+                                    <select name="department_id" class="form-select form-select-sm"><option value="">-- All Depts --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
+                                </div>
+                            </div>
+                            @if($company->hasFeature('floor_line_hierarchy'))
+                            <div class="row g-1">
+                                <div class="col-6"><select name="section_id" class="form-select form-select-sm"><option value="">-- All Sections --</option>@foreach($sections as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></div>
+                                <div class="col-6"><select name="line_id" class="form-select form-select-sm"><option value="">-- All Lines --</option>@foreach($lines as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach</select></div>
+                            </div>
+                            @endif
+                        </div>
+                    </div>
                     <button class="btn btn-sm btn-primary w-100"><i class="fa-solid fa-gears me-1"></i> Process Attendance</button>
                 </form>
                 @endcompanyCan

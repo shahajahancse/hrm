@@ -16,9 +16,9 @@ use Carbon\Carbon;
 class AttendanceProcessorService
 {
     /**
-     * Process daily attendance for all active employees of a company on a given date.
+     * Process daily attendance for active employees of a company on a given date (supports employee/org filters).
      */
-    public function processDate(Company $company, string $date): int
+    public function processDate(Company $company, string $date, array $filters = []): int
     {
         $targetDate = Carbon::parse($date)->toDateString();
         $activeShifts = Shift::where('company_id', $company->id)->where('is_active', true)->get();
@@ -31,9 +31,22 @@ class AttendanceProcessorService
         $employees = Employee::with('shift')
             ->where('company_id', $company->id)
             ->where('status', 'active')
+            ->when(! empty($filters['employee_ids']), fn ($q) => $q->whereIn('id', $filters['employee_ids']))
+            ->when(empty($filters['employee_ids']) && ! empty($filters['unit_id']), fn ($q) => $q->where('unit_id', $filters['unit_id']))
+            ->when(empty($filters['employee_ids']) && ! empty($filters['branch_id']), fn ($q) => $q->where('branch_id', $filters['branch_id']))
+            ->when(empty($filters['employee_ids']) && ! empty($filters['department_id']), fn ($q) => $q->where('department_id', $filters['department_id']))
+            ->when(empty($filters['employee_ids']) && ! empty($filters['section_id']), fn ($q) => $q->where('section_id', $filters['section_id']))
+            ->when(empty($filters['employee_ids']) && ! empty($filters['line_id']), fn ($q) => $q->where('line_id', $filters['line_id']))
             ->get();
 
+        if ($employees->isEmpty()) {
+            return 0;
+        }
+
+        $empIds = $employees->pluck('id');
+
         $manualEmpIds = DailyAttendance::where('company_id', $company->id)
+            ->whereIn('employee_id', $empIds)
             ->whereDate('attendance_date', $targetDate)
             ->where('is_manual', true)
             ->pluck('employee_id')
@@ -41,6 +54,7 @@ class AttendanceProcessorService
 
         $rostersByEmp = ShiftRoster::with('shift')
             ->where('company_id', $company->id)
+            ->whereIn('employee_id', $empIds)
             ->whereDate('roster_date', $targetDate)
             ->get()
             ->keyBy('employee_id');
