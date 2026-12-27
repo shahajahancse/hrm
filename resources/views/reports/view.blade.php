@@ -42,7 +42,7 @@
             <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-secondary">
                 <i class="fa-solid fa-arrow-left me-1"></i> All Reports
             </a>
-            <button type="button" id="btnPrintReport" class="btn btn-sm btn-primary">
+            <button type="button" id="btnPrintReport" onclick="printAllReportRows()" class="btn btn-sm btn-primary">
                 <i class="fa-solid fa-print me-1"></i> Print / Save PDF (All Rows)
             </button>
             <a href="{{ route('reports.export', array_merge(['report' => $reportKey], $filters)) }}" class="btn btn-sm btn-success">
@@ -102,20 +102,29 @@
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    document.getElementById('btnPrintReport')?.addEventListener('click', function () {
-        if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#reportViewTable')) {
-            const dt = jQuery('#reportViewTable').DataTable();
-            const prevLen = dt.page.len();
-            dt.page.len(-1).draw();
+function printAllReportRows() {
+    try {
+        const $ = window.jQuery || window.$;
+        let dtApi = null;
+        if (window.DataTable && typeof window.DataTable.isDataTable === 'function' && window.DataTable.isDataTable('#reportViewTable') && $) {
+            dtApi = $('#reportViewTable').DataTable();
+        } else if ($ && $.fn && $.fn.dataTable && typeof $.fn.dataTable.isDataTable === 'function' && $.fn.dataTable.isDataTable('#reportViewTable')) {
+            dtApi = $('#reportViewTable').DataTable();
+        }
+
+        if (dtApi) {
+            const prevLen = dtApi.page.len();
+            dtApi.page.len(-1).draw();
             setTimeout(function () {
                 window.print();
-                dt.page.len(prevLen).draw();
+                dtApi.page.len(prevLen).draw();
             }, 350);
-        } else {
-            window.print();
+            return;
         }
-    });
-});
+    } catch (e) {
+        console.error(e);
+    }
+    window.print();
+}
 </script>
 @endpush
