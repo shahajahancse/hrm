@@ -322,6 +322,7 @@ class ShiftHolidayController extends Controller
             'roster_name' => ['nullable', 'string', 'max:100'],
             'shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'from_shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
+            'weekly_off_day' => ['nullable', 'in:Fri,Sat,Sun,Mon,Tue,Wed,Thu'],
             'rotation_shift_ids' => ['nullable', 'array'],
             'rotation_shift_ids.*' => ['integer', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'rotate_every_days' => ['nullable', 'integer', 'min:1', 'max:31'],
@@ -340,8 +341,8 @@ class ShiftHolidayController extends Controller
         ]);
 
         $primaryShiftId = $validated['shift_id'] ?? ($validated['rotation_shift_ids'][0] ?? null);
-        if (! $primaryShiftId) {
-            return redirect()->back()->with('error', 'Please select at least one Shift.');
+        if (! $primaryShiftId && empty($validated['weekly_off_day'])) {
+            return redirect()->back()->with('error', 'Please select a Shift or Weekly Off Day.');
         }
 
         $returnTab = $request->filled('roster_name') ? 'tabRosterShift' : 'tabRoster';
@@ -362,8 +363,15 @@ class ShiftHolidayController extends Controller
             return redirect()->route('shifts.index', ['tab' => $returnTab])->with('error', 'No active employees matched the selected group.');
         }
 
-        if ($request->boolean('set_as_default_shift', true)) {
-            Employee::whereIn('id', $employeeIds)->update(['shift_id' => $primaryShiftId]);
+        $updateData = [];
+        if ($request->boolean('set_as_default_shift', true) && $primaryShiftId) {
+            $updateData['shift_id'] = $primaryShiftId;
+        }
+        if (! empty($validated['weekly_off_day'])) {
+            $updateData['weekly_off_day'] = $validated['weekly_off_day'];
+        }
+        if (! empty($updateData)) {
+            Employee::whereIn('id', $employeeIds)->update($updateData);
         }
 
         if (! empty($validated['from_date']) && ! empty($validated['to_date'])) {
@@ -428,7 +436,7 @@ class ShiftHolidayController extends Controller
             })
             ->orderBy('employee_code')
             ->limit(500)
-            ->get(['id', 'employee_code', 'first_name', 'last_name', 'department_id', 'line_id', 'shift_id']);
+            ->get(['id', 'employee_code', 'first_name', 'last_name', 'department_id', 'line_id', 'shift_id', 'weekly_off_day']);
 
         return response()->json($employees->map(fn (Employee $e) => [
             'id' => $e->id,
@@ -437,6 +445,7 @@ class ShiftHolidayController extends Controller
             'dept' => $e->department?->name ?? '-',
             'line' => $e->line?->name ?? '-',
             'shift' => $e->shift?->name ?? 'Default',
+            'off_day' => $e->weekly_off_day ?? 'Fri',
         ]));
     }
 

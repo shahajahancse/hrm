@@ -134,18 +134,10 @@
                             <div class="col-md-2"><label class="form-label small">Random Min</label><input type="number" name="random_minute" class="form-control form-control-sm" value="0"></div>
                         </div>
                         <div class="row g-2 mb-2">
-                            <div class="col-md-2"><label class="form-label small">Tiffin Break</label><input type="time" name="tiffin_break" class="form-control form-control-sm"></div>
-                            <div class="col-md-2"><label class="form-label small">Tiffin Min</label><input type="number" name="tiffin_minute" class="form-control form-control-sm" value="0"></div>
-                            <div class="col-md-2"><label class="form-label small">Tiffin Break 2</label><input type="time" name="tiffin_break_2" class="form-control form-control-sm"></div>
-                            <div class="col-md-2"><label class="form-label small">Tiffin Min 2</label><input type="number" name="tiffin_minute_2" class="form-control form-control-sm" value="0"></div>
-                            <div class="col-md-4">
-                                <label class="form-label small">Off Days</label>
-                                <div class="d-flex flex-wrap gap-2">
-                                    @foreach(['Fri','Sat','Sun','Mon','Tue','Wed','Thu'] as $d)
-                                        <label class="form-check-label small"><input type="checkbox" name="off_days[]" value="{{ $d }}" class="form-check-input" {{ $d === 'Fri' ? 'checked' : '' }}> {{ $d }}</label>
-                                    @endforeach
-                                </div>
-                            </div>
+                            <div class="col-md-3"><label class="form-label small">Tiffin Break</label><input type="time" name="tiffin_break" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="form-label small">Tiffin Min</label><input type="number" name="tiffin_minute" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-3"><label class="form-label small">Tiffin Break 2</label><input type="time" name="tiffin_break_2" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="form-label small">Tiffin Min 2</label><input type="number" name="tiffin_minute_2" class="form-control form-control-sm" value="0"></div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mt-2">
                             <div class="form-check"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="schNight"><label class="form-check-label small" for="schNight">Night Shift</label></div>
@@ -157,7 +149,7 @@
         </div>
         <div class="card"><div class="card-header bg-white fw-semibold">Shift Schedule List</div><div class="card-body table-responsive">
             <table class="table table-bordered table-sm align-middle">
-                <thead><tr><th>SL</th><th>Schedule Name</th><th>Unit / Branch</th><th>IN Window</th><th>Late</th><th>OUT Window</th><th>OT Start / Min</th><th>Lunch</th><th>Tiffin</th><th>Off Days</th><th>Actions</th></tr></thead>
+                <thead><tr><th>SL</th><th>Schedule Name</th><th>Unit / Branch</th><th>IN Window</th><th>Late</th><th>OUT Window</th><th>OT Start / Min</th><th>Lunch</th><th>Tiffin</th><th>Actions</th></tr></thead>
                 <tbody>
                     @foreach($schedules as $idx => $sch)
                         <tr>
@@ -170,7 +162,6 @@
                             <td class="small">{{ $sch->ot_start ? substr($sch->ot_start,0,5) : '-' }} ({{ $sch->ot_minute }}m)</td>
                             <td class="small">{{ $sch->lunch_start ? substr($sch->lunch_start,0,5) : '-' }} ({{ $sch->lunch_minute }}m)</td>
                             <td class="small">{{ $sch->tiffin_break ? substr($sch->tiffin_break,0,5).' ('.$sch->tiffin_minute.'m)' : '-' }}</td>
-                            <td class="small">{{ !empty($sch->off_days) ? implode(', ', $sch->off_days) : '-' }}</td>
                             <td class="text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-schedule"
                                     data-action="{{ route('shift-schedules.update', $sch) }}"
@@ -196,9 +187,18 @@
         <div class="row g-3">
             <div class="col-md-4">
                 <div class="card"><div class="card-header bg-white fw-semibold">Shift Change (Employee / Group)</div><div class="card-body">
-                        <div class="mb-2"><label class="form-label small">New Shift / Group *</label>
-                            <select name="shift_id" class="form-select form-select-sm" required>
+                        <div class="mb-2"><label class="form-label small">New Shift / Group</label>
+                            <select name="shift_id" class="form-select form-select-sm">
+                                <option value="">-- Keep Current Shift --</option>
                                 @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="mb-2"><label class="form-label small">Weekly Off Day (Profile)</label>
+                            <select name="weekly_off_day" class="form-select form-select-sm">
+                                <option value="">-- Keep Current Off Day --</option>
+                                @foreach(['Fri' => 'Friday', 'Sat' => 'Saturday', 'Sun' => 'Sunday', 'Mon' => 'Monday', 'Tue' => 'Tuesday', 'Wed' => 'Wednesday', 'Thu' => 'Thursday'] as $k => $lbl)
+                                    <option value="{{ $k }}">{{ $lbl }}</option>
+                                @endforeach
                             </select>
                         </div>
                         <div class="mb-2"><label class="form-label small">From Current Shift (Optional)</label>
@@ -258,7 +258,7 @@
                                     <th>Code</th>
                                     <th>Name</th>
                                     <th>Dept / Line</th>
-                                    <th>Current Shift</th>
+                                    <th>Current Shift / Off</th>
                                 </tr>
                             </thead>
                             <tbody id="rosterEmpBody">
@@ -511,16 +511,8 @@
                         <div class="col-3"><label class="form-label small">Tiffin Min</label><input type="number" name="tiffin_minute" id="esch_tiffin_minute" class="form-control form-control-sm"></div>
                     </div>
                     <div class="row g-2 align-items-center">
-                        <div class="col-8">
-                            <label class="form-label small">Off Days</label>
-                            <div class="d-flex flex-wrap gap-2">
-                                @foreach(['Fri','Sat','Sun','Mon','Tue','Wed','Thu'] as $d)
-                                    <label class="form-check-label small"><input type="checkbox" name="off_days[]" value="{{ $d }}" class="form-check-input esch-offday"> {{ $d }}</label>
-                                @endforeach
-                            </div>
-                        </div>
-                        <div class="col-4">
-                            <div class="form-check mt-3"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="esch_is_night"><label class="form-check-label small" for="esch_is_night">Night Shift</label></div>
+                        <div class="col-12">
+                            <div class="form-check mt-2"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="esch_is_night"><label class="form-check-label small" for="esch_is_night">Night Shift</label></div>
                         </div>
                     </div>
                 </div>
@@ -606,7 +598,7 @@
                     <td><code>${e.code}</code></td>
                     <td class="small fw-semibold">${e.name}</td>
                     <td class="small">${e.dept} / ${e.line}</td>
-                    <td class="small"><span class="badge bg-light text-dark border">${e.shift}</span></td>
+                    <td class="small"><span class="badge bg-light text-dark border">${e.shift}</span> <span class="badge bg-secondary-subtle text-dark">${e.off_day}</span></td>
                 </tr>
             `).join('');
             if (checkAll) checkAll.checked = true;

@@ -138,6 +138,7 @@ class EmployeeFormConfigService
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $companyId)],
             'designation_id' => ['nullable', Rule::exists('designations', 'id')->where('company_id', $companyId)],
             'shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $companyId)],
+            'weekly_off_day' => ['nullable', 'in:Fri,Sat,Sun,Mon,Tue,Wed,Thu'],
             'join_date' => ['required', 'date'],
             'employment_type' => ['required', 'in:permanent,contractual,probation,daily'],
             'status' => ['required', 'in:active,inactive,resigned,terminated,left'],

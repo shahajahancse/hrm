@@ -380,5 +380,30 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
             ->assertSee('Shift Schedule')
             ->assertSee('Shift Change')
             ->assertSee('Roster Shift');
+
+        // 5. Employee-level weekly_off_day controls weekend during attendance processing
+        $monOffEmp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'OFF-MON',
+            'first_name' => 'Rahim',
+            'shift_id' => $shift->id,
+            'weekly_off_day' => 'Mon',
+            'join_date' => '2026-01-01',
+            'status' => 'active',
+        ]);
+        $friOffEmp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'OFF-FRI',
+            'first_name' => 'Karim',
+            'shift_id' => $shift->id,
+            'weekly_off_day' => 'Fri',
+            'join_date' => '2026-01-01',
+            'status' => 'active',
+        ]);
+
+        // 2026-12-14 is Monday
+        app(AttendanceProcessorService::class)->processDate($company, '2026-12-14');
+        $this->assertEquals('weekend', DailyAttendance::where('employee_id', $monOffEmp->id)->whereDate('attendance_date', '2026-12-14')->firstOrFail()->status);
+        $this->assertEquals('absent', DailyAttendance::where('employee_id', $friOffEmp->id)->whereDate('attendance_date', '2026-12-14')->firstOrFail()->status);
     }
 }

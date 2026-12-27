@@ -215,6 +215,15 @@
                         @foreach($shifts as $sh)<option value="{{ $sh->id }}" @selected(old('shift_id', $employee?->shift_id) == $sh->id)>{{ $sh->name }}</option>@endforeach
                     </select>
                 </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Weekly Off Day</label>
+                    @php $selOff = old('weekly_off_day', $employee?->weekly_off_day ?? 'Fri'); @endphp
+                    <select name="weekly_off_day" class="form-select form-select-sm">
+                        @foreach(['Fri' => 'Friday', 'Sat' => 'Saturday', 'Sun' => 'Sunday', 'Mon' => 'Monday', 'Tue' => 'Tuesday', 'Wed' => 'Wednesday', 'Thu' => 'Thursday'] as $k => $lbl)
+                            <option value="{{ $k }}" @selected($selOff === $k)>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 @if($has('salary_grade_id'))
                     <div class="col-md-3">
                         <label class="form-label small">Salary Grade{{ $star('salary_grade_id') }}</label>

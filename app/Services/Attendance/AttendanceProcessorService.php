@@ -77,16 +77,16 @@ class AttendanceProcessorService
             $inTime = $this->resolveInPunch($logs, $targetDate, $shift);
             $outTime = $this->resolveOutPunch($logs, $targetDate, $shift, $inTime);
 
-            $isScheduleOffDay = $shift && ! empty($shift->off_days)
-                && in_array(Carbon::parse($targetDate)->format('D'), $shift->off_days, true);
+            $isEmployeeOffDay = ! empty($employee->weekly_off_day)
+                && Carbon::parse($targetDate)->format('D') === $employee->weekly_off_day;
 
             if ($onLeave) {
                 $status = 'leave';
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;
-            } elseif ($isHoliday || $roster?->is_off_day || ($isScheduleOffDay && ! $inTime)) {
-                $status = ($roster?->is_off_day || $isScheduleOffDay) ? 'weekend' : 'holiday';
+            } elseif ($isHoliday || $roster?->is_off_day || ($isEmployeeOffDay && ! $inTime)) {
+                $status = ($roster?->is_off_day || $isEmployeeOffDay) ? 'weekend' : 'holiday';
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;

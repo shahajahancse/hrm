@@ -15,7 +15,7 @@ class Employee extends Model
         'permanent_address', 'permanent_division', 'permanent_district', 'permanent_thana', 'permanent_post_office', 'permanent_village',
         'photo',
         'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id',
-        'designation_id', 'salary_grade_id', 'shift_id', 'operation_id', 'work_process_id', 'skill_id',
+        'designation_id', 'salary_grade_id', 'shift_id', 'weekly_off_day', 'operation_id', 'work_process_id', 'skill_id',
         'biometric_id', 'desk_no', 'tin_no', 'payment_type', 'bank_name', 'bank_account_no',
         'join_date', 'probation_end_date', 'confirmation_date',
         'employment_type', 'status',
