@@ -6,14 +6,17 @@
 @push('styles')
 <style>
     @media print {
-        .hrm-sidebar, .hrm-topbar, .no-print, .dataTables_length, .dataTables_filter, .dataTables_info, .dataTables_paginate {
+        .hrm-sidebar, .hrm-topbar, .no-print,
+        .dataTables_length, .dataTables_filter, .dataTables_info, .dataTables_paginate,
+        .dt-length, .dt-search, .dt-info, .dt-paging, .pagination {
             display: none !important;
         }
-        .hrm-wrapper, .hrm-main, .hrm-content {
+        html, body, .hrm-wrapper, .hrm-main, .hrm-content, .table-responsive {
             height: auto !important;
             overflow: visible !important;
             padding: 0 !important;
             margin: 0 !important;
+            display: block !important;
         }
         .card {
             border: none !important;
@@ -100,16 +103,15 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const dt = $.fn.DataTable.isDataTable('#reportViewTable') ? $('#reportViewTable').DataTable() : null;
-
     document.getElementById('btnPrintReport')?.addEventListener('click', function () {
-        if (dt) {
+        if (window.jQuery && jQuery.fn.DataTable && jQuery.fn.DataTable.isDataTable('#reportViewTable')) {
+            const dt = jQuery('#reportViewTable').DataTable();
             const prevLen = dt.page.len();
             dt.page.len(-1).draw();
             setTimeout(function () {
                 window.print();
                 dt.page.len(prevLen).draw();
-            }, 250);
+            }, 350);
         } else {
             window.print();
         }
