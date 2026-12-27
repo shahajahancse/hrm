@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\DailyAttendance;
 use App\Models\Department;
+use App\Models\Line;
 use App\Models\PfContribution;
 use App\Models\SalarySheet;
+use App\Models\Section;
 use App\Models\StoreItem;
+use App\Models\Unit;
 use App\Models\WelfareSupport;
 use App\Services\CompanyPermissionService;
 use App\Services\ReportBuilderService;
@@ -27,9 +31,13 @@ class ReportController extends Controller
         abort_if(! $company, 404);
 
         $catalog = ReportBuilderService::catalog();
-        $departments = Department::where('company_id', $company->id)->orderBy('name')->get(['id', 'name']);
+        $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
 
-        return view('reports.index', compact('company', 'catalog', 'departments'));
+        return view('reports.index', compact('company', 'catalog', 'units', 'branches', 'departments', 'sections', 'lines'));
     }
 
     public function view(Request $request): View
@@ -38,7 +46,7 @@ class ReportController extends Controller
         abort_if(! $company, 404);
 
         $reportKey = (string) $request->query('report', 'daily_present_absent');
-        $filters = $request->only(['from_date', 'to_date', 'month', 'department_id', 'mode', 'sheet_type']);
+        $filters = $request->only(['from_date', 'to_date', 'month', 'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id', 'employee_ids', 'mode', 'sheet_type']);
 
         if (($filters['sheet_type'] ?? 'actual') === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
             abort(403, 'No permission for compliance salary sheet.');
@@ -55,7 +63,7 @@ class ReportController extends Controller
         abort_if(! $company, 404);
 
         $reportKey = (string) $request->query('report', 'daily_present_absent');
-        $filters = $request->only(['from_date', 'to_date', 'month', 'department_id', 'mode', 'sheet_type']);
+        $filters = $request->only(['from_date', 'to_date', 'month', 'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id', 'employee_ids', 'mode', 'sheet_type']);
 
         if (($filters['sheet_type'] ?? 'actual') === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
             abort(403);
