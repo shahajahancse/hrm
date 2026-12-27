@@ -65,10 +65,10 @@
                         </div>
                     </div>
                     <div class="row g-1 mb-2">
-                        <div class="col-3"><input type="time" name="in_time" class="form-control form-control-sm" title="In Time"></div>
-                        <div class="col-3"><input type="time" name="out_time" class="form-control form-control-sm" title="Out Time"></div>
-                        <div class="col-3"><input type="number" name="ot_minutes" class="form-control form-control-sm" placeholder="OT(m)" value="0"></div>
-                        <div class="col-3"><input type="number" name="eot_minutes" class="form-control form-control-sm" placeholder="EOT(m)" value="0"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">In</label><input type="time" name="in_time" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">Out</label><input type="time" name="out_time" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">OT (Hr)</label><input type="number" step="0.5" min="0" name="ot_hours" class="form-control form-control-sm" value="0"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">EOT (Hr)</label><input type="number" step="0.5" min="0" name="eot_hours" class="form-control form-control-sm" value="0"></div>
                     </div>
                     <button class="btn btn-sm btn-success w-100"><i class="fa-solid fa-check me-1"></i> Save Manual Entry</button>
                 </form>
@@ -105,7 +105,7 @@
                     <th>Out Time</th>
                     <th>Status</th>
                     <th>Late (m)</th>
-                    <th>OT / EOT (m)</th>
+                    <th>OT / EOT (Hr)</th>
                     <th>Source</th>
                 </tr>
             </thead>

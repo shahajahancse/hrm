@@ -60,7 +60,7 @@ class AttendanceController extends Controller
 
                     return '<span class="badge bg-' . $color . ' text-uppercase">' . e($r->status) . '</span>';
                 })
-                ->addColumn('ot_eot', fn (DailyAttendance $r) => $r->ot_minutes . ' / ' . $r->eot_minutes)
+                ->addColumn('ot_eot', fn (DailyAttendance $r) => round($r->ot_minutes / 60, 2) . 'h / ' . round($r->eot_minutes / 60, 2) . 'h')
                 ->addColumn('source_badge', fn (DailyAttendance $r) => '<span class="badge bg-light text-dark border">' . ($r->is_manual ? 'Manual' : 'Auto') . '</span>')
                 ->rawColumns(['employee_code', 'status', 'source_badge'])
                 ->make(true);
@@ -140,6 +140,8 @@ class AttendanceController extends Controller
             'status' => ['required', 'in:present,late,half_day,absent,leave,holiday,weekend'],
             'in_time' => ['nullable', 'date_format:H:i'],
             'out_time' => ['nullable', 'date_format:H:i'],
+            'ot_hours' => ['nullable', 'numeric', 'min:0'],
+            'eot_hours' => ['nullable', 'numeric', 'min:0'],
             'ot_minutes' => ['nullable', 'integer', 'min:0'],
             'eot_minutes' => ['nullable', 'integer', 'min:0'],
             'remarks' => ['nullable', 'string', 'max:255'],
@@ -148,6 +150,12 @@ class AttendanceController extends Controller
         $date = $validated['attendance_date'];
         $inDt = ! empty($validated['in_time']) ? "{$date} {$validated['in_time']}:00" : null;
         $outDt = ! empty($validated['out_time']) ? "{$date} {$validated['out_time']}:00" : null;
+        $otMinutes = isset($validated['ot_hours'])
+            ? (int) round((float) $validated['ot_hours'] * 60)
+            : (int) ($validated['ot_minutes'] ?? 0);
+        $eotMinutes = isset($validated['eot_hours'])
+            ? (int) round((float) $validated['eot_hours'] * 60)
+            : (int) ($validated['eot_minutes'] ?? 0);
 
         DailyAttendance::updateOrCreate(
             ['employee_id' => $validated['employee_id'], 'attendance_date' => $date],
@@ -156,8 +164,8 @@ class AttendanceController extends Controller
                 'status' => $validated['status'],
                 'in_time' => $inDt,
                 'out_time' => $outDt,
-                'ot_minutes' => $validated['ot_minutes'] ?? 0,
-                'eot_minutes' => $validated['eot_minutes'] ?? 0,
+                'ot_minutes' => $otMinutes,
+                'eot_minutes' => $eotMinutes,
                 'is_manual' => true,
                 'remarks' => $validated['remarks'] ?? 'Manual entry',
                 'updated_by' => auth()->id(),
