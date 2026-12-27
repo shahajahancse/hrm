@@ -103,7 +103,7 @@
             </a>
             <div class="collapse treeview-menu {{ request()->routeIs('shifts.*', 'attendance.*') ? 'show' : '' }}" id="menuAttendance">
                 <a class="nav-link menu-searchable {{ request()->routeIs('shifts.*') ? 'active' : '' }}" href="{{ route('shifts.index') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Shifts, Roster &amp; Ramadan</span>
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Shifts, Schedule &amp; Roster</span>
                 </a>
                 <a class="nav-link menu-searchable {{ request()->routeIs('attendance.index') ? 'active' : '' }}" href="{{ route('attendance.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Daily &amp; Manual Entry</span>
