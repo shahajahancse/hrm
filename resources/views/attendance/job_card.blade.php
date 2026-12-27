@@ -6,10 +6,31 @@
 @push('styles')
 <style>
 @media print {
+    @page { size: A4 portrait; margin: 8mm; }
+    html, body, .hrm-wrapper, .hrm-main, .hrm-content {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        background: #fff !important;
+    }
     #hrmSidebar, .hrm-topbar, .no-print { display: none !important; }
-    .hrm-main, .hrm-content { margin: 0 !important; padding: 0 !important; width: 100% !important; }
-    .job-card-sheet { page-break-after: always; border: 1px solid #333 !important; box-shadow: none !important; margin-bottom: 12px; }
-    .job-card-sheet:last-child { page-break-after: auto; }
+    .job-card-sheet {
+        page-break-after: always;
+        break-after: page;
+        border: 1px solid #333 !important;
+        box-shadow: none !important;
+        margin-bottom: 8px !important;
+    }
+    .job-card-sheet:last-child { page-break-after: auto; break-after: auto; }
+    .job-card-sheet .card-header { padding: 4px 8px !important; }
+    .job-card-sheet .card-body { padding: 4px 8px !important; }
+    .job-card-sheet table { font-size: 10.5px !important; margin-bottom: 4px !important; }
+    .job-card-sheet th, .job-card-sheet td { padding: 2px 5px !important; line-height: 1.2 !important; }
 }
 </style>
 @endpush
