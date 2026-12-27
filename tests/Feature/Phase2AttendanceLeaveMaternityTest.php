@@ -405,5 +405,21 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         app(AttendanceProcessorService::class)->processDate($company, '2026-12-14');
         $this->assertEquals('weekend', DailyAttendance::where('employee_id', $monOffEmp->id)->whereDate('attendance_date', '2026-12-14')->firstOrFail()->status);
         $this->assertEquals('absent', DailyAttendance::where('employee_id', $friOffEmp->id)->whereDate('attendance_date', '2026-12-14')->firstOrFail()->status);
+
+        // 6. Single Employee Shift Change via POST /rosters (without date range)
+        $newShift = Shift::create(['company_id' => $company->id, 'name' => 'Morning Shift', 'shift_schedule_id' => $schedule->id, 'start_time' => '06:00', 'end_time' => '14:00']);
+        $this->actingAs($user)
+            ->post(route('rosters.store'), [
+                'shift_id' => $newShift->id,
+                'employee_id' => $friOffEmp->id,
+                'weekly_off_day' => 'Sun',
+                'set_as_default_shift' => 1,
+            ])
+            ->assertRedirect(route('shifts.index', ['tab' => 'tabRoster']))
+            ->assertSessionHas('success');
+
+        $friOffEmp->refresh();
+        $this->assertEquals($newShift->id, $friOffEmp->shift_id);
+        $this->assertEquals('Sun', $friOffEmp->weekly_off_day);
     }
 }
