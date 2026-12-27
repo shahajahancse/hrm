@@ -26,9 +26,15 @@ class DashboardController extends Controller
         $companyId = $activeCompany?->id;
         $today = now()->toDateString();
 
-        $employeeBase = Employee::when($companyId, fn ($q) => $q->where('company_id', $companyId));
-        $attendanceBase = DailyAttendance::when($companyId, fn ($q) => $q->where('company_id', $companyId))
-            ->whereDate('attendance_date', $today);
+        $empAgg = Employee::when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->selectRaw("COUNT(*) as total, SUM(CASE WHEN gender = 'male' THEN 1 ELSE 0 END) as male, SUM(CASE WHEN gender = 'female' THEN 1 ELSE 0 END) as female")
+            ->first();
+
+        $attAgg = DailyAttendance::when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->whereDate('attendance_date', $today)
+            ->selectRaw('status, COUNT(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
 
         $stats = [
             'companies' => $companies->count(),
@@ -38,13 +44,13 @@ class DashboardController extends Controller
             'sections' => Section::when($companyId, fn ($q) => $q->where('company_id', $companyId))->count(),
             'designations' => Designation::when($companyId, fn ($q) => $q->where('company_id', $companyId))->count(),
             'lines' => Line::when($companyId, fn ($q) => $q->where('company_id', $companyId))->count(),
-            'employees_total' => (clone $employeeBase)->count(),
-            'employees_male' => (clone $employeeBase)->where('gender', 'male')->count(),
-            'employees_female' => (clone $employeeBase)->where('gender', 'female')->count(),
-            'present_today' => (clone $attendanceBase)->whereIn('status', ['present', 'late'])->count(),
-            'absent_today' => (clone $attendanceBase)->where('status', 'absent')->count(),
-            'leave_today' => (clone $attendanceBase)->where('status', 'leave')->count(),
-            'late_today' => (clone $attendanceBase)->where('status', 'late')->count(),
+            'employees_total' => (int) ($empAgg->total ?? 0),
+            'employees_male' => (int) ($empAgg->male ?? 0),
+            'employees_female' => (int) ($empAgg->female ?? 0),
+            'present_today' => (int) (($attAgg['present'] ?? 0) + ($attAgg['late'] ?? 0)),
+            'absent_today' => (int) ($attAgg['absent'] ?? 0),
+            'leave_today' => (int) ($attAgg['leave'] ?? 0),
+            'late_today' => (int) ($attAgg['late'] ?? 0),
         ];
 
         return view('dashboard', compact('activeCompany', 'companies', 'stats'));
