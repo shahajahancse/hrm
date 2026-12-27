@@ -14,8 +14,17 @@
                 </form>
                 @companyCan('attendance.process')
                 <form action="{{ route('attendance.process') }}" method="POST" onsubmit="const b=this.querySelector('button'); b.disabled=true; b.innerHTML='<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Processing... Please wait';">@csrf
-                    <input type="hidden" name="date" value="{{ $date }}">
-                    <button class="btn btn-sm btn-primary w-100"><i class="fa-solid fa-gears me-1"></i> Process Attendance ({{ $date }})</button>
+                    <div class="row g-1 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small mb-0 text-muted">From Date</label>
+                            <input type="date" name="from_date" value="{{ $date }}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small mb-0 text-muted">To Date</label>
+                            <input type="date" name="to_date" value="{{ $date }}" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <button class="btn btn-sm btn-primary w-100"><i class="fa-solid fa-gears me-1"></i> Process Attendance</button>
                 </form>
                 @endcompanyCan
             </div>

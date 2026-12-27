@@ -99,19 +99,34 @@ class AttendanceController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $validated = $request->validate(['date' => ['required', 'date']]);
-        $count = $this->processor->processDate($company, $validated['date']);
+        $validated = $request->validate([
+            'date' => ['nullable', 'date'],
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
+        ]);
+
+        $fromDate = $validated['from_date'] ?? $validated['date'] ?? now()->toDateString();
+        $toDate = $validated['to_date'] ?? $fromDate;
+
+        $period = \Carbon\CarbonPeriod::create($fromDate, $toDate);
+        $days = 0;
+        $totalProcessed = 0;
+        foreach ($period as $d) {
+            $totalProcessed += $this->processor->processDate($company, $d->toDateString());
+            $days++;
+        }
 
         $counts = DailyAttendance::where('company_id', $company->id)
-            ->whereDate('attendance_date', $validated['date'])
+            ->whereDate('attendance_date', $toDate)
             ->selectRaw('status, count(*) as cnt')
             ->groupBy('status')
             ->pluck('cnt', 'status');
 
-        $this->permissionService->audit('attendance.processed', "Processed attendance for {$validated['date']} ({$count} employees)");
+        $rangeLabel = $fromDate === $toDate ? $fromDate : "{$fromDate} to {$toDate} ({$days} days)";
+        $this->permissionService->audit('attendance.processed', "Processed attendance for {$rangeLabel} ({$totalProcessed} records)");
 
-        return redirect()->route('attendance.index', ['date' => $validated['date']])
-            ->with('success', "Processed {$count} employees — Present: " . ($counts['present'] ?? 0) . ", Late: " . ($counts['late'] ?? 0) . ", Weekend: " . ($counts['weekend'] ?? 0) . ", Leave: " . ($counts['leave'] ?? 0) . ", Absent: " . ($counts['absent'] ?? 0) . ".");
+        return redirect()->route('attendance.index', ['date' => $toDate])
+            ->with('success', "Processed {$rangeLabel} — {$toDate} summary: Present: " . ($counts['present'] ?? 0) . ", Late: " . ($counts['late'] ?? 0) . ", Weekend: " . ($counts['weekend'] ?? 0) . ", Leave: " . ($counts['leave'] ?? 0) . ", Absent: " . ($counts['absent'] ?? 0) . ".");
     }
 
     public function manualStore(Request $request): RedirectResponse
