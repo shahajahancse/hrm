@@ -195,10 +195,21 @@
         <input type="hidden" name="set_as_default_shift" value="1">
         <div class="row g-3">
             <div class="col-md-4">
-                <div class="card"><div class="card-header bg-white fw-semibold">Shift Change (Assign Group)</div><div class="card-body">
-                        <div class="mb-2"><label class="form-label small">Assign Shift / Group *</label>
+                <div class="card"><div class="card-header bg-white fw-semibold">Shift Change (Employee / Group)</div><div class="card-body">
+                        <div class="mb-2"><label class="form-label small">New Shift / Group *</label>
                             <select name="shift_id" class="form-select form-select-sm" required>
                                 @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="mb-2"><label class="form-label small">From Current Shift (Optional)</label>
+                            <select name="from_shift_id" id="rosterFromShift" class="form-select form-select-sm roster-filter">
+                                <option value="">-- All Current Shifts --</option>
+                                @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="mb-2"><label class="form-label small">Single Employee (Optional)</label>
+                            <select name="employee_id" id="rosterSingleEmp" class="form-select form-select-sm emp-ajax-select">
+                                <option value="">-- Or select group/checklist --</option>
                             </select>
                         </div>
                         <div class="row g-2 mb-2">
@@ -594,6 +605,7 @@
         async function loadRosterGroup() {
             if (!rosterBody) return;
             const params = new URLSearchParams({
+                from_shift_id: document.getElementById('rosterFromShift')?.value || '',
                 unit_id: document.getElementById('rosterUnit')?.value || '',
                 branch_id: document.getElementById('rosterBranch')?.value || '',
                 department_id: document.getElementById('rosterDept')?.value || '',

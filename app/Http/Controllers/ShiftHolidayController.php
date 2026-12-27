@@ -321,6 +321,7 @@ class ShiftHolidayController extends Controller
         $validated = $request->validate([
             'roster_name' => ['nullable', 'string', 'max:100'],
             'shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
+            'from_shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'rotation_shift_ids' => ['nullable', 'array'],
             'rotation_shift_ids.*' => ['integer', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'rotate_every_days' => ['nullable', 'integer', 'min:1', 'max:31'],
@@ -349,6 +350,7 @@ class ShiftHolidayController extends Controller
             ->where('status', 'active')
             ->when(! empty($validated['employee_ids']), fn ($q) => $q->whereIn('id', $validated['employee_ids']))
             ->when(empty($validated['employee_ids']) && ($validated['employee_id'] ?? null), fn ($q) => $q->where('id', $validated['employee_id']))
+            ->when(empty($validated['employee_ids']) && ($validated['from_shift_id'] ?? null), fn ($q, $v) => $q->where('shift_id', $v))
             ->when(empty($validated['employee_ids']) && ($validated['unit_id'] ?? null), fn ($q, $v) => $q->where('unit_id', $validated['unit_id']))
             ->when(empty($validated['employee_ids']) && ($validated['branch_id'] ?? null), fn ($q, $v) => $q->where('branch_id', $validated['branch_id']))
             ->when(empty($validated['employee_ids']) && ($validated['department_id'] ?? null), fn ($q, $v) => $q->where('department_id', $validated['department_id']))
@@ -412,11 +414,18 @@ class ShiftHolidayController extends Controller
         $employees = Employee::with(['department:id,name', 'line:id,name', 'shift:id,name'])
             ->where('company_id', $company->id)
             ->where('status', 'active')
+            ->when($request->query('from_shift_id'), fn ($q, $id) => $q->where('shift_id', $id))
             ->when($request->query('unit_id'), fn ($q, $id) => $q->where('unit_id', $id))
             ->when($request->query('branch_id'), fn ($q, $id) => $q->where('branch_id', $id))
             ->when($request->query('department_id'), fn ($q, $id) => $q->where('department_id', $id))
             ->when($request->query('section_id'), fn ($q, $id) => $q->where('section_id', $id))
             ->when($request->query('line_id'), fn ($q, $id) => $q->where('line_id', $id))
+            ->when($request->query('q'), function ($query, $term) {
+                $like = '%' . trim($term) . '%';
+                $query->where(fn ($sub) => $sub->where('employee_code', 'like', $like)
+                    ->orWhere('first_name', 'like', $like)
+                    ->orWhere('last_name', 'like', $like));
+            })
             ->orderBy('employee_code')
             ->limit(500)
             ->get(['id', 'employee_code', 'first_name', 'last_name', 'department_id', 'line_id', 'shift_id']);
