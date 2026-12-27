@@ -212,7 +212,7 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
                 'off_weekday' => 5,
                 'set_as_default_shift' => 1,
             ])
-            ->assertRedirect(route('shifts.index'));
+            ->assertRedirect(route('shifts.index', ['tab' => 'tabRoster']));
 
         $fridayRoster = ShiftRoster::where('employee_id', $emp->id)
             ->whereDate('roster_date', '2026-12-11')
@@ -255,7 +255,7 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
                 'to_date' => '2026-12-04',
                 'employee_id' => $emp->id,
             ])
-            ->assertRedirect(route('shifts.index'));
+            ->assertRedirect(route('shifts.index', ['tab' => 'tabRoster']));
 
         $day1 = ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-01')->firstOrFail();
         $day3 = ShiftRoster::where('employee_id', $emp->id)->whereDate('roster_date', '2026-12-03')->firstOrFail();

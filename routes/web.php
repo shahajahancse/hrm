@@ -119,6 +119,7 @@ Route::middleware('auth')->group(function () {
     // Phase 2: Shifts, Holidays, Biometric & Attendance
     Route::middleware('company.can:attendance.view')->group(function () {
         Route::get('/shifts', [ShiftHolidayController::class, 'index'])->name('shifts.index');
+        Route::get('/shifts/filter-employees', [ShiftHolidayController::class, 'filterEmployees'])->name('shifts.filter-employees');
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::get('/attendance/job-card', [AttendanceController::class, 'jobCard'])->name('attendance.job-card');
     });

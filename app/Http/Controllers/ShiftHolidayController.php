@@ -17,6 +17,7 @@ use App\Models\Unit;
 use App\Services\CompanyPermissionService;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -190,6 +191,8 @@ class ShiftHolidayController extends Controller
             'from_date' => ['required', 'date'],
             'to_date' => ['required', 'date', 'after_or_equal:from_date'],
             'employee_id' => ['nullable', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'employee_ids' => ['nullable', 'array'],
+            'employee_ids.*' => ['integer', Rule::exists('employees', 'id')->where('company_id', $company->id)],
             'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
             'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
             'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $company->id)],
@@ -199,15 +202,24 @@ class ShiftHolidayController extends Controller
             'set_as_default_shift' => ['nullable', 'boolean'],
         ]);
 
-        $employees = Employee::where('company_id', $company->id)
+        $employeeIds = Employee::where('company_id', $company->id)
             ->where('status', 'active')
-            ->when($validated['employee_id'] ?? null, fn ($q, $id) => $q->where('id', $id))
-            ->when($validated['unit_id'] ?? null, fn ($q, $id) => $q->where('unit_id', $id))
-            ->when($validated['branch_id'] ?? null, fn ($q, $id) => $q->where('branch_id', $id))
-            ->when($validated['department_id'] ?? null, fn ($q, $id) => $q->where('department_id', $id))
-            ->when($validated['section_id'] ?? null, fn ($q, $id) => $q->where('section_id', $id))
-            ->when($validated['line_id'] ?? null, fn ($q, $id) => $q->where('line_id', $id))
-            ->get();
+            ->when(! empty($validated['employee_ids']), fn ($q) => $q->whereIn('id', $validated['employee_ids']))
+            ->when(empty($validated['employee_ids']) && ($validated['employee_id'] ?? null), fn ($q) => $q->where('id', $validated['employee_id']))
+            ->when(empty($validated['employee_ids']) && ($validated['unit_id'] ?? null), fn ($q, $v) => $q->where('unit_id', $validated['unit_id']))
+            ->when(empty($validated['employee_ids']) && ($validated['branch_id'] ?? null), fn ($q, $v) => $q->where('branch_id', $validated['branch_id']))
+            ->when(empty($validated['employee_ids']) && ($validated['department_id'] ?? null), fn ($q, $v) => $q->where('department_id', $validated['department_id']))
+            ->when(empty($validated['employee_ids']) && ($validated['section_id'] ?? null), fn ($q, $v) => $q->where('section_id', $validated['section_id']))
+            ->when(empty($validated['employee_ids']) && ($validated['line_id'] ?? null), fn ($q, $v) => $q->where('line_id', $validated['line_id']))
+            ->pluck('id');
+
+        if ($employeeIds->isEmpty()) {
+            return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('error', 'No active employees matched the selected group.');
+        }
+
+        if ($request->boolean('set_as_default_shift')) {
+            Employee::whereIn('id', $employeeIds)->update(['shift_id' => $validated['shift_id']]);
+        }
 
         $period = CarbonPeriod::create($validated['from_date'], $validated['to_date']);
         $offDay = isset($validated['off_weekday']) && $validated['off_weekday'] !== '' ? (int) $validated['off_weekday'] : null;
@@ -217,26 +229,57 @@ class ShiftHolidayController extends Controller
             : [(int) $validated['shift_id']];
         $rotateEvery = max(1, (int) ($validated['rotate_every_days'] ?? 7));
 
-        foreach ($employees as $emp) {
-            if ($request->boolean('set_as_default_shift')) {
-                $emp->update(['shift_id' => $validated['shift_id']]);
-            }
-            $dayIndex = 0;
-            foreach ($period as $date) {
+        $now = now()->format('Y-m-d H:i:s');
+        $upsertRows = [];
+        $dates = iterator_to_array($period);
+
+        foreach ($employeeIds as $empId) {
+            foreach ($dates as $dayIndex => $date) {
                 $poolIdx = intdiv($dayIndex, $rotateEvery) % count($rotationPool);
-                ShiftRoster::updateOrCreate(
-                    ['employee_id' => $emp->id, 'roster_date' => $date->toDateString()],
-                    [
-                        'company_id' => $company->id,
-                        'shift_id' => $rotationPool[$poolIdx],
-                        'is_off_day' => $offDay !== null && $date->dayOfWeek === $offDay,
-                    ]
-                );
-                $dayIndex++;
+                $upsertRows[] = [
+                    'company_id' => $company->id,
+                    'employee_id' => $empId,
+                    'roster_date' => $date->toDateString(),
+                    'shift_id' => $rotationPool[$poolIdx],
+                    'is_off_day' => ($offDay !== null && $date->dayOfWeek === $offDay) ? 1 : 0,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
         }
 
-        return redirect()->route('shifts.index')->with('success', "Shift roster assigned for {$employees->count()} employee(s).");
+        foreach (array_chunk($upsertRows, 500) as $chunk) {
+            ShiftRoster::upsert($chunk, ['employee_id', 'roster_date'], ['company_id', 'shift_id', 'is_off_day', 'updated_at']);
+        }
+
+        return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('success', "Shift roster assigned for {$employeeIds->count()} employee(s).");
+    }
+
+    public function filterEmployees(Request $request): JsonResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $employees = Employee::with(['department:id,name', 'line:id,name', 'shift:id,name'])
+            ->where('company_id', $company->id)
+            ->where('status', 'active')
+            ->when($request->query('unit_id'), fn ($q, $id) => $q->where('unit_id', $id))
+            ->when($request->query('branch_id'), fn ($q, $id) => $q->where('branch_id', $id))
+            ->when($request->query('department_id'), fn ($q, $id) => $q->where('department_id', $id))
+            ->when($request->query('section_id'), fn ($q, $id) => $q->where('section_id', $id))
+            ->when($request->query('line_id'), fn ($q, $id) => $q->where('line_id', $id))
+            ->orderBy('employee_code')
+            ->limit(500)
+            ->get(['id', 'employee_code', 'first_name', 'last_name', 'department_id', 'line_id', 'shift_id']);
+
+        return response()->json($employees->map(fn (Employee $e) => [
+            'id' => $e->id,
+            'code' => $e->employee_code,
+            'name' => $e->full_name,
+            'dept' => $e->department?->name ?? '-',
+            'line' => $e->line?->name ?? '-',
+            'shift' => $e->shift?->name ?? 'Default',
+        ]));
     }
 
     public function storeDevice(Request $request): RedirectResponse
