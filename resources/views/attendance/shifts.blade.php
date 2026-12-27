@@ -623,6 +623,29 @@
                 });
             });
         }
+
+        if (window.jQuery && jQuery.fn.select2) {
+            jQuery('#rosterSingleEmp').select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                allowClear: true,
+                placeholder: '-- Search employee by Code / Name --',
+                ajax: {
+                    url: "{{ route('employees.search') }}",
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return { q: params.term || '', page: params.page || 1 };
+                    },
+                    cache: true
+                }
+            }).on('change', function () {
+                if (this.value) {
+                    if (checkAll) checkAll.checked = false;
+                    document.querySelectorAll('.roster-emp-chk').forEach(chk => { chk.checked = false; });
+                }
+            });
+        }
     });
 </script>
 @endpush
