@@ -34,8 +34,8 @@ class ReportController extends Controller
         $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'department_id']);
+        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'section_id']);
 
         return view('reports.index', compact('company', 'catalog', 'units', 'branches', 'departments', 'sections', 'lines'));
     }

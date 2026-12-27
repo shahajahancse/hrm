@@ -41,9 +41,14 @@ class ShiftHolidayController extends Controller
             'units' => Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'branches' => Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'departments' => Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'sections' => Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'lines' => Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
-            'rosters' => ShiftRoster::with(['employee:id,employee_code,first_name,last_name', 'shift:id,name'])->where('company_id', $company->id)->latest('roster_date')->limit(50)->get(),
+            'sections' => Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'department_id']),
+            'lines' => Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'section_id']),
+            'rosterGroups' => ShiftRoster::where('company_id', $company->id)
+                ->selectRaw("COALESCE(roster_name, 'General Roster') as group_name, MIN(roster_date) as start_date, MAX(roster_date) as end_date, MAX(COALESCE(duration_days, 7)) as duration_days, COUNT(DISTINCT employee_id) as emp_count")
+                ->groupBy('group_name')
+                ->orderByDesc('start_date')
+                ->limit(30)
+                ->get(),
             'leaveSetting' => LeaveSetting::where('company_id', $company->id)->first(),
         ]);
     }
@@ -409,6 +414,23 @@ class ShiftHolidayController extends Controller
         }
 
         return redirect()->route('shifts.index', ['tab' => $returnTab])->with('success', "Shift / Group updated for {$employeeIds->count()} employee(s).");
+    }
+
+    public function destroyRosterGroup(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $name = $request->input('group_name');
+        $query = ShiftRoster::where('company_id', $company->id);
+        if ($name === 'General Roster' || $name === null || $name === '') {
+            $query->where(fn ($q) => $q->whereNull('roster_name')->orWhere('roster_name', 'General Roster'));
+        } else {
+            $query->where('roster_name', $name);
+        }
+        $deleted = $query->delete();
+
+        return redirect()->route('shifts.index', ['tab' => 'tabRosterShift'])->with('success', "Deleted roster group ({$deleted} day-records).");
     }
 
     public function filterEmployees(Request $request): JsonResponse

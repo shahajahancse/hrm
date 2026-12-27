@@ -67,11 +67,11 @@
                 <div class="row g-2">
                     <div class="col-6">
                         <label class="form-label small mb-0">Section</label>
-                        <select id="rptSec" class="form-select form-select-sm rpt-emp-filter"><option value="">-- All --</option>@foreach($sections as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select>
+                        <select id="rptSec" class="form-select form-select-sm rpt-emp-filter"><option value="">-- All --</option>@foreach($sections as $s)<option value="{{ $s->id }}" data-department="{{ $s->department_id }}">{{ $s->name }}</option>@endforeach</select>
                     </div>
                     <div class="col-6">
                         <label class="form-label small mb-0">Line</label>
-                        <select id="rptLine" class="form-select form-select-sm rpt-emp-filter"><option value="">-- All --</option>@foreach($lines as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach</select>
+                        <select id="rptLine" class="form-select form-select-sm rpt-emp-filter"><option value="">-- All --</option>@foreach($lines as $l)<option value="{{ $l->id }}" data-section="{{ $l->section_id }}">{{ $l->name }}</option>@endforeach</select>
                     </div>
                 </div>
                 @endif
@@ -217,6 +217,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.getElementById('btnRptLoadEmp')?.addEventListener('click', loadRptEmployees);
     document.querySelectorAll('.rpt-emp-filter').forEach(el => el.addEventListener('change', loadRptEmployees));
+
+    const rptDept = document.getElementById('rptDept');
+    const rptSec = document.getElementById('rptSec');
+    const rptLine = document.getElementById('rptLine');
+    rptDept?.addEventListener('change', function () {
+        const dId = this.value;
+        Array.from(rptSec?.options || []).forEach(o => { if (o.value) o.hidden = dId !== '' && o.dataset.department !== dId; });
+        if (rptSec?.selectedOptions[0]?.hidden) rptSec.value = '';
+    });
+    rptSec?.addEventListener('change', function () {
+        const sId = this.value;
+        Array.from(rptLine?.options || []).forEach(o => { if (o.value) o.hidden = sId !== '' && o.dataset.section !== sId; });
+        if (rptLine?.selectedOptions[0]?.hidden) rptLine.value = '';
+    });
 
     checkAll?.addEventListener('change', function () {
         document.querySelectorAll('.rpt-emp-chk').forEach(chk => {

@@ -67,7 +67,21 @@ class AttendanceController extends Controller
                 })
                 ->addColumn('ot_eot', fn (DailyAttendance $r) => round($r->ot_minutes / 60, 2) . 'h / ' . round($r->eot_minutes / 60, 2) . 'h')
                 ->addColumn('source_badge', fn (DailyAttendance $r) => '<span class="badge bg-light text-dark border">' . ($r->is_manual ? 'Manual' : 'Auto') . '</span>')
-                ->rawColumns(['employee_code', 'status', 'source_badge'])
+                ->addColumn('action', function (DailyAttendance $r) {
+                    $payload = e(json_encode([
+                        'employee_id' => $r->employee_id,
+                        'employee_text' => ($r->employee?->employee_code ?? '') . ' - ' . ($r->employee?->full_name ?? ''),
+                        'date' => $r->attendance_date?->format('Y-m-d'),
+                        'status' => $r->status,
+                        'in_time' => $r->in_time?->format('H:i') ?? '',
+                        'out_time' => $r->out_time?->format('H:i') ?? '',
+                        'ot_hours' => round($r->ot_minutes / 60, 2),
+                        'eot_hours' => round($r->eot_minutes / 60, 2),
+                    ]));
+
+                    return '<button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 btn-edit-attn" data-attn="' . $payload . '"><i class="fa-solid fa-pen"></i></button>';
+                })
+                ->rawColumns(['employee_code', 'status', 'source_badge', 'action'])
                 ->make(true);
         }
 
@@ -86,8 +100,8 @@ class AttendanceController extends Controller
         $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'department_id']);
+        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'section_id']);
 
         return view('attendance.index', compact('company', 'date', 'employees', 'shifts', 'summary', 'units', 'branches', 'departments', 'sections', 'lines'));
     }
@@ -296,8 +310,8 @@ class AttendanceController extends Controller
         $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
-        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'department_id']);
+        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'section_id']);
 
         return view('attendance.job_card', compact(
             'company', 'cards', 'month', 'fromDate', 'toDate', 'useDateRange', 'mode', 'allowedModes',

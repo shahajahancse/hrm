@@ -95,11 +95,11 @@ class ReportBuilderService
         $sheetType = $filters['sheet_type'] ?? 'actual';
 
         return match ($reportKey) {
-            'daily_present_absent', 'daily_absent', 'daily_late' => $this->buildDailyAttendance($company, $reportKey, $fromDate, $deptId, $mode),
-            'daily_attendance_summary' => $this->buildDailyAttendanceSummary($company, $fromDate, $deptId),
-            'daily_ot_costing' => $this->buildDailyOtCosting($company, $fromDate, $deptId, $mode),
-            'ot_acknowledgement' => $this->buildOtAcknowledgement($company, $month, $deptId, $mode),
-            'continuous_present_ot' => $this->buildContinuousAttendance($company, $fromDate, $toDate, $deptId, $mode),
+            'daily_present_absent', 'daily_absent', 'daily_late' => $this->buildDailyAttendance($company, $reportKey, $fromDate, $filters, $mode),
+            'daily_attendance_summary' => $this->buildDailyAttendanceSummary($company, $fromDate, $filters),
+            'daily_ot_costing' => $this->buildDailyOtCosting($company, $fromDate, $filters, $mode),
+            'ot_acknowledgement' => $this->buildOtAcknowledgement($company, $month, $filters, $mode),
+            'continuous_present_ot' => $this->buildContinuousAttendance($company, $fromDate, $toDate, $filters, $mode),
             'holiday_weekend_present' => $this->buildHolidayWeekendPresent($company, $fromDate, $toDate, $deptId),
             'manpower_summary' => $this->buildManpowerSummary($company),
             'new_join' => $this->buildNewJoin($company, $fromDate, $toDate, $deptId),
@@ -127,15 +127,36 @@ class ReportBuilderService
         };
     }
 
-    private function buildDailyAttendance(Company $company, string $key, string $date, ?int $deptId, string $mode): array
+    private function applyEmployeeFilters($query, array $filters, string $relation = 'employee')
+    {
+        $empIds = array_values(array_filter((array) ($filters['employee_ids'] ?? [])));
+        $unitId = ! empty($filters['unit_id']) ? (int) $filters['unit_id'] : null;
+        $branchId = ! empty($filters['branch_id']) ? (int) $filters['branch_id'] : null;
+        $deptId = ! empty($filters['department_id']) ? (int) $filters['department_id'] : null;
+        $secId = ! empty($filters['section_id']) ? (int) $filters['section_id'] : null;
+        $lineId = ! empty($filters['line_id']) ? (int) $filters['line_id'] : null;
+
+        if (empty($empIds) && ! $unitId && ! $branchId && ! $deptId && ! $secId && ! $lineId) {
+            return $query;
+        }
+
+        return $query->whereHas($relation, function ($q) use ($empIds, $unitId, $branchId, $deptId, $secId, $lineId) {
+            $q->when(! empty($empIds), fn ($sub) => $sub->whereIn('id', $empIds))
+                ->when(empty($empIds) && $unitId, fn ($sub) => $sub->where('unit_id', $unitId))
+                ->when(empty($empIds) && $branchId, fn ($sub) => $sub->where('branch_id', $branchId))
+                ->when(empty($empIds) && $deptId, fn ($sub) => $sub->where('department_id', $deptId))
+                ->when(empty($empIds) && $secId, fn ($sub) => $sub->where('section_id', $secId))
+                ->when(empty($empIds) && $lineId, fn ($sub) => $sub->where('line_id', $lineId));
+        });
+    }
+
+    private function buildDailyAttendance(Company $company, string $key, string $date, array $filters, string $mode): array
     {
         $query = DailyAttendance::with(['employee.department:id,name', 'employee.designation:id,name', 'shift:id,name'])
             ->where('company_id', $company->id)
             ->whereDate('attendance_date', $date);
 
-        if ($deptId) {
-            $query->whereHas('employee', fn ($q) => $q->where('department_id', $deptId));
-        }
+        $this->applyEmployeeFilters($query, $filters);
         if ($key === 'daily_absent') {
             $query->where('status', 'absent');
         } elseif ($key === 'daily_late') {
@@ -192,14 +213,26 @@ class ReportBuilderService
         ];
     }
 
-    private function buildContinuousAttendance(Company $company, string $from, string $to, ?int $deptId, string $mode): array
+    private function buildContinuousAttendance(Company $company, string $from, string $to, array $filters, string $mode): array
     {
+        $empIds = array_values(array_filter((array) ($filters['employee_ids'] ?? [])));
+        $unitId = ! empty($filters['unit_id']) ? (int) $filters['unit_id'] : null;
+        $branchId = ! empty($filters['branch_id']) ? (int) $filters['branch_id'] : null;
+        $deptId = ! empty($filters['department_id']) ? (int) $filters['department_id'] : null;
+        $secId = ! empty($filters['section_id']) ? (int) $filters['section_id'] : null;
+        $lineId = ! empty($filters['line_id']) ? (int) $filters['line_id'] : null;
+
         $rowsDb = DB::table('daily_attendances as da')
             ->join('employees as e', 'e.id', '=', 'da.employee_id')
             ->leftJoin('departments as d', 'd.id', '=', 'e.department_id')
             ->where('da.company_id', $company->id)
             ->whereBetween('da.attendance_date', [$from, $to])
-            ->when($deptId, fn ($q) => $q->where('e.department_id', $deptId))
+            ->when(! empty($empIds), fn ($q) => $q->whereIn('e.id', $empIds))
+            ->when(empty($empIds) && $unitId, fn ($q) => $q->where('e.unit_id', $unitId))
+            ->when(empty($empIds) && $branchId, fn ($q) => $q->where('e.branch_id', $branchId))
+            ->when(empty($empIds) && $deptId, fn ($q) => $q->where('e.department_id', $deptId))
+            ->when(empty($empIds) && $secId, fn ($q) => $q->where('e.section_id', $secId))
+            ->when(empty($empIds) && $lineId, fn ($q) => $q->where('e.line_id', $lineId))
             ->groupBy('e.id', 'e.employee_code', 'e.first_name', 'e.last_name', 'e.ot_rate', 'd.name')
             ->orderBy('e.employee_code')
             ->selectRaw("
@@ -945,14 +978,12 @@ class ReportBuilderService
         ];
     }
 
-    private function buildDailyAttendanceSummary(Company $company, string $date, ?int $deptId): array
+    private function buildDailyAttendanceSummary(Company $company, string $date, array $filters): array
     {
         $rowsQuery = DailyAttendance::with(['employee.department:id,name', 'employee.line:id,name'])
             ->where('company_id', $company->id)
             ->whereDate('attendance_date', $date);
-        if ($deptId) {
-            $rowsQuery->whereHas('employee', fn ($q) => $q->where('department_id', $deptId));
-        }
+        $this->applyEmployeeFilters($rowsQuery, $filters);
 
         $grouped = $rowsQuery->get()->groupBy(fn (DailyAttendance $r) => ($r->employee?->department?->name ?? 'Unassigned') . '||' . ($r->employee?->line?->name ?? '-'));
         $rows = [];
@@ -983,15 +1014,13 @@ class ReportBuilderService
         ];
     }
 
-    private function buildDailyOtCosting(Company $company, string $date, ?int $deptId, string $mode): array
+    private function buildDailyOtCosting(Company $company, string $date, array $filters, string $mode): array
     {
         $query = DailyAttendance::with(['employee.department:id,name', 'employee.designation:id,name'])
             ->where('company_id', $company->id)
             ->whereDate('attendance_date', $date)
             ->where(fn ($q) => $q->where('ot_minutes', '>', 0)->orWhere('eot_minutes', '>', 0));
-        if ($deptId) {
-            $query->whereHas('employee', fn ($q) => $q->where('department_id', $deptId));
-        }
+        $this->applyEmployeeFilters($query, $filters);
 
         $processor = app(\App\Services\Attendance\AttendanceProcessorService::class);
         $rows = [];
@@ -1028,14 +1057,12 @@ class ReportBuilderService
         ];
     }
 
-    private function buildOtAcknowledgement(Company $company, string $month, ?int $deptId, string $mode): array
+    private function buildOtAcknowledgement(Company $company, string $month, array $filters, string $mode): array
     {
         $query = DailyAttendance::with(['employee.department:id,name', 'employee.designation:id,name'])
             ->where('company_id', $company->id)
             ->where('attendance_date', 'like', "{$month}%");
-        if ($deptId) {
-            $query->whereHas('employee', fn ($q) => $q->where('department_id', $deptId));
-        }
+        $this->applyEmployeeFilters($query, $filters);
 
         $processor = app(\App\Services\Attendance\AttendanceProcessorService::class);
         $grouped = $query->get()->groupBy('employee_id');

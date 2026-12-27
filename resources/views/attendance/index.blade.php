@@ -43,13 +43,13 @@
                                 </div>
                                 @endif
                                 <div class="col-6">
-                                    <select name="department_id" class="form-select form-select-sm"><option value="">-- All Depts --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
+                                    <select name="department_id" id="procDept" class="form-select form-select-sm"><option value="">-- All Depts --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
                                 </div>
                             </div>
                             @if($company->hasFeature('floor_line_hierarchy'))
                             <div class="row g-1">
-                                <div class="col-6"><select name="section_id" class="form-select form-select-sm"><option value="">-- All Sections --</option>@foreach($sections as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></div>
-                                <div class="col-6"><select name="line_id" class="form-select form-select-sm"><option value="">-- All Lines --</option>@foreach($lines as $l)<option value="{{ $l->id }}">{{ $l->name }}</option>@endforeach</select></div>
+                                <div class="col-6"><select name="section_id" id="procSec" class="form-select form-select-sm"><option value="">-- All Sections --</option>@foreach($sections as $s)<option value="{{ $s->id }}" data-department="{{ $s->department_id }}">{{ $s->name }}</option>@endforeach</select></div>
+                                <div class="col-6"><select name="line_id" id="procLine" class="form-select form-select-sm"><option value="">-- All Lines --</option>@foreach($lines as $l)<option value="{{ $l->id }}" data-section="{{ $l->section_id }}">{{ $l->name }}</option>@endforeach</select></div>
                             </div>
                             @endif
                         </div>
@@ -76,29 +76,31 @@
 
     @companyCan('attendance.manual')
     <div class="col-md-4">
-        <div class="card h-100"><div class="card-header bg-white fw-semibold">Manual Present / Absent / OT</div>
+        <div class="card h-100" id="manualAttnCard"><div class="card-header bg-white fw-semibold">Manual Present / Absent / OT</div>
             <div class="card-body">
                 <form action="{{ route('attendance.manual') }}" method="POST">@csrf
-                    <select name="employee_id" class="form-select form-select-sm select2-employee mb-1" required>
+                    <select name="employee_id" id="ma_emp" class="form-select form-select-sm select2-employee mb-1" required>
                         @foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                     </select>
                     <div class="row g-1 mb-1">
-                        <div class="col-6"><input type="date" name="attendance_date" value="{{ $date }}" class="form-control form-control-sm" required></div>
+                        <div class="col-6"><input type="date" name="attendance_date" id="ma_date" value="{{ $date }}" class="form-control form-control-sm" required></div>
                         <div class="col-6">
-                            <select name="status" class="form-select form-select-sm" required>
+                            <select name="status" id="ma_status" class="form-select form-select-sm" required>
                                 <option value="present">Present</option>
                                 <option value="absent">Absent</option>
                                 <option value="late">Late</option>
                                 <option value="half_day">Half Day</option>
                                 <option value="leave">Leave</option>
+                                <option value="weekend">Weekend</option>
+                                <option value="holiday">Holiday</option>
                             </select>
                         </div>
                     </div>
                     <div class="row g-1 mb-2">
-                        <div class="col-3"><label class="form-label small mb-0 text-muted">In</label><input type="time" name="in_time" class="form-control form-control-sm"></div>
-                        <div class="col-3"><label class="form-label small mb-0 text-muted">Out</label><input type="time" name="out_time" class="form-control form-control-sm"></div>
-                        <div class="col-3"><label class="form-label small mb-0 text-muted">OT (Hr)</label><input type="number" step="0.5" min="0" name="ot_hours" class="form-control form-control-sm" value="0"></div>
-                        <div class="col-3"><label class="form-label small mb-0 text-muted">EOT (Hr)</label><input type="number" step="0.5" min="0" name="eot_hours" class="form-control form-control-sm" value="0"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">In</label><input type="time" name="in_time" id="ma_in" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">Out</label><input type="time" name="out_time" id="ma_out" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">OT (Hr)</label><input type="number" step="0.5" min="0" name="ot_hours" id="ma_ot" class="form-control form-control-sm" value="0"></div>
+                        <div class="col-3"><label class="form-label small mb-0 text-muted">EOT (Hr)</label><input type="number" step="0.5" min="0" name="eot_hours" id="ma_eot" class="form-control form-control-sm" value="0"></div>
                     </div>
                     <button class="btn btn-sm btn-success w-100"><i class="fa-solid fa-check me-1"></i> Save Manual Entry</button>
                 </form>
@@ -148,6 +150,7 @@
                     <th>Late (m)</th>
                     <th>OT / EOT (Hr)</th>
                     <th>Source</th>
+                    <th style="width: 45px;">Edit</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -177,8 +180,45 @@
                 { data: 'status', name: 'status' },
                 { data: 'late_minutes', name: 'late_minutes' },
                 { data: 'ot_eot', name: 'ot_eot', orderable: false, searchable: false },
-                { data: 'source_badge', name: 'is_manual', searchable: false }
+                { data: 'source_badge', name: 'is_manual', searchable: false },
+                { data: 'action', name: 'action', orderable: false, searchable: false }
             ]
+        });
+
+        const pDept = document.getElementById('procDept');
+        const pSec = document.getElementById('procSec');
+        const pLine = document.getElementById('procLine');
+        pDept?.addEventListener('change', function () {
+            const dId = this.value;
+            Array.from(pSec?.options || []).forEach(o => { if (o.value) o.hidden = dId !== '' && o.dataset.department !== dId; });
+            if (pSec?.selectedOptions[0]?.hidden) pSec.value = '';
+        });
+        pSec?.addEventListener('change', function () {
+            const sId = this.value;
+            Array.from(pLine?.options || []).forEach(o => { if (o.value) o.hidden = sId !== '' && o.dataset.section !== sId; });
+            if (pLine?.selectedOptions[0]?.hidden) pLine.value = '';
+        });
+
+        document.getElementById('attnTable')?.addEventListener('click', function (e) {
+            const btn = e.target.closest('.btn-edit-attn');
+            if (!btn) return;
+            const d = JSON.parse(btn.dataset.attn);
+            const empSel = document.getElementById('ma_emp');
+            if (empSel) {
+                if (!empSel.querySelector(`option[value="${d.employee_id}"]`)) {
+                    empSel.add(new Option(d.employee_text, d.employee_id, true, true));
+                } else {
+                    empSel.value = d.employee_id;
+                }
+                if (window.jQuery) jQuery(empSel).trigger('change');
+            }
+            document.getElementById('ma_date').value = d.date || '';
+            document.getElementById('ma_status').value = d.status || 'present';
+            document.getElementById('ma_in').value = d.in_time || '';
+            document.getElementById('ma_out').value = d.out_time || '';
+            document.getElementById('ma_ot').value = d.ot_hours ?? 0;
+            document.getElementById('ma_eot').value = d.eot_hours ?? 0;
+            document.getElementById('manualAttnCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
     });
 </script>

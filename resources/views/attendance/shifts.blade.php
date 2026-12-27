@@ -229,15 +229,15 @@
                         @if($company->hasFeature('floor_line_hierarchy'))
                         <div class="row g-2 mb-3">
                             <div class="col-6"><label class="form-label small">Section</label>
-                                <select name="section_id" id="rosterSec" class="form-select form-select-sm roster-filter"><option value="">-- All --</option>@foreach($sections as $sec)<option value="{{ $sec->id }}">{{ $sec->name }}</option>@endforeach</select>
+                                <select name="section_id" id="rosterSec" class="form-select form-select-sm roster-filter"><option value="">-- All --</option>@foreach($sections as $sec)<option value="{{ $sec->id }}" data-department="{{ $sec->department_id }}">{{ $sec->name }}</option>@endforeach</select>
                             </div>
                             <div class="col-6"><label class="form-label small">Line</label>
-                                <select name="line_id" id="rosterLine" class="form-select form-select-sm roster-filter"><option value="">-- All --</option>@foreach($lines as $ln)<option value="{{ $ln->id }}">{{ $ln->name }}</option>@endforeach</select>
+                                <select name="line_id" id="rosterLine" class="form-select form-select-sm roster-filter"><option value="">-- All --</option>@foreach($lines as $ln)<option value="{{ $ln->id }}" data-section="{{ $ln->section_id }}">{{ $ln->name }}</option>@endforeach</select>
                             </div>
                         </div>
                         @endif
 
-                        <button type="submit" class="btn btn-primary btn-sm w-100">Assign Shift</button>
+                        <button type="submit" id="btnAssignShift" class="btn btn-primary btn-sm w-100">Assign Shift</button>
                 </div></div>
             </div>
             <div class="col-md-8">
@@ -289,21 +289,47 @@
                                 @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
                             </select>
                         </div>
+                        <div class="row g-2 mb-2">
+                            @if($company->industry_type !== \App\Models\Company::INDUSTRY_BANK)
+                            <div class="{{ $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS ? 'col-12' : 'col-6' }}">
+                                <label class="form-label small">Unit (Optional)</label>
+                                <select name="unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
+                            </div>
+                            @endif
+                            @if($company->industry_type !== \App\Models\Company::INDUSTRY_GARMENTS)
+                            <div class="{{ $company->industry_type === \App\Models\Company::INDUSTRY_BANK ? 'col-12' : 'col-6' }}">
+                                <label class="form-label small">Branch (Optional)</label>
+                                <select name="branch_id" class="form-select form-select-sm"><option value="">-- All Branches --</option>@foreach($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select>
+                            </div>
+                            @endif
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Specific Employees (Optional)</label>
+                            <select name="employee_ids[]" class="form-select form-select-sm select2-employee" multiple></select>
+                        </div>
                         <button type="submit" class="btn btn-primary btn-sm w-100 mt-1">Assign Roster Shift</button>
                     </form>
                 </div></div>
             </div>
             <div class="col-md-7">
-                <div class="card"><div class="card-header bg-white fw-semibold small">Assigned Roster Shifts</div><div class="card-body table-responsive">
-                    <table class="table table-bordered table-sm">
-                        <thead><tr><th>Roster Name</th><th>Date</th><th>Employee</th><th>Shift</th></tr></thead>
+                <div class="card"><div class="card-header bg-white fw-semibold small">Roster Shift List</div><div class="card-body table-responsive">
+                    <table class="table table-bordered table-sm align-middle">
+                        <thead><tr><th>Roster Name</th><th>Start Date</th><th>End Date</th><th>Duration</th><th>Employees</th><th>Action</th></tr></thead>
                         <tbody>
-                            @foreach($rosters as $r)
+                            @foreach($rosterGroups as $rg)
                                 <tr>
-                                    <td class="small fw-semibold">{{ $r->roster_name ?? '-' }}</td>
-                                    <td class="small">{{ $r->roster_date->format('Y-m-d') }}</td>
-                                    <td class="small">{{ $r->employee?->full_name }}</td>
-                                    <td class="small">{{ $r->shift?->name }}</td>
+                                    <td class="small fw-semibold">{{ $rg->group_name }}</td>
+                                    <td class="small">{{ $rg->start_date }}</td>
+                                    <td class="small">{{ $rg->end_date }}</td>
+                                    <td class="small">{{ $rg->duration_days }}d</td>
+                                    <td class="small"><span class="badge bg-info text-dark">{{ $rg->emp_count }}</span></td>
+                                    <td>
+                                        <form action="{{ route('rosters.destroy-group') }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this roster group?')">
+                                            @csrf @method('DELETE')
+                                            <input type="hidden" name="group_name" value="{{ $rg->group_name }}">
+                                            <button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button>
+                                        </form>
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -415,6 +441,20 @@
                         </select>
                         <div class="form-text small">Changing the schedule updates timing for all employees in this shift group.</div>
                     </div>
+                    <div class="row g-2 mb-2">
+                        @if($company->industry_type !== \App\Models\Company::INDUSTRY_BANK)
+                        <div class="{{ $company->industry_type === \App\Models\Company::INDUSTRY_GARMENTS ? 'col-12' : 'col-6' }}">
+                            <label class="form-label small">Unit (Optional)</label>
+                            <select name="unit_id" id="es_unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
+                        </div>
+                        @endif
+                        @if($company->industry_type !== \App\Models\Company::INDUSTRY_GARMENTS)
+                        <div class="{{ $company->industry_type === \App\Models\Company::INDUSTRY_BANK ? 'col-12' : 'col-6' }}">
+                            <label class="form-label small">Branch (Optional)</label>
+                            <select name="branch_id" id="es_branch_id" class="form-select form-select-sm"><option value="">-- All Branches --</option>@foreach($branches as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach</select>
+                        </div>
+                        @endif
+                    </div>
                     <div class="form-check">
                         <input type="checkbox" name="is_default" value="1" class="form-check-input" id="es_is_default">
                         <label class="form-check-label small" for="es_is_default">Default Shift</label>
@@ -488,6 +528,8 @@
                 document.getElementById('es_name').value = s.name || '';
                 document.getElementById('es_code').value = s.code || '';
                 document.getElementById('es_schedule_id').value = s.shift_schedule_id || '';
+                if (document.getElementById('es_unit_id')) document.getElementById('es_unit_id').value = s.unit_id || '';
+                if (document.getElementById('es_branch_id')) document.getElementById('es_branch_id').value = s.branch_id || '';
                 document.getElementById('es_is_default').checked = !!s.is_default;
                 new bootstrap.Modal(document.getElementById('editShiftModal')).show();
             });
@@ -556,6 +598,42 @@
 
         if (loadBtn) loadBtn.addEventListener('click', loadRosterGroup);
         document.querySelectorAll('.roster-filter').forEach(el => el.addEventListener('change', loadRosterGroup));
+
+        const rDept = document.getElementById('rosterDept');
+        const rSec = document.getElementById('rosterSec');
+        const rLine = document.getElementById('rosterLine');
+        if (rDept && rSec) {
+            rDept.addEventListener('change', function () {
+                const dId = this.value;
+                Array.from(rSec.options).forEach(opt => {
+                    if (!opt.value) return;
+                    opt.hidden = dId !== '' && opt.dataset.department !== dId;
+                });
+                if (rSec.selectedOptions[0]?.hidden) rSec.value = '';
+            });
+        }
+        if (rSec && rLine) {
+            rSec.addEventListener('change', function () {
+                const sId = this.value;
+                Array.from(rLine.options).forEach(opt => {
+                    if (!opt.value) return;
+                    opt.hidden = sId !== '' && opt.dataset.section !== sId;
+                });
+                if (rLine.selectedOptions[0]?.hidden) rLine.value = '';
+            });
+        }
+
+        document.getElementById('btnAssignShift')?.closest('form')?.addEventListener('submit', function (e) {
+            const singleEmp = document.getElementById('rosterSingleEmp')?.value;
+            const anyFilter = ['rosterFromShift', 'rosterUnit', 'rosterBranch', 'rosterDept', 'rosterSec', 'rosterLine']
+                .some(id => document.getElementById(id)?.value);
+            const checkedCount = document.querySelectorAll('.roster-emp-chk:checked').length;
+            if (!singleEmp && !anyFilter && checkedCount === 0) {
+                if (!confirm('No employee or group filter selected. Update ALL active employees in the company?')) {
+                    e.preventDefault();
+                }
+            }
+        });
 
         if (checkAll) {
             checkAll.addEventListener('change', function () {

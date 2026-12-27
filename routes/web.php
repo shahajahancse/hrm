@@ -133,6 +133,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/holidays', [ShiftHolidayController::class, 'storeHoliday'])->name('holidays.store');
         Route::delete('/holidays/{holiday}', [ShiftHolidayController::class, 'destroyHoliday'])->name('holidays.destroy');
         Route::post('/rosters', [ShiftHolidayController::class, 'storeRoster'])->name('rosters.store');
+        Route::delete('/rosters/group', [ShiftHolidayController::class, 'destroyRosterGroup'])->name('rosters.destroy-group');
         Route::post('/biometric-devices', [ShiftHolidayController::class, 'storeDevice'])->name('devices.store');
         Route::delete('/biometric-devices/{device}', [ShiftHolidayController::class, 'destroyDevice'])->name('devices.destroy');
         Route::post('/leave-settings', [ShiftHolidayController::class, 'storeLeaveSetting'])->name('leave-settings.store');
