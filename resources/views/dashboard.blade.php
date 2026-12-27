@@ -7,36 +7,57 @@
 {{-- Top 4 Clean KPI Cards (Smart HRM / Garments style) --}}
 <div class="row g-3 mb-4">
     <div class="col-md-3 col-sm-6">
-        <div class="card stat-kpi-card text-center py-3">
-            <div class="card-body py-2">
-                <div class="text-primary fw-semibold mb-1">Total Department</div>
-                <h3 class="fw-bold mb-0">{{ $stats['departments'] }}</h3>
+        <a href="{{ route('org.index', ['tab' => 'departments']) }}" class="text-decoration-none">
+            <div class="card stat-kpi-card text-center py-3">
+                <div class="card-body py-2">
+                    <div class="text-primary fw-semibold mb-1">Total Department</div>
+                    <h3 class="fw-bold mb-0 text-dark">{{ $stats['departments'] }}</h3>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
     <div class="col-md-3 col-sm-6">
-        <div class="card stat-kpi-card text-center py-3">
-            <div class="card-body py-2">
-                <div class="text-primary fw-semibold mb-1">Total Section</div>
-                <h3 class="fw-bold mb-0">{{ $stats['sections'] }}</h3>
+        <a href="{{ route('org.index', ['tab' => 'sections']) }}" class="text-decoration-none">
+            <div class="card stat-kpi-card text-center py-3">
+                <div class="card-body py-2">
+                    <div class="text-primary fw-semibold mb-1">Total Section</div>
+                    <h3 class="fw-bold mb-0 text-dark">{{ $stats['sections'] }}</h3>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
     <div class="col-md-3 col-sm-6">
-        <div class="card stat-kpi-card text-center py-3">
-            <div class="card-body py-2">
-                <div class="text-primary fw-semibold mb-1">Total Designation</div>
-                <h3 class="fw-bold mb-0">{{ $stats['designations'] }}</h3>
+        <a href="{{ route('org.index', ['tab' => 'designations']) }}" class="text-decoration-none">
+            <div class="card stat-kpi-card text-center py-3">
+                <div class="card-body py-2">
+                    <div class="text-primary fw-semibold mb-1">Total Designation</div>
+                    <h3 class="fw-bold mb-0 text-dark">{{ $stats['designations'] }}</h3>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
     <div class="col-md-3 col-sm-6">
-        <div class="card stat-kpi-card text-center py-3">
-            <div class="card-body py-2">
-                <div class="text-primary fw-semibold mb-1">Total Line</div>
-                <h3 class="fw-bold mb-0">{{ $stats['lines'] }}</h3>
+        <a href="{{ route('org.index', ['tab' => 'lines']) }}" class="text-decoration-none">
+            <div class="card stat-kpi-card text-center py-3">
+                <div class="card-body py-2">
+                    <div class="text-primary fw-semibold mb-1">Total Line</div>
+                    <h3 class="fw-bold mb-0 text-dark">{{ $stats['lines'] }}</h3>
+                </div>
             </div>
-        </div>
+        </a>
+    </div>
+</div>
+
+{{-- Quick Actions Bar --}}
+<div class="card mb-3">
+    <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-semibold text-muted me-1"><i class="fa-solid fa-bolt text-warning me-1"></i> Quick Actions:</span>
+        <a href="{{ route('employees.create') }}" class="btn btn-sm btn-primary"><i class="fa-solid fa-user-plus me-1"></i> Add Employee</a>
+        <a href="{{ route('employees.index') }}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-users me-1"></i> Employee Directory</a>
+        <a href="{{ route('shifts.index') }}" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-clock me-1"></i> Shifts &amp; Schedule</a>
+        <a href="{{ route('attendance.index') }}" class="btn btn-sm btn-outline-success"><i class="fa-solid fa-fingerprint me-1"></i> Daily Attendance</a>
+        <a href="{{ route('attendance.job-card') }}" class="btn btn-sm btn-outline-dark"><i class="fa-solid fa-address-card me-1"></i> Job Card</a>
+        <a href="{{ route('reports.index') }}" class="btn btn-sm btn-outline-info"><i class="fa-solid fa-file-lines me-1"></i> All Reports</a>
     </div>
 </div>
 

@@ -115,18 +115,18 @@
                 <div class="card-body p-2">
                     <div class="row g-2">
                         @if($category === 'Attendance & Manpower')
-                            <div class="col-md-6">
+                            <div class="col-xl-6 col-12">
                                 <div class="btn-group btn-group-sm w-100">
-                                    <button type="button" id="btnOpenJobCard" class="btn btn-primary text-start flex-fill">
+                                    <button type="button" id="btnOpenJobCard" class="btn btn-primary text-start text-truncate flex-fill">
                                         <i class="fa-solid fa-address-card me-1"></i> Job Card (Single / Bulk Print)
                                     </button>
                                 </div>
                             </div>
                         @endif
                         @foreach($items as $rpt)
-                            <div class="col-md-6">
+                            <div class="col-xl-6 col-12">
                                 <div class="btn-group btn-group-sm w-100">
-                                    <button type="button" class="btn btn-outline-dark text-start flex-fill rpt-open" data-report="{{ $rpt['key'] }}" data-action="view" title="{{ $rpt['desc'] }}">
+                                    <button type="button" class="btn btn-outline-dark text-start text-truncate flex-fill rpt-open" data-report="{{ $rpt['key'] }}" data-action="view" title="{{ $rpt['desc'] }}">
                                         <i class="fa-solid {{ $rpt['icon'] }} text-primary me-1"></i> {{ $rpt['title'] }}
                                     </button>
                                     <button type="button" class="btn btn-outline-success rpt-open" data-report="{{ $rpt['key'] }}" data-action="export" title="Download Excel (.csv)" style="flex: 0 0 auto;">
