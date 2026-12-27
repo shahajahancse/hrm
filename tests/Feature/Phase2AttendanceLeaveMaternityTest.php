@@ -371,5 +371,14 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $shift->refresh();
         $this->assertEquals('08:30', substr($shift->start_time, 0, 5));
         $this->assertEquals('16:00', substr($shift->end_time, 0, 5));
+
+        // 4. Shifts page renders cleanly with all tabs
+        $this->actingAs($user)
+            ->get(route('shifts.index'))
+            ->assertOk()
+            ->assertSee('Shift Management')
+            ->assertSee('Shift Schedule')
+            ->assertSee('Shift Change')
+            ->assertSee('Roster Shift');
     }
 }

@@ -322,9 +322,6 @@
             </div>
         </div>
     </div>
-        </div>
-        </form>
-    </div>
 
     <div class="tab-pane fade" id="tabHolidays">
         <div class="row g-3">
