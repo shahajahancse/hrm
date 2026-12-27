@@ -188,8 +188,8 @@ class ShiftHolidayController extends Controller
             'rotation_shift_ids' => ['nullable', 'array'],
             'rotation_shift_ids.*' => ['integer', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'rotate_every_days' => ['nullable', 'integer', 'min:1', 'max:31'],
-            'from_date' => ['required', 'date'],
-            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
             'employee_id' => ['nullable', Rule::exists('employees', 'id')->where('company_id', $company->id)],
             'employee_ids' => ['nullable', 'array'],
             'employee_ids.*' => ['integer', Rule::exists('employees', 'id')->where('company_id', $company->id)],
@@ -217,42 +217,46 @@ class ShiftHolidayController extends Controller
             return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('error', 'No active employees matched the selected group.');
         }
 
-        if ($request->boolean('set_as_default_shift')) {
+        if ($request->boolean('set_as_default_shift', true)) {
             Employee::whereIn('id', $employeeIds)->update(['shift_id' => $validated['shift_id']]);
         }
 
-        $period = CarbonPeriod::create($validated['from_date'], $validated['to_date']);
-        $offDay = isset($validated['off_weekday']) && $validated['off_weekday'] !== '' ? (int) $validated['off_weekday'] : null;
+        if (! empty($validated['from_date']) && ! empty($validated['to_date'])) {
+            $period = CarbonPeriod::create($validated['from_date'], $validated['to_date']);
+            $offDay = isset($validated['off_weekday']) && $validated['off_weekday'] !== '' ? (int) $validated['off_weekday'] : null;
 
-        $rotationPool = ! empty($validated['rotation_shift_ids'])
-            ? array_values(array_map('intval', $validated['rotation_shift_ids']))
-            : [(int) $validated['shift_id']];
-        $rotateEvery = max(1, (int) ($validated['rotate_every_days'] ?? 7));
+            $rotationPool = ! empty($validated['rotation_shift_ids'])
+                ? array_values(array_map('intval', $validated['rotation_shift_ids']))
+                : [(int) $validated['shift_id']];
+            $rotateEvery = max(1, (int) ($validated['rotate_every_days'] ?? 7));
 
-        $now = now()->format('Y-m-d H:i:s');
-        $upsertRows = [];
-        $dates = iterator_to_array($period);
+            $now = now()->format('Y-m-d H:i:s');
+            $upsertRows = [];
+            $dates = iterator_to_array($period);
 
-        foreach ($employeeIds as $empId) {
-            foreach ($dates as $dayIndex => $date) {
-                $poolIdx = intdiv($dayIndex, $rotateEvery) % count($rotationPool);
-                $upsertRows[] = [
-                    'company_id' => $company->id,
-                    'employee_id' => $empId,
-                    'roster_date' => $date->toDateString(),
-                    'shift_id' => $rotationPool[$poolIdx],
-                    'is_off_day' => ($offDay !== null && $date->dayOfWeek === $offDay) ? 1 : 0,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ];
+            foreach ($employeeIds as $empId) {
+                foreach ($dates as $dayIndex => $date) {
+                    $poolIdx = intdiv($dayIndex, $rotateEvery) % count($rotationPool);
+                    $upsertRows[] = [
+                        'company_id' => $company->id,
+                        'employee_id' => $empId,
+                        'roster_date' => $date->toDateString(),
+                        'shift_id' => $rotationPool[$poolIdx],
+                        'is_off_day' => ($offDay !== null && $date->dayOfWeek === $offDay) ? 1 : 0,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
+                }
             }
+
+            foreach (array_chunk($upsertRows, 500) as $chunk) {
+                ShiftRoster::upsert($chunk, ['employee_id', 'roster_date'], ['company_id', 'shift_id', 'is_off_day', 'updated_at']);
+            }
+
+            return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('success', "Shift & date-range roster assigned for {$employeeIds->count()} employee(s).");
         }
 
-        foreach (array_chunk($upsertRows, 500) as $chunk) {
-            ShiftRoster::upsert($chunk, ['employee_id', 'roster_date'], ['company_id', 'shift_id', 'is_off_day', 'updated_at']);
-        }
-
-        return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('success', "Shift roster assigned for {$employeeIds->count()} employee(s).");
+        return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('success', "Shift / Group updated for {$employeeIds->count()} employee(s).");
     }
 
     public function filterEmployees(Request $request): JsonResponse
@@ -328,8 +332,8 @@ class ShiftHolidayController extends Controller
             'shift_id' => ['required', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
             'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
-            'from_date' => ['required', 'date'],
-            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'from_date' => ['nullable', 'date'],
+            'to_date' => ['nullable', 'date', 'after_or_equal:from_date'],
             'iftar_break_minutes' => ['nullable', 'integer', 'min:0'],
             'override_roster' => ['nullable', 'boolean'],
         ]);
