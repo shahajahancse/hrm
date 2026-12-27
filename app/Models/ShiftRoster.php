@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ShiftRoster extends Model
 {
-    protected $fillable = ['company_id', 'employee_id', 'shift_id', 'roster_date', 'is_off_day'];
+    protected $fillable = ['company_id', 'roster_name', 'duration_days', 'employee_id', 'shift_id', 'roster_date', 'is_off_day'];
 
     protected function casts(): array
     {

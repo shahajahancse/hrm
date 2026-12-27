@@ -9,6 +9,7 @@
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabShifts' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabShifts" type="button">Shift Management</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabSchedules' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabSchedules" type="button">Shift Schedule</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabRoster' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabRoster" type="button">Shift Change</button></li>
+    <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabRosterShift' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabRosterShift" type="button">Roster Shift</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabHolidays' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabHolidays" type="button">Holidays</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabRamadan' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabRamadan" type="button">Ramadan / Seasonal</button></li>
     <li class="nav-item"><button class="nav-link {{ $activeTab === 'tabDevices' ? 'active' : '' }}" data-bs-toggle="tab" data-bs-target="#tabDevices" type="button">Biometric Devices</button></li>
@@ -188,16 +189,16 @@
         </div></div>
     </div>
 
-    <!-- Group Shift Change (Simple + Optional Date Roster) -->
+    <!-- 3. Shift Change (Simple 1-click Group Shift Assignment) -->
     <div class="tab-pane fade {{ $activeTab === 'tabRoster' ? 'show active' : '' }}" id="tabRoster">
         <form action="{{ route('rosters.store') }}" method="POST">@csrf
         <input type="hidden" name="set_as_default_shift" value="1">
         <div class="row g-3">
-            <div class="col-md-5">
-                <div class="card"><div class="card-header bg-white fw-semibold">Group Shift Change</div><div class="card-body">
+            <div class="col-md-4">
+                <div class="card"><div class="card-header bg-white fw-semibold">Shift Change (Assign Group)</div><div class="card-body">
                         <div class="mb-2"><label class="form-label small">Assign Shift / Group *</label>
                             <select name="shift_id" class="form-select form-select-sm" required>
-                                @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ $s->start_time }} - {{ $s->end_time }})</option>@endforeach
+                                @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
                             </select>
                         </div>
                         <div class="row g-2 mb-2">
@@ -212,13 +213,11 @@
                             </div>
                             @endif
                         </div>
-                        <div class="row g-2 mb-2">
-                            <div class="col-12"><label class="form-label small">Department</label>
-                                <select name="department_id" id="rosterDept" class="form-select form-select-sm roster-filter"><option value="">-- All Departments --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
-                            </div>
+                        <div class="mb-2"><label class="form-label small">Department</label>
+                            <select name="department_id" id="rosterDept" class="form-select form-select-sm roster-filter"><option value="">-- All Departments --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
                         </div>
                         @if($company->hasFeature('floor_line_hierarchy'))
-                        <div class="row g-2 mb-2">
+                        <div class="row g-2 mb-3">
                             <div class="col-6"><label class="form-label small">Section</label>
                                 <select name="section_id" id="rosterSec" class="form-select form-select-sm roster-filter"><option value="">-- All --</option>@foreach($sections as $sec)<option value="{{ $sec->id }}">{{ $sec->name }}</option>@endforeach</select>
                             </div>
@@ -228,44 +227,19 @@
                         </div>
                         @endif
 
-                        <div class="mb-2">
-                            <a class="small text-decoration-none" data-bs-toggle="collapse" href="#optionalRosterBox">+ Optional: Date-Range / Rotating Roster</a>
-                            <div class="collapse mt-2 border rounded p-2 bg-light" id="optionalRosterBox">
-                                <div class="row g-2 mb-2">
-                                    <div class="col-6"><label class="form-label small">From Date</label><input type="date" name="from_date" class="form-control form-control-sm"></div>
-                                    <div class="col-6"><label class="form-label small">To Date</label><input type="date" name="to_date" class="form-control form-control-sm"></div>
-                                </div>
-                                <div class="row g-2">
-                                    <div class="col-5"><label class="form-label small">Weekly Off</label>
-                                        <select name="off_weekday" class="form-select form-select-sm">
-                                            <option value="">-- None --</option>
-                                            <option value="5">Friday</option>
-                                            <option value="6">Saturday</option>
-                                            <option value="0">Sunday</option>
-                                        </select>
-                                    </div>
-                                    <div class="col-7"><label class="form-label small">Rotating Shifts</label>
-                                        <select name="rotation_shift_ids[]" class="form-select form-select-sm select2" multiple>
-                                            @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary btn-sm w-100">Update Shift for Group</button>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Assign Shift</button>
                 </div></div>
             </div>
-            <div class="col-md-7">
-                <div class="card mb-3">
+            <div class="col-md-8">
+                <div class="card">
                     <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold small">Select Group Employees (<span id="rosterMatchCount">0</span> found)</span>
+                        <span class="fw-semibold small">Select Employees (<span id="rosterMatchCount">0</span> found)</span>
                         <div class="d-flex gap-2 align-items-center">
-                            <input type="text" id="rosterEmpSearch" class="form-control form-control-sm" placeholder="Filter list..." style="width: 150px;">
+                            <input type="text" id="rosterEmpSearch" class="form-control form-control-sm" placeholder="Filter list..." style="width: 160px;">
                             <button type="button" id="btnLoadRosterGroup" class="btn btn-sm btn-outline-primary py-0 px-2">Load Group</button>
                         </div>
                     </div>
-                    <div class="card-body p-0" style="max-height: 240px; overflow-y: auto;">
+                    <div class="card-body p-0" style="max-height: 360px; overflow-y: auto;">
                         <table class="table table-sm table-hover mb-0 no-datatable">
                             <thead class="table-light sticky-top">
                                 <tr>
@@ -282,12 +256,72 @@
                         </table>
                     </div>
                 </div>
-                <div class="card"><div class="card-header bg-white fw-semibold small">Recent Assigned Rosters</div><div class="card-body">
-                    <table class="table table-bordered table-sm"><thead><tr><th>Date</th><th>Employee</th><th>Shift</th><th>Off Day</th></tr></thead>
-                        <tbody>@foreach($rosters as $r)<tr><td>{{ $r->roster_date->format('Y-m-d') }}</td><td>{{ $r->employee?->full_name }}</td><td>{{ $r->shift?->name }}</td><td>{{ $r->is_off_day ? 'Weekend/Off' : '-' }}</td></tr>@endforeach</tbody>
+            </div>
+        </div>
+        </form>
+    </div>
+
+    <!-- 4. Roster Shift (Garments Style: Roster Name + Dates + Duration + Shift Types + Assign) -->
+    <div class="tab-pane fade {{ $activeTab === 'tabRosterShift' ? 'show active' : '' }}" id="tabRosterShift">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <div class="card"><div class="card-header bg-white fw-semibold">Add &amp; Assign Roster Shift</div><div class="card-body">
+                    <form action="{{ route('rosters.store') }}" method="POST">@csrf
+                        <div class="mb-2"><label class="form-label small">Roster Shift Name *</label><input type="text" name="roster_name" class="form-control form-control-sm" placeholder="e.g. Sewing Weekly Roster" required></div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4"><label class="form-label small">Start Date *</label><input type="date" name="from_date" class="form-control form-control-sm" value="{{ now()->toDateString() }}" required></div>
+                            <div class="col-4"><label class="form-label small">End Date *</label><input type="date" name="to_date" class="form-control form-control-sm" value="{{ now()->addDays(13)->toDateString() }}" required></div>
+                            <div class="col-4"><label class="form-label small">Duration (Days) *</label><input type="number" name="rotate_every_days" class="form-control form-control-sm" value="7" min="1" max="31" required></div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small">Shift Types (Rotation Order) *</label>
+                            <select name="rotation_shift_ids[]" class="form-select form-select-sm select2" multiple required>
+                                @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small">Weekly Off</label>
+                                <select name="off_weekday" class="form-select form-select-sm">
+                                    <option value="">-- None --</option>
+                                    <option value="5" selected>Friday</option>
+                                    <option value="6">Saturday</option>
+                                    <option value="0">Sunday</option>
+                                </select>
+                            </div>
+                            <div class="col-6"><label class="form-label small">Assign Department</label>
+                                <select name="department_id" class="form-select form-select-sm"><option value="">-- All Departments --</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
+                            </div>
+                        </div>
+                        @if($company->hasFeature('floor_line_hierarchy'))
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small">Section</label><select name="section_id" class="form-select form-select-sm"><option value="">-- All --</option>@foreach($sections as $sec)<option value="{{ $sec->id }}">{{ $sec->name }}</option>@endforeach</select></div>
+                            <div class="col-6"><label class="form-label small">Line</label><select name="line_id" class="form-select form-select-sm"><option value="">-- All --</option>@foreach($lines as $ln)<option value="{{ $ln->id }}">{{ $ln->name }}</option>@endforeach</select></div>
+                        </div>
+                        @endif
+                        <button type="submit" class="btn btn-primary btn-sm w-100 mt-1">Assign Roster Shift</button>
+                    </form>
+                </div></div>
+            </div>
+            <div class="col-md-7">
+                <div class="card"><div class="card-header bg-white fw-semibold small">Assigned Roster Shifts</div><div class="card-body table-responsive">
+                    <table class="table table-bordered table-sm">
+                        <thead><tr><th>Roster Name</th><th>Date</th><th>Employee</th><th>Shift</th><th>Off Day</th></tr></thead>
+                        <tbody>
+                            @foreach($rosters as $r)
+                                <tr>
+                                    <td class="small fw-semibold">{{ $r->roster_name ?? '-' }}</td>
+                                    <td class="small">{{ $r->roster_date->format('Y-m-d') }}</td>
+                                    <td class="small">{{ $r->employee?->full_name }}</td>
+                                    <td class="small">{{ $r->shift?->name }}</td>
+                                    <td class="small">{{ $r->is_off_day ? 'Weekend/Off' : '-' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
                     </table>
                 </div></div>
             </div>
+        </div>
+    </div>
         </div>
         </form>
     </div>

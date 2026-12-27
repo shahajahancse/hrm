@@ -319,7 +319,8 @@ class ShiftHolidayController extends Controller
         abort_if(! $company, 404);
 
         $validated = $request->validate([
-            'shift_id' => ['required', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
+            'roster_name' => ['nullable', 'string', 'max:100'],
+            'shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'rotation_shift_ids' => ['nullable', 'array'],
             'rotation_shift_ids.*' => ['integer', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
             'rotate_every_days' => ['nullable', 'integer', 'min:1', 'max:31'],
@@ -337,6 +338,13 @@ class ShiftHolidayController extends Controller
             'set_as_default_shift' => ['nullable', 'boolean'],
         ]);
 
+        $primaryShiftId = $validated['shift_id'] ?? ($validated['rotation_shift_ids'][0] ?? null);
+        if (! $primaryShiftId) {
+            return redirect()->back()->with('error', 'Please select at least one Shift.');
+        }
+
+        $returnTab = $request->filled('roster_name') ? 'tabRosterShift' : 'tabRoster';
+
         $employeeIds = Employee::where('company_id', $company->id)
             ->where('status', 'active')
             ->when(! empty($validated['employee_ids']), fn ($q) => $q->whereIn('id', $validated['employee_ids']))
@@ -349,11 +357,11 @@ class ShiftHolidayController extends Controller
             ->pluck('id');
 
         if ($employeeIds->isEmpty()) {
-            return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('error', 'No active employees matched the selected group.');
+            return redirect()->route('shifts.index', ['tab' => $returnTab])->with('error', 'No active employees matched the selected group.');
         }
 
         if ($request->boolean('set_as_default_shift', true)) {
-            Employee::whereIn('id', $employeeIds)->update(['shift_id' => $validated['shift_id']]);
+            Employee::whereIn('id', $employeeIds)->update(['shift_id' => $primaryShiftId]);
         }
 
         if (! empty($validated['from_date']) && ! empty($validated['to_date'])) {
@@ -362,7 +370,7 @@ class ShiftHolidayController extends Controller
 
             $rotationPool = ! empty($validated['rotation_shift_ids'])
                 ? array_values(array_map('intval', $validated['rotation_shift_ids']))
-                : [(int) $validated['shift_id']];
+                : [(int) $primaryShiftId];
             $rotateEvery = max(1, (int) ($validated['rotate_every_days'] ?? 7));
 
             $now = now()->format('Y-m-d H:i:s');
@@ -374,6 +382,8 @@ class ShiftHolidayController extends Controller
                     $poolIdx = intdiv($dayIndex, $rotateEvery) % count($rotationPool);
                     $upsertRows[] = [
                         'company_id' => $company->id,
+                        'roster_name' => $validated['roster_name'] ?? null,
+                        'duration_days' => $rotateEvery,
                         'employee_id' => $empId,
                         'roster_date' => $date->toDateString(),
                         'shift_id' => $rotationPool[$poolIdx],
@@ -385,13 +395,13 @@ class ShiftHolidayController extends Controller
             }
 
             foreach (array_chunk($upsertRows, 500) as $chunk) {
-                ShiftRoster::upsert($chunk, ['employee_id', 'roster_date'], ['company_id', 'shift_id', 'is_off_day', 'updated_at']);
+                ShiftRoster::upsert($chunk, ['employee_id', 'roster_date'], ['company_id', 'roster_name', 'duration_days', 'shift_id', 'is_off_day', 'updated_at']);
             }
 
-            return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('success', "Shift & date-range roster assigned for {$employeeIds->count()} employee(s).");
+            return redirect()->route('shifts.index', ['tab' => $returnTab])->with('success', "Roster shift assigned for {$employeeIds->count()} employee(s).");
         }
 
-        return redirect()->route('shifts.index', ['tab' => 'tabRoster'])->with('success', "Shift / Group updated for {$employeeIds->count()} employee(s).");
+        return redirect()->route('shifts.index', ['tab' => $returnTab])->with('success', "Shift / Group updated for {$employeeIds->count()} employee(s).");
     }
 
     public function filterEmployees(Request $request): JsonResponse
