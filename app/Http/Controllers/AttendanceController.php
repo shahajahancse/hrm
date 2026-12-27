@@ -51,7 +51,8 @@ class AttendanceController extends Controller
                             ->orWhere('employee_code', 'like', "%{$keyword}%");
                     });
                 })
-                ->addColumn('department_name', fn (DailyAttendance $r) => e($r->employee?->department?->name ?? '-'))
+                ->addColumn('department_name', fn (DailyAttendance $r) => $r->employee?->department?->name ?? '-')
+                ->addColumn('shift_name', fn (DailyAttendance $r) => $r->shift?->name ?? '-')
                 ->editColumn('in_time', fn (DailyAttendance $r) => $r->in_time?->format('H:i:s') ?? '-')
                 ->editColumn('out_time', fn (DailyAttendance $r) => $r->out_time?->format('H:i:s') ?? '-')
                 ->editColumn('status', function (DailyAttendance $r) {
@@ -71,8 +72,13 @@ class AttendanceController extends Controller
             ->limit(25)
             ->get(['id', 'employee_code', 'first_name', 'last_name']);
         $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get(['id', 'name']);
+        $summary = DailyAttendance::where('company_id', $company->id)
+            ->whereDate('attendance_date', $date)
+            ->selectRaw('status, count(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
 
-        return view('attendance.index', compact('company', 'date', 'employees', 'shifts'));
+        return view('attendance.index', compact('company', 'date', 'employees', 'shifts', 'summary'));
     }
 
     public function uploadFile(Request $request, TextFileAttendanceAdapter $adapter): RedirectResponse
@@ -96,10 +102,16 @@ class AttendanceController extends Controller
         $validated = $request->validate(['date' => ['required', 'date']]);
         $count = $this->processor->processDate($company, $validated['date']);
 
+        $counts = DailyAttendance::where('company_id', $company->id)
+            ->whereDate('attendance_date', $validated['date'])
+            ->selectRaw('status, count(*) as cnt')
+            ->groupBy('status')
+            ->pluck('cnt', 'status');
+
         $this->permissionService->audit('attendance.processed', "Processed attendance for {$validated['date']} ({$count} employees)");
 
         return redirect()->route('attendance.index', ['date' => $validated['date']])
-            ->with('success', "Processed attendance for {$count} employees.");
+            ->with('success', "Processed {$count} employees — Present: " . ($counts['present'] ?? 0) . ", Late: " . ($counts['late'] ?? 0) . ", Weekend: " . ($counts['weekend'] ?? 0) . ", Leave: " . ($counts['leave'] ?? 0) . ", Absent: " . ($counts['absent'] ?? 0) . ".");
     }
 
     public function manualStore(Request $request): RedirectResponse

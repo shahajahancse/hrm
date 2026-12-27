@@ -13,7 +13,7 @@
                     <button class="btn btn-sm btn-outline-dark">View</button>
                 </form>
                 @companyCan('attendance.process')
-                <form action="{{ route('attendance.process') }}" method="POST">@csrf
+                <form action="{{ route('attendance.process') }}" method="POST" onsubmit="const b=this.querySelector('button'); b.disabled=true; b.innerHTML='<i class=\'fa-solid fa-spinner fa-spin me-1\'></i> Processing... Please wait';">@csrf
                     <input type="hidden" name="date" value="{{ $date }}">
                     <button class="btn btn-sm btn-primary w-100"><i class="fa-solid fa-gears me-1"></i> Process Attendance ({{ $date }})</button>
                 </form>
@@ -70,8 +70,15 @@
 </div>
 
 <div class="card">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <span class="fw-semibold">Daily Attendance Sheet ({{ $date }})</span>
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">Daily Attendance Sheet ({{ $date }})</span>
+            <span class="badge bg-success">Present: {{ $summary['present'] ?? 0 }}</span>
+            <span class="badge bg-warning text-dark">Late: {{ $summary['late'] ?? 0 }}</span>
+            <span class="badge bg-info text-dark">Weekend: {{ $summary['weekend'] ?? 0 }}</span>
+            <span class="badge bg-secondary">Leave: {{ $summary['leave'] ?? 0 }}</span>
+            <span class="badge bg-danger">Absent: {{ $summary['absent'] ?? 0 }}</span>
+        </div>
         <a href="{{ route('attendance.job-card') }}" class="btn btn-sm btn-outline-primary">
             <i class="fa-solid fa-address-card me-1"></i> Job Card
         </a>
@@ -84,6 +91,7 @@
                     <th>Code</th>
                     <th>Employee</th>
                     <th>Department</th>
+                    <th>Shift</th>
                     <th>In Time</th>
                     <th>Out Time</th>
                     <th>Status</th>
@@ -113,6 +121,7 @@
                 { data: 'employee_code', name: 'employee_code', orderable: false },
                 { data: 'employee_name', name: 'employee_name', orderable: false },
                 { data: 'department_name', name: 'department_name', orderable: false, searchable: false },
+                { data: 'shift_name', name: 'shift_name', orderable: false, searchable: false },
                 { data: 'in_time', name: 'in_time' },
                 { data: 'out_time', name: 'out_time' },
                 { data: 'status', name: 'status' },

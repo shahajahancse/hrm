@@ -21,61 +21,85 @@ class AttendanceProcessorService
     public function processDate(Company $company, string $date): int
     {
         $targetDate = Carbon::parse($date)->toDateString();
-        $defaultShift = Shift::where('company_id', $company->id)->where('is_default', true)->first()
-            ?? Shift::where('company_id', $company->id)->where('is_active', true)->first();
+        $activeShifts = Shift::where('company_id', $company->id)->where('is_active', true)->get();
+        $defaultShift = $activeShifts->firstWhere('is_default', true) ?? $activeShifts->first();
 
         $isHoliday = Holiday::where('company_id', $company->id)
             ->whereDate('holiday_date', $targetDate)
             ->exists();
 
-        $employees = Employee::where('company_id', $company->id)
+        $employees = Employee::with('shift')
+            ->where('company_id', $company->id)
             ->where('status', 'active')
             ->get();
 
+        $manualEmpIds = DailyAttendance::where('company_id', $company->id)
+            ->whereDate('attendance_date', $targetDate)
+            ->where('is_manual', true)
+            ->pluck('employee_id')
+            ->flip();
+
+        $rostersByEmp = ShiftRoster::with('shift')
+            ->where('company_id', $company->id)
+            ->whereDate('roster_date', $targetDate)
+            ->get()
+            ->keyBy('employee_id');
+
+        $allLogs = RawAttendanceLog::where('company_id', $company->id)
+            ->whereDate('punched_at', $targetDate)
+            ->orderBy('punched_at')
+            ->get();
+
+        $logsByEmpId = $allLogs->whereNotNull('employee_id')->groupBy('employee_id');
+        $logsByBioId = $allLogs->whereNotNull('biometric_id')->groupBy('biometric_id');
+
+        $leaveEmpIds = LeaveApplication::where('company_id', $company->id)
+            ->where('status', 'approved')
+            ->whereDate('from_date', '<=', $targetDate)
+            ->whereDate('to_date', '>=', $targetDate)
+            ->pluck('employee_id')
+            ->flip();
+
+        $ramadanSchedules = RamadanSchedule::with('shift')
+            ->where('company_id', $company->id)
+            ->where('is_active', true)
+            ->whereDate('from_date', '<=', $targetDate)
+            ->whereDate('to_date', '>=', $targetDate)
+            ->orderByDesc('id')
+            ->get();
+
+        $now = now()->format('Y-m-d H:i:s');
+        $upsertRows = [];
+        $processedLogIds = [];
         $processed = 0;
 
         foreach ($employees as $employee) {
-            // Respect manual overrides unless explicitly re-entered manually
-            $existing = DailyAttendance::where('employee_id', $employee->id)
-                ->whereDate('attendance_date', $targetDate)
-                ->first();
-            if ($existing && $existing->is_manual) {
+            if ($manualEmpIds->has($employee->id)) {
                 continue;
             }
 
-            $roster = ShiftRoster::where('employee_id', $employee->id)
-                ->whereDate('roster_date', $targetDate)
-                ->first();
+            $roster = $rostersByEmp->get($employee->id);
 
-            $logs = RawAttendanceLog::where('company_id', $company->id)
-                ->whereDate('punched_at', $targetDate)
-                ->where(function ($q) use ($employee) {
-                    $q->where('employee_id', $employee->id);
-                    if ($employee->biometric_id) {
-                        $q->orWhere('biometric_id', $employee->biometric_id);
-                    }
-                })
-                ->orderBy('punched_at')
-                ->get();
+            $empLogs = $logsByEmpId->get($employee->id, collect());
+            if ($employee->biometric_id && $logsByBioId->has($employee->biometric_id)) {
+                $empLogs = $empLogs->merge($logsByBioId->get($employee->biometric_id))->unique('id')->sortBy('punched_at')->values();
+            }
 
-            $ramadanShift = $this->resolveRamadanShift($company, $employee, $targetDate);
+            $ramadanShift = $ramadanSchedules->first(fn ($r) => ($r->unit_id === null || $r->unit_id === $employee->unit_id)
+                && ($r->branch_id === null || $r->branch_id === $employee->branch_id));
 
             $shift = ($ramadanShift && $ramadanShift->override_roster)
                 ? $ramadanShift->shift
                 : ($roster?->shift
                     ?? $ramadanShift?->shift
                     ?? $employee->shift
-                    ?? $this->autoDetectShift($company, $targetDate, $logs->first()?->punched_at)
+                    ?? $this->autoDetectShiftFromCollection($activeShifts, $targetDate, $empLogs->first()?->punched_at)
                     ?? $defaultShift);
 
-            $onLeave = LeaveApplication::where('employee_id', $employee->id)
-                ->where('status', 'approved')
-                ->whereDate('from_date', '<=', $targetDate)
-                ->whereDate('to_date', '>=', $targetDate)
-                ->exists();
+            $onLeave = $leaveEmpIds->has($employee->id);
 
-            $inTime = $this->resolveInPunch($logs, $targetDate, $shift);
-            $outTime = $this->resolveOutPunch($logs, $targetDate, $shift, $inTime);
+            $inTime = $this->resolveInPunch($empLogs, $targetDate, $shift);
+            $outTime = $this->resolveOutPunch($empLogs, $targetDate, $shift, $inTime);
 
             $isEmployeeOffDay = ! empty($employee->weekly_off_day)
                 && Carbon::parse($targetDate)->format('D') === $employee->weekly_off_day;
@@ -99,23 +123,40 @@ class AttendanceProcessorService
                 [$status, $lateMinutes, $otMinutes, $eotMinutes] = $this->calculateTiming($targetDate, $inTime, $outTime, $shift, $employee);
             }
 
-            DailyAttendance::updateOrCreate(
-                ['employee_id' => $employee->id, 'attendance_date' => $targetDate],
-                [
-                    'company_id' => $company->id,
-                    'shift_id' => $shift?->id,
-                    'in_time' => $inTime,
-                    'out_time' => $outTime,
-                    'status' => $status,
-                    'late_minutes' => $lateMinutes,
-                    'ot_minutes' => $otMinutes,
-                    'eot_minutes' => $eotMinutes,
-                    'is_manual' => false,
-                ]
-            );
+            $upsertRows[] = [
+                'company_id' => $company->id,
+                'employee_id' => $employee->id,
+                'attendance_date' => $targetDate,
+                'shift_id' => $shift?->id,
+                'in_time' => $inTime?->format('Y-m-d H:i:s'),
+                'out_time' => $outTime?->format('Y-m-d H:i:s'),
+                'status' => $status,
+                'late_minutes' => $lateMinutes,
+                'ot_minutes' => $otMinutes,
+                'eot_minutes' => $eotMinutes,
+                'is_manual' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
 
-            $logs->each->update(['is_processed' => true]);
+            foreach ($empLogs as $l) {
+                $processedLogIds[] = $l->id;
+            }
             $processed++;
+        }
+
+        foreach (array_chunk($upsertRows, 500) as $chunk) {
+            DailyAttendance::upsert(
+                $chunk,
+                ['employee_id', 'attendance_date'],
+                ['company_id', 'shift_id', 'in_time', 'out_time', 'status', 'late_minutes', 'ot_minutes', 'eot_minutes', 'is_manual', 'updated_at']
+            );
+        }
+
+        if (! empty($processedLogIds)) {
+            foreach (array_chunk(array_unique($processedLogIds), 500) as $idChunk) {
+                RawAttendanceLog::whereIn('id', $idChunk)->update(['is_processed' => true]);
+            }
         }
 
         return $processed;
@@ -246,13 +287,12 @@ class AttendanceProcessorService
     /**
      * Auto-detect matching shift from punch-in window (General, Morning, Evening, Night).
      */
-    private function autoDetectShift(Company $company, string $date, ?Carbon $firstPunch): ?Shift
+    private function autoDetectShiftFromCollection($shifts, string $date, ?Carbon $firstPunch): ?Shift
     {
         if (! $firstPunch) {
             return null;
         }
 
-        $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get();
         foreach ($shifts as $shift) {
             if ($shift->in_start && $shift->in_end) {
                 $winStart = Carbon::parse("{$date} {$shift->in_start}");
