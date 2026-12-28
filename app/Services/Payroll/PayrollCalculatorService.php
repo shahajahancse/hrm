@@ -158,6 +158,14 @@ class PayrollCalculatorService
                 ->get(['from_date', 'to_date'])
             : collect();
 
+        $unpaidLeaveApps = \App\Models\LeaveApplication::where('company_id', $company->id)
+            ->where('status', 'approved')
+            ->whereDate('from_date', '<=', $endDate->toDateString())
+            ->whereDate('to_date', '>=', $firstDate->toDateString())
+            ->whereHas('leaveType', fn ($q) => $q->where('is_paid', false))
+            ->get(['employee_id', 'from_date', 'to_date'])
+            ->groupBy('employee_id');
+
         $employees = Employee::with(['salaryGrade', 'shift'])
             ->where('company_id', $company->id)
             ->whereDate('join_date', '<=', $endDate->toDateString())
@@ -177,6 +185,13 @@ class PayrollCalculatorService
             $presentDays = $attns->whereIn('status', ['present', 'late'])->count()
                 + ($attns->where('status', 'half_day')->count() * 0.5);
             $leaveDays = $attns->where('status', 'leave')->count();
+            $empUnpaidApps = $unpaidLeaveApps->get($emp->id, collect());
+            $unpaidLeaveDays = $empUnpaidApps->isEmpty() ? 0 : $attns->where('status', 'leave')->filter(function ($a) use ($empUnpaidApps) {
+                $d = $a->attendance_date?->toDateString();
+
+                return $d && $empUnpaidApps->contains(fn ($l) => $d >= $l->from_date->toDateString() && $d <= $l->to_date->toDateString());
+            })->count();
+            $paidLeaveDays = max(0, $leaveDays - $unpaidLeaveDays);
             $holidayWeekend = $attns->whereIn('status', ['holiday', 'weekend'])->count();
             $absentDays = $attns->where('status', 'absent')->count();
             $lateDays = $attns->where('late_minutes', '>', 0)->count();
@@ -203,7 +218,7 @@ class PayrollCalculatorService
             $holidayAllowance = round($holidayWorkDays * $holidayRate, 2);
             $optionalAllowTotal = $nightAllowance + $tiffinAllowance + $iftarAllowance + $holidayAllowance;
 
-            $payDays = $presentDays + $holidayWeekend + $leaveDays;
+            $payDays = $presentDays + $holidayWeekend + $paidLeaveDays;
 
             // Attendance Bonus (Garments rule)
             $attnBonus = 0.0;
@@ -244,16 +259,16 @@ class PayrollCalculatorService
                 $otRate = $basic > 0 ? round(($basic * 2) / 208, 2) : 0.0;
             }
 
-            // Deductions: Absent, ABA, Late
+            // Deductions: Absent, Unpaid Leave (LWP), ABA, Late
             if ($payDays <= 0) {
                 $absentDeduction = $actualGross;
                 $abaDeduction = 0.0;
             } elseif ($isGarments) {
-                $absentDeduction = round(($basic / 30) * $absentDays, 2);
+                $absentDeduction = round((($basic / 30) * $absentDays) + (($actualGross / $daysInMonth) * $unpaidLeaveDays), 2);
                 $abaDeduction = round(($actualGross / $daysInMonth) * $baAbsent, 2);
             } else {
                 $perDay = $actualGross / $daysInMonth;
-                $absentDeduction = round($perDay * $absentDays, 2);
+                $absentDeduction = round($perDay * ($absentDays + $unpaidLeaveDays), 2);
                 $abaDeduction = round($perDay * $baAbsent, 2);
             }
 
@@ -366,7 +381,7 @@ class PayrollCalculatorService
             if ($company->hasFeature('compliance_dual_payroll')) {
                 $comGross = (float) ($emp->com_gross_salary > 0 ? $emp->com_gross_salary : $actualGross);
                 $comBreakup = $this->garmentsBreakup($comGross, $emp->salaryGrade);
-                $comAbsentDeduct = $payDays <= 0 ? $comGross : round(($comBreakup['basic'] / 30) * $absentDays, 2);
+                $comAbsentDeduct = $payDays <= 0 ? $comGross : round((($comBreakup['basic'] / 30) * $absentDays) + (($comGross / $daysInMonth) * $unpaidLeaveDays), 2);
                 $comAbaDeduct = $payDays <= 0 ? 0.0 : round(($comGross / $daysInMonth) * $baAbsent, 2);
                 $comOtAmount = $emp->com_ot_eligible ? round($otHours * $comBreakup['ot_rate'], 2) : 0.0;
                 $comTotalDeduct = round($comAbsentDeduct + $comAbaDeduct + $pfDeduction + $stampDeduction, 2);
