@@ -116,4 +116,21 @@ $(function () {
             ordering: true,
         });
     });
+
+    // Preserve active Bootstrap tab across browser reloads via URL hash (zero server overhead)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (!urlParams.has('tab') && window.location.hash) {
+        const tabBtn = document.querySelector(`[data-bs-toggle="tab"][data-bs-target="${window.location.hash}"]`);
+        if (tabBtn && window.bootstrap?.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+        }
+    }
+    document.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (btn) {
+        btn.addEventListener('shown.bs.tab', function (e) {
+            const target = e.target.getAttribute('data-bs-target');
+            if (target && target.startsWith('#')) {
+                history.replaceState(null, '', window.location.pathname + window.location.search + target);
+            }
+        });
+    });
 });
