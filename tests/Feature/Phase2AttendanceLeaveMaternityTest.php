@@ -446,4 +446,58 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $this->assertEquals('absent', DailyAttendance::where('employee_id', $monOffEmp->id)->whereDate('attendance_date', '2026-12-18')->firstOrFail()->status);
         $this->assertEquals('holiday', DailyAttendance::where('employee_id', $monOffEmp->id)->whereDate('attendance_date', '2026-12-23')->firstOrFail()->status);
     }
+
+    public function test_cross_year_leave_splits_balance_by_calendar_year(): void
+    {
+        $company = Company::create(['name' => 'Cross Year Co', 'code' => 'CY-01', 'industry_type' => Company::INDUSTRY_GARMENTS]);
+        $perms = collect(['leave.view', 'leave.apply', 'leave.manual', 'leave.approve'])->map(fn ($n) => Permission::firstOrCreate(['name' => $n, 'guard_name' => 'web']));
+        app(CompanyPermissionService::class)->syncCompanyPermissions($company, $perms->pluck('id')->all());
+        $role = Role::create(['company_id' => $company->id, 'name' => 'Admin', 'guard_name' => 'web']);
+        $role->syncPermissions($perms->pluck('id')->all());
+        $user = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $user->assignRole($role);
+
+        $emp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'CY-EMP-1',
+            'first_name' => 'Farhana',
+            'join_date' => '2025-01-01',
+            'status' => 'active',
+        ]);
+
+        $cl = \App\Models\LeaveType::create([
+            'company_id' => $company->id,
+            'name' => 'Casual',
+            'code' => 'cl',
+            'annual_days' => 10,
+            'is_paid' => true,
+        ]);
+
+        // 2026-12-31 to 2027-01-04 = 5 days total (1 day in 2026, 4 days in 2027)
+        $this->actingAs($user)
+            ->post(route('leave.apply'), [
+                'employee_id' => $emp->id,
+                'leave_type_id' => $cl->id,
+                'from_date' => '2026-12-31',
+                'to_date' => '2027-01-04',
+                'is_manual_entry' => 1,
+            ])
+            ->assertRedirect(route('leave.index', ['employee_id' => $emp->id]))
+            ->assertSessionHas('success');
+
+        $bal2026 = \App\Models\LeaveBalance::where('employee_id', $emp->id)->where('leave_type_id', $cl->id)->where('year', 2026)->firstOrFail();
+        $bal2027 = \App\Models\LeaveBalance::where('employee_id', $emp->id)->where('leave_type_id', $cl->id)->where('year', 2027)->firstOrFail();
+
+        $this->assertEquals(1.0, (float) $bal2026->used_days);
+        $this->assertEquals(4.0, (float) $bal2027->used_days);
+
+        // Deleting the cross-year entry restores both 2026 and 2027 balances to 0
+        $app = \App\Models\LeaveApplication::where('employee_id', $emp->id)->firstOrFail();
+        $this->actingAs($user)
+            ->delete(route('leave.destroy', $app))
+            ->assertRedirect(route('leave.index', ['employee_id' => $emp->id]));
+
+        $this->assertEquals(0.0, (float) $bal2026->fresh()->used_days);
+        $this->assertEquals(0.0, (float) $bal2027->fresh()->used_days);
+    }
 }

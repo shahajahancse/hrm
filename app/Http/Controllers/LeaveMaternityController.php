@@ -117,7 +117,9 @@ class LeaveMaternityController extends Controller
             abort(403, 'No permission for manual leave entry.');
         }
 
-        $days = Carbon::parse($validated['from_date'])->diffInDays(Carbon::parse($validated['to_date'])) + 1;
+        $fromCarbon = Carbon::parse($validated['from_date']);
+        $toCarbon = Carbon::parse($validated['to_date']);
+        $days = $fromCarbon->diffInDays($toCarbon) + 1;
 
         if ($this->hasOverlappingLeave((int) $validated['employee_id'], $validated['from_date'], $validated['to_date'])) {
             return redirect()->route('leave.index', ['employee_id' => $validated['employee_id']])
@@ -127,11 +129,13 @@ class LeaveMaternityController extends Controller
         $leaveType = LeaveType::find($validated['leave_type_id']);
         if ($leaveType && $leaveType->is_paid) {
             $emp = Employee::findOrFail($validated['employee_id']);
-            $bal = collect($this->buildEmployeeLeaveBalances($company->id, $emp, Carbon::parse($validated['from_date'])->year))
-                ->firstWhere('code', $leaveType->code);
-            if ($bal && $days > $bal['remaining']) {
-                return redirect()->route('leave.index', ['employee_id' => $validated['employee_id']])
-                    ->with('error', "Insufficient {$leaveType->name} balance (Remaining: {$bal['remaining']}d, Requested: {$days}d).");
+            foreach ($this->splitDaysByYear($fromCarbon, $toCarbon) as $yr => $yrDays) {
+                $bal = collect($this->buildEmployeeLeaveBalances($company->id, $emp, $yr))
+                    ->firstWhere('code', $leaveType->code);
+                if ($bal && $yrDays > $bal['remaining']) {
+                    return redirect()->route('leave.index', ['employee_id' => $validated['employee_id']])
+                        ->with('error', "Insufficient {$leaveType->name} balance for {$yr} (Remaining: {$bal['remaining']}d, Requested: {$yrDays}d).");
+                }
             }
         }
 
@@ -150,7 +154,7 @@ class LeaveMaternityController extends Controller
         ]);
 
         if ($isManual) {
-            $this->consumeLeaveBalance($app);
+            $this->syncLeaveBalancesForSpan($company->id, (int) $app->employee_id, (int) $app->leave_type_id, $fromCarbon, $toCarbon);
         }
 
         $this->permissionService->audit('leave.created', "Leave application #{$app->id} ({$days}d)");
@@ -170,30 +174,35 @@ class LeaveMaternityController extends Controller
             'reason' => ['nullable', 'string'],
         ]);
 
-        $days = Carbon::parse($validated['from_date'])->diffInDays(Carbon::parse($validated['to_date'])) + 1;
+        $newFrom = Carbon::parse($validated['from_date']);
+        $newTo = Carbon::parse($validated['to_date']);
+        $days = $newFrom->diffInDays($newTo) + 1;
 
         if ($this->hasOverlappingLeave((int) $application->employee_id, $validated['from_date'], $validated['to_date'], $application->id)) {
             return redirect()->route('leave.index', ['employee_id' => $application->employee_id])
                 ->with('error', "Duplicate/overlapping leave already exists between {$validated['from_date']} and {$validated['to_date']}.");
         }
 
+        $oldFrom = $application->from_date->copy();
+        $oldTo = $application->to_date->copy();
+        $oldTypeId = (int) $application->leave_type_id;
+        $wasApproved = $application->status === 'approved';
+        $oldYearSplit = $this->splitDaysByYear($oldFrom, $oldTo);
+
         $newLeaveType = LeaveType::find($validated['leave_type_id']);
         if ($newLeaveType && $newLeaveType->is_paid) {
             $emp = Employee::findOrFail($application->employee_id);
-            $targetYear = Carbon::parse($validated['from_date'])->year;
-            $bal = collect($this->buildEmployeeLeaveBalances($company->id, $emp, $targetYear))
-                ->firstWhere('code', $newLeaveType->code);
-            $refunded = ($application->status === 'approved' && (int) $application->leave_type_id === (int) $validated['leave_type_id'] && $application->from_date->year === $targetYear)
-                ? (float) $application->total_days
-                : 0.0;
-            if ($bal && $days > ($bal['remaining'] + $refunded)) {
-                return redirect()->route('leave.index', ['employee_id' => $application->employee_id])
-                    ->with('error', "Insufficient {$newLeaveType->name} balance (Available: " . ($bal['remaining'] + $refunded) . "d, Requested: {$days}d).");
+            foreach ($this->splitDaysByYear($newFrom, $newTo) as $yr => $yrDays) {
+                $bal = collect($this->buildEmployeeLeaveBalances($company->id, $emp, $yr))
+                    ->firstWhere('code', $newLeaveType->code);
+                $refunded = ($wasApproved && $oldTypeId === (int) $validated['leave_type_id'])
+                    ? (float) ($oldYearSplit[$yr] ?? 0)
+                    : 0.0;
+                if ($bal && $yrDays > ($bal['remaining'] + $refunded)) {
+                    return redirect()->route('leave.index', ['employee_id' => $application->employee_id])
+                        ->with('error', "Insufficient {$newLeaveType->name} balance for {$yr} (Available: " . ($bal['remaining'] + $refunded) . "d, Requested: {$yrDays}d).");
+                }
             }
-        }
-
-        if ($application->status === 'approved') {
-            $this->restoreLeaveBalance($application);
         }
 
         $application->update([
@@ -204,8 +213,9 @@ class LeaveMaternityController extends Controller
             'reason' => $validated['reason'] ?? null,
         ]);
 
-        if ($application->status === 'approved') {
-            $this->consumeLeaveBalance($application->fresh());
+        if ($wasApproved) {
+            $this->syncLeaveBalancesForSpan($company->id, (int) $application->employee_id, $oldTypeId, $oldFrom, $oldTo);
+            $this->syncLeaveBalancesForSpan($company->id, (int) $application->employee_id, (int) $validated['leave_type_id'], $newFrom, $newTo);
         }
 
         return redirect()->route('leave.index', ['employee_id' => $application->employee_id])->with('success', 'Leave entry updated & balance adjusted.');
@@ -216,11 +226,17 @@ class LeaveMaternityController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company || $application->company_id !== $company->id, 403);
 
-        $empId = $application->employee_id;
-        if ($application->status === 'approved') {
-            $this->restoreLeaveBalance($application);
-        }
+        $empId = (int) $application->employee_id;
+        $typeId = (int) $application->leave_type_id;
+        $from = $application->from_date->copy();
+        $to = $application->to_date->copy();
+        $wasApproved = $application->status === 'approved';
+
         $application->delete();
+
+        if ($wasApproved) {
+            $this->syncLeaveBalancesForSpan($company->id, $empId, $typeId, $from, $to);
+        }
 
         return redirect()->route('leave.index', ['employee_id' => $empId])->with('success', 'Leave entry deleted & balance restored.');
     }
@@ -236,7 +252,7 @@ class LeaveMaternityController extends Controller
                 'approved_by' => auth()->id(),
                 'approved_at' => now(),
             ]);
-            $this->consumeLeaveBalance($application);
+            $this->syncLeaveBalancesForSpan($company->id, (int) $application->employee_id, (int) $application->leave_type_id, $application->from_date, $application->to_date);
         }
 
         return redirect()->route('leave.index')->with('success', 'Leave approved.');
@@ -353,7 +369,8 @@ class LeaveMaternityController extends Controller
 
         $apps = LeaveApplication::with('leaveType:id,name,code')
             ->where('employee_id', $employee->id)
-            ->whereYear('from_date', now()->year)
+            ->whereDate('from_date', '<=', now()->endOfYear())
+            ->whereDate('to_date', '>=', now()->startOfYear())
             ->orderByDesc('from_date')
             ->limit(20)
             ->get()
@@ -430,29 +447,64 @@ class LeaveMaternityController extends Controller
         })->values()->all();
     }
 
-    private function consumeLeaveBalance(LeaveApplication $app): void
+    /**
+     * Split a leave date range into per-calendar-year day counts.
+     *
+     * @return array<int, int>
+     */
+    private function splitDaysByYear(Carbon $from, Carbon $to): array
     {
-        $year = $app->from_date->year;
-        $leaveType = LeaveType::find($app->leave_type_id);
+        $result = [];
+        $fromDay = $from->copy()->startOfDay();
+        $toDay = $to->copy()->startOfDay();
 
-        $balance = LeaveBalance::firstOrCreate(
-            ['employee_id' => $app->employee_id, 'leave_type_id' => $app->leave_type_id, 'year' => $year],
-            ['company_id' => $app->company_id, 'allocated_days' => $leaveType?->annual_days ?? 0, 'used_days' => 0]
-        );
+        foreach (range($fromDay->year, $toDay->year) as $year) {
+            $yearStart = Carbon::create($year, 1, 1)->startOfDay();
+            $yearEnd = Carbon::create($year, 12, 31)->startOfDay();
+            $overlapStart = $fromDay->copy()->max($yearStart);
+            $overlapEnd = $toDay->copy()->min($yearEnd);
 
-        $balance->increment('used_days', (float) $app->total_days);
+            if ($overlapStart->lte($overlapEnd)) {
+                $result[$year] = $overlapStart->diffInDays($overlapEnd) + 1;
+            }
+        }
+
+        return $result;
     }
 
-    private function restoreLeaveBalance(LeaveApplication $app): void
+    /**
+     * Recalculate exact approved used_days for every calendar year touched by [from, to].
+     */
+    private function syncLeaveBalancesForSpan(int $companyId, int $employeeId, int $leaveTypeId, Carbon $from, Carbon $to): void
     {
-        $balance = LeaveBalance::where('employee_id', $app->employee_id)
-            ->where('leave_type_id', $app->leave_type_id)
-            ->where('year', $app->from_date->year)
-            ->first();
+        $leaveType = LeaveType::find($leaveTypeId);
 
-        if ($balance) {
-            $newUsed = max(0, (float) $balance->used_days - (float) $app->total_days);
-            $balance->update(['used_days' => $newUsed]);
+        foreach (range($from->year, $to->year) as $year) {
+            $yearStart = Carbon::create($year, 1, 1)->startOfDay();
+            $yearEnd = Carbon::create($year, 12, 31)->startOfDay();
+
+            $approvedApps = LeaveApplication::where('employee_id', $employeeId)
+                ->where('leave_type_id', $leaveTypeId)
+                ->where('status', 'approved')
+                ->whereDate('from_date', '<=', $yearEnd->toDateString())
+                ->whereDate('to_date', '>=', $yearStart->toDateString())
+                ->get(['from_date', 'to_date']);
+
+            $usedInYear = 0;
+            foreach ($approvedApps as $app) {
+                $overlapStart = $app->from_date->copy()->startOfDay()->max($yearStart);
+                $overlapEnd = $app->to_date->copy()->startOfDay()->min($yearEnd);
+                if ($overlapStart->lte($overlapEnd)) {
+                    $usedInYear += $overlapStart->diffInDays($overlapEnd) + 1;
+                }
+            }
+
+            $balance = LeaveBalance::firstOrCreate(
+                ['employee_id' => $employeeId, 'leave_type_id' => $leaveTypeId, 'year' => $year],
+                ['company_id' => $companyId, 'allocated_days' => $leaveType?->annual_days ?? 0, 'used_days' => 0]
+            );
+
+            $balance->update(['used_days' => $usedInYear]);
         }
     }
 
