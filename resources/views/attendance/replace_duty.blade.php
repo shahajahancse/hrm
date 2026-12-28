@@ -25,11 +25,11 @@
                             @csrf
                             <div class="row g-2 mb-2">
                                 <div class="col-6">
-                                    <label class="form-label small">General Duty (Work Date) *</label>
+                                    <label class="form-label small">General Duty Date *</label>
                                     <input type="date" name="working_date" value="{{ now()->toDateString() }}" class="form-control form-control-sm" required>
                                 </div>
                                 <div class="col-6">
-                                    <label class="form-label small">Replaced Holiday (Off Date) *</label>
+                                    <label class="form-label small">Replace Day *</label>
                                     <input type="date" name="off_date" value="{{ now()->addDays(5)->toDateString() }}" class="form-control form-control-sm" required>
                                 </div>
                             </div>
@@ -75,8 +75,8 @@
                             <thead>
                                 <tr>
                                     <th>SL</th>
-                                    <th>General Duty (Work)</th>
-                                    <th>Replaced Holiday (Off)</th>
+                                    <th>General Duty Date</th>
+                                    <th>Replace Day</th>
                                     <th>Scope</th>
                                     <th>Reason</th>
                                     <th>Action</th>
