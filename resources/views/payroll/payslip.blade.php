@@ -46,6 +46,11 @@
     </table>
 
     <h3 style="text-align: right; color: #0177bc;">Net Payable: {{ number_format($sheet->net_payable, 2) }}</h3>
+    <div style="display:flex; justify-content:space-between; margin-top:42px; font-size:11px;">
+        <div style="width:28%; text-align:center; border-top:1px solid #334155; padding-top:4px;">Prepared By</div>
+        <div style="width:28%; text-align:center; border-top:1px solid #334155; padding-top:4px;">Accounts / HR</div>
+        <div style="width:28%; text-align:center; border-top:1px solid #334155; padding-top:4px;">Employee Signature</div>
+    </div>
     <div class="no-print" style="text-align: center; margin-top: 12px;">
         <button onclick="window.print()">Print Payslip</button>
     </div>

@@ -27,13 +27,22 @@
                 </form>
             </div>
         </div>
+        <div class="card mt-3"><div class="card-header bg-white fw-semibold">Add Piece-Rate Operation</div>
+            <div class="card-body">
+                <form action="{{ route('payroll.operations.store') }}" method="POST" class="row g-2">@csrf
+                    <div class="col-7"><input type="text" name="name" class="form-control form-control-sm" placeholder="Operation Name *" required></div>
+                    <div class="col-5"><input type="number" step="0.01" name="rate" class="form-control form-control-sm" placeholder="Rate *" required></div>
+                    <div class="col-12"><button class="btn btn-outline-primary btn-sm w-100">Add Operation</button></div>
+                </form>
+            </div>
+        </div>
     </div>
     <div class="col-md-8">
         <div class="card"><div class="card-body">
             <table class="table table-bordered table-sm">
-                <thead><tr><th>Date</th><th>Employee</th><th>Operation</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead>
+                <thead><tr><th>Date</th><th>Employee</th><th>Operation</th><th>Qty</th><th>Rate</th><th>Total</th><th>Action</th></tr></thead>
                 <tbody>@foreach($logs as $l)
-                    <tr><td>{{ $l->production_date->format('Y-m-d') }}</td><td>{{ $l->employee?->full_name }}</td><td>{{ $l->operation?->name }}</td><td>{{ $l->quantity }}</td><td>{{ $l->rate }}</td><td class="fw-bold">{{ number_format($l->total_amount, 2) }}</td></tr>
+                    <tr><td>{{ $l->production_date->format('Y-m-d') }}</td><td>{{ $l->employee?->full_name }}</td><td>{{ $l->operation?->name }}</td><td>{{ $l->quantity }}</td><td>{{ $l->rate }}</td><td class="fw-bold">{{ number_format($l->total_amount, 2) }}</td><td><form action="{{ route('payroll.production.destroy', $l) }}" method="POST" onsubmit="return confirm('Delete this production log?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td></tr>
                 @endforeach</tbody>
             </table>
         </div></div>

@@ -33,9 +33,9 @@
     <div class="col-md-8">
         <div class="card"><div class="card-body">
             <table class="table table-bordered table-sm">
-                <thead><tr><th>Festival</th><th>Employee</th><th>Service Days</th><th>% / Basis</th><th>Amount</th></tr></thead>
+                <thead><tr><th>Festival</th><th>Employee</th><th>Service Days</th><th>% / Basis</th><th>Amount</th><th>Action</th></tr></thead>
                 <tbody>@foreach($bonuses as $b)
-                    <tr><td>{{ $b->festival_name }}</td><td>{{ $b->employee?->full_name }}</td><td>{{ $b->service_days }}d</td><td>{{ $b->bonus_percentage }}% ({{ $b->basis }})</td><td class="fw-bold">{{ number_format($b->bonus_amount, 2) }}</td></tr>
+                    <tr><td>{{ $b->festival_name }}</td><td>{{ $b->employee?->full_name }}</td><td>{{ $b->service_days }}d</td><td>{{ $b->bonus_percentage }}% ({{ $b->basis }})</td><td class="fw-bold">{{ number_format($b->bonus_amount, 2) }}</td><td><form action="{{ route('payroll.festival-bonus.destroy', $b) }}" method="POST" onsubmit="return confirm('Delete this bonus entry?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td></tr>
                 @endforeach</tbody>
             </table>
         </div></div>

@@ -6,14 +6,20 @@
 @section('content')
 <div class="card mb-3">
     <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <form action="{{ route('payroll.index') }}" method="GET" class="d-flex gap-2 align-items-center">
-            <input type="month" name="month" value="{{ $month }}" class="form-control form-control-sm">
+        <form action="{{ route('payroll.index') }}" method="GET" class="d-flex flex-wrap gap-2 align-items-center">
+            <input type="month" name="month" value="{{ $month }}" class="form-control form-control-sm" style="width:auto;">
             @companyCan('payroll.compliance')
-                <select name="sheet_type" class="form-select form-select-sm">
+                <select name="sheet_type" class="form-select form-select-sm" style="width:auto;">
                     <option value="actual" @selected($sheetType === 'actual')>Actual Salary Sheet</option>
                     <option value="compliance" @selected($sheetType === 'compliance')>Compliance Salary Sheet</option>
                 </select>
             @endcompanyCan
+            <select name="department_id" class="form-select form-select-sm" style="width:auto;">
+                <option value="">All Departments</option>
+                @foreach($departments as $dept)
+                    <option value="{{ $dept->id }}" @selected(($departmentId ?? '') == $dept->id)>{{ $dept->name }}</option>
+                @endforeach
+            </select>
             <button class="btn btn-sm btn-outline-dark">View</button>
         </form>
 
@@ -34,6 +40,9 @@
                     </form>
                 @endif
             @endcompanyCan
+            <a href="{{ route('reports.view', ['report' => 'salary_sheet', 'month' => $month, 'sheet_type' => $sheetType, 'department_id' => $departmentId]) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                <i class="fa-solid fa-print me-1"></i> Print Sheet
+            </a>
             <a href="{{ route('payroll.bank-advice', ['month' => $month, 'sheet_type' => $sheetType]) }}" target="_blank" class="btn btn-sm btn-outline-info">
                 <i class="fa-solid fa-building-columns me-1"></i> Bank Advice
             </a>
@@ -78,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
         searchDelay: 350,
         pageLength: 25,
         lengthMenu: [15, 25, 50, 100, 250],
-        ajax: "{{ route('payroll.index', ['month' => $month, 'sheet_type' => $sheetType]) }}",
+        ajax: "{{ route('payroll.index', ['month' => $month, 'sheet_type' => $sheetType, 'department_id' => $departmentId]) }}",
         columns: [
             { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
             { data: 'employee_code', name: 'employee_code', orderable: false },

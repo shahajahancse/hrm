@@ -48,6 +48,25 @@ class LoanPfController extends Controller
         return redirect()->route('loans.index')->with('success', 'Loan / Advance recorded.');
     }
 
+    public function settleLoan(Loan $loan): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $loan->company_id !== $company->id, 403);
+
+        $loan->update(['paid_amount' => $loan->amount, 'remaining_balance' => 0, 'status' => 'settled']);
+
+        return redirect()->route('loans.index')->with('success', 'Loan marked as settled.');
+    }
+
+    public function destroyLoan(Loan $loan): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $loan->company_id !== $company->id, 403);
+        $loan->delete();
+
+        return redirect()->route('loans.index')->with('success', 'Loan record deleted.');
+    }
+
     public function pfAndGratuity(): View
     {
         $company = $this->permissionService->activeCompany();

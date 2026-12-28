@@ -204,18 +204,25 @@ Route::middleware('auth')->group(function () {
         Route::post('/payroll/sheet/{sheet}/stop', [PayrollController::class, 'toggleStop'])->name('payroll.stop');
         Route::get('/payroll/settings', [PayrollController::class, 'settings'])->name('payroll.settings');
         Route::post('/payroll/settings/allowance', [PayrollController::class, 'storeAllowance'])->name('payroll.settings.allowance');
+        Route::delete('/payroll/settings/allowance/{allowance}', [PayrollController::class, 'destroyAllowance'])->name('payroll.settings.allowance.destroy');
         Route::post('/payroll/settings/optional-allowances', [PayrollController::class, 'storeOptionalAllowances'])->name('payroll.settings.optional-allowances');
         Route::post('/payroll/settings/bonus-rule', [PayrollController::class, 'storeBonusRule'])->name('payroll.settings.bonus-rule');
+        Route::delete('/payroll/settings/bonus-rule/{rule}', [PayrollController::class, 'destroyBonusRule'])->name('payroll.settings.bonus-rule.destroy');
         Route::post('/payroll/settings/pf', [PayrollController::class, 'storePfSetting'])->name('payroll.settings.pf');
         Route::get('/payroll/production', [PayrollController::class, 'production'])->name('payroll.production');
+        Route::post('/payroll/operations', [PayrollController::class, 'storeOperation'])->name('payroll.operations.store');
         Route::post('/payroll/production', [PayrollController::class, 'storeProduction'])->name('payroll.production.store');
+        Route::delete('/payroll/production/{log}', [PayrollController::class, 'destroyProduction'])->name('payroll.production.destroy');
         Route::post('/payroll/festival-bonus', [PayrollController::class, 'processFestivalBonus'])->name('payroll.festival-bonus.process');
+        Route::delete('/payroll/festival-bonus/{bonus}', [PayrollController::class, 'destroyFestivalBonus'])->name('payroll.festival-bonus.destroy');
     });
     Route::middleware('company.can:loans.view')->group(function () {
         Route::get('/loans', [LoanPfController::class, 'loans'])->name('loans.index');
     });
     Route::middleware('company.can:loans.manage')->group(function () {
         Route::post('/loans', [LoanPfController::class, 'storeLoan'])->name('loans.store');
+        Route::post('/loans/{loan}/settle', [LoanPfController::class, 'settleLoan'])->name('loans.settle');
+        Route::delete('/loans/{loan}', [LoanPfController::class, 'destroyLoan'])->name('loans.destroy');
     });
     Route::middleware('company.can:pf.view')->group(function () {
         Route::get('/pf-gratuity', [LoanPfController::class, 'pfAndGratuity'])->name('pf.index');

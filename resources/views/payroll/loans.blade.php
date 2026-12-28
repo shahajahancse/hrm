@@ -35,7 +35,7 @@
     <div class="col-md-8">
         <div class="card"><div class="card-body">
             <table class="table table-bordered table-sm">
-                <thead><tr><th>Employee</th><th>Type</th><th>Amount</th><th>Paid</th><th>Remaining</th><th>Inst./Mo</th><th>Status</th></tr></thead>
+                <thead><tr><th>Employee</th><th>Type</th><th>Amount</th><th>Paid</th><th>Remaining</th><th>Inst./Mo</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>@foreach($loans as $l)
                     <tr>
                         <td>{{ $l->employee?->full_name }}</td>
@@ -45,6 +45,12 @@
                         <td class="fw-bold">{{ number_format($l->remaining_balance, 2) }}</td>
                         <td>{{ number_format($l->monthly_installment, 2) }}</td>
                         <td><span class="badge bg-{{ $l->status === 'settled' ? 'success' : 'warning text-dark' }} text-uppercase">{{ $l->status }}</span></td>
+                        <td class="text-nowrap">
+                            @if($l->status !== 'settled')
+                                <form action="{{ route('loans.settle', $l) }}" method="POST" class="d-inline" onsubmit="return confirm('Mark this loan as settled?')">@csrf<button class="btn btn-sm btn-outline-success py-0 px-2" title="Settle">Settle</button></form>
+                            @endif
+                            <form action="{{ route('loans.destroy', $l) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this loan record?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
+                        </td>
                     </tr>
                 @endforeach</tbody>
             </table>

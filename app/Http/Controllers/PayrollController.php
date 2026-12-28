@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AllowanceSetting;
 use App\Models\AttendanceBonusRule;
 use App\Models\Company;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\FestivalBonus;
 use App\Models\Operation;
@@ -36,6 +37,7 @@ class PayrollController extends Controller
 
         $month = $request->query('month', now()->format('Y-m'));
         $sheetType = $request->query('sheet_type', 'actual');
+        $departmentId = $request->query('department_id');
 
         if ($sheetType === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
             abort(403, 'No permission for compliance salary sheet.');
@@ -44,10 +46,11 @@ class PayrollController extends Controller
         if ($request->ajax()) {
             $canProcess = $this->permissionService->userCan(auth()->user(), 'payroll.process', $company);
             $query = SalarySheet::query()
-                ->with(['employee:id,employee_code,first_name,last_name'])
+                ->with(['employee:id,employee_code,first_name,last_name,department_id'])
                 ->where('salary_sheets.company_id', $company->id)
                 ->where('salary_month', $month)
                 ->where('sheet_type', $sheetType)
+                ->when($departmentId, fn ($q) => $q->whereHas('employee', fn ($eq) => $eq->where('department_id', $departmentId)))
                 ->select('salary_sheets.*');
 
             return DataTables::eloquent($query)
@@ -90,9 +93,11 @@ class PayrollController extends Controller
             ->where('salary_month', $month)
             ->where('sheet_type', $sheetType)
             ->where('is_stopped', false)
+            ->when($departmentId, fn ($q) => $q->whereHas('employee', fn ($eq) => $eq->where('department_id', $departmentId)))
             ->sum('net_payable');
+        $departments = Department::where('company_id', $company->id)->orderBy('name')->get(['id', 'name']);
 
-        return view('payroll.index', compact('company', 'month', 'sheetType', 'run', 'totalNet'));
+        return view('payroll.index', compact('company', 'month', 'sheetType', 'departmentId', 'departments', 'run', 'totalNet'));
     }
 
     public function process(Request $request): RedirectResponse
@@ -191,6 +196,15 @@ class PayrollController extends Controller
         return redirect()->route('payroll.settings')->with('success', 'Allowance setting added.');
     }
 
+    public function destroyAllowance(AllowanceSetting $allowance): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $allowance->company_id !== $company->id, 403);
+        $allowance->delete();
+
+        return redirect()->route('payroll.settings')->with('success', 'Allowance setting deleted.');
+    }
+
     public function storeOptionalAllowances(Request $request): RedirectResponse
     {
         $company = $this->permissionService->activeCompany();
@@ -231,6 +245,15 @@ class PayrollController extends Controller
         AttendanceBonusRule::create(['company_id' => $company->id, ...$validated]);
 
         return redirect()->route('payroll.settings')->with('success', 'Attendance bonus rule added.');
+    }
+
+    public function destroyBonusRule(AttendanceBonusRule $rule): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $rule->company_id !== $company->id, 403);
+        $rule->delete();
+
+        return redirect()->route('payroll.settings')->with('success', 'Attendance bonus rule deleted.');
     }
 
     public function storePfSetting(Request $request): RedirectResponse
@@ -287,6 +310,30 @@ class PayrollController extends Controller
         ]);
 
         return redirect()->route('payroll.production')->with('success', 'Production log recorded.');
+    }
+
+    public function storeOperation(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'rate' => ['required', 'numeric', 'min:0.01'],
+        ]);
+
+        Operation::create(['company_id' => $company->id, ...$validated, 'is_active' => true]);
+
+        return redirect()->route('payroll.production')->with('success', 'Operation added.');
+    }
+
+    public function destroyProduction(ProductionLog $log): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $log->company_id !== $company->id, 403);
+        $log->delete();
+
+        return redirect()->route('payroll.production')->with('success', 'Production log deleted.');
     }
 
     public function festivalBonus(): View
@@ -349,5 +396,14 @@ class PayrollController extends Controller
         }
 
         return redirect()->route('payroll.festival-bonus')->with('success', "Festival bonus generated for {$count} employees.");
+    }
+
+    public function destroyFestivalBonus(FestivalBonus $bonus): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $bonus->company_id !== $company->id, 403);
+        $bonus->delete();
+
+        return redirect()->route('payroll.festival-bonus')->with('success', 'Festival bonus record deleted.');
     }
 }
