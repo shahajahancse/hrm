@@ -109,6 +109,12 @@
     </div>
     @endcompanyCan
 </div>
+
+<div class="d-flex justify-content-end mt-3">
+    <a href="{{ route('reports.index') }}" class="btn btn-primary btn-sm px-3">
+        <i class="fa-solid fa-file-lines me-1"></i> View Reports
+    </a>
+</div>
 @endsection
 
 @push('scripts')
