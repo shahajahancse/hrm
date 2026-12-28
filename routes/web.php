@@ -166,6 +166,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/leave/{application}/approve', [LeaveMaternityController::class, 'approve'])->name('leave.approve');
         Route::post('/leave/{application}/reject', [LeaveMaternityController::class, 'reject'])->name('leave.reject');
         Route::post('/leave/types', [LeaveMaternityController::class, 'storeType'])->name('leave.types.store');
+        Route::put('/leave/types/{leaveType}', [LeaveMaternityController::class, 'updateType'])->name('leave.types.update');
+        Route::delete('/leave/types/{leaveType}', [LeaveMaternityController::class, 'destroyType'])->name('leave.types.destroy');
         Route::post('/leave/earn-calculate', [LeaveMaternityController::class, 'calculateEarnLeave'])->name('leave.earn.calculate');
     });
     Route::middleware('company.can:maternity.manage')->group(function () {

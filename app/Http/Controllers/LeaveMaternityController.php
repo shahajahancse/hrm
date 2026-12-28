@@ -56,6 +56,38 @@ class LeaveMaternityController extends Controller
         return redirect()->route('leave.index')->with('success', 'Leave type added.');
     }
 
+    public function updateType(Request $request, LeaveType $leaveType): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $leaveType->company_id !== $company->id, 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'max:20'],
+            'annual_days' => ['required', 'integer', 'min:0'],
+            'is_paid' => ['nullable', 'boolean'],
+            'is_earn_leave' => ['nullable', 'boolean'],
+        ]);
+
+        $leaveType->update([
+            ...$validated,
+            'is_paid' => $request->boolean('is_paid'),
+            'is_earn_leave' => $request->boolean('is_earn_leave'),
+        ]);
+
+        return redirect()->route('leave.index')->with('success', 'Leave type updated.');
+    }
+
+    public function destroyType(LeaveType $leaveType): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $leaveType->company_id !== $company->id, 403);
+
+        $leaveType->delete();
+
+        return redirect()->route('leave.index')->with('success', 'Leave type deleted.');
+    }
+
     public function storeApplication(Request $request): RedirectResponse
     {
         $company = $this->permissionService->activeCompany();

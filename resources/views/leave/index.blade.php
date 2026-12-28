@@ -50,8 +50,36 @@
                         <div class="col-6"><label class="form-label small">Days/Year *</label><input type="number" name="annual_days" class="form-control form-control-sm" value="10" required></div>
                     </div>
                     <div class="form-check mb-2"><input type="checkbox" name="is_paid" value="1" class="form-check-input" id="paidLv" checked><label class="form-check-label small" for="paidLv">Paid Leave</label></div>
-                    <button class="btn btn-outline-primary btn-sm w-100">Add Type</button>
+                    <button class="btn btn-outline-primary btn-sm w-100 mb-2">Add Type</button>
                 </form>
+                <div class="table-responsive mt-2">
+                    <table class="table table-bordered table-sm mb-0 no-datatable" style="font-size: 12px;">
+                        <thead class="table-light">
+                            <tr><th>Name</th><th>Code</th><th>Days</th><th>Paid</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach($leaveTypes as $lt)
+                                <tr>
+                                    <td>{{ $lt->name }}</td>
+                                    <td><code>{{ $lt->code }}</code></td>
+                                    <td>{{ $lt->annual_days }}</td>
+                                    <td>{{ $lt->is_paid ? 'Yes' : 'No' }}</td>
+                                    <td class="text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 btn-edit-lt"
+                                            data-action="{{ route('leave.types.update', $lt) }}"
+                                            data-lt='@json($lt)'>
+                                            <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <form action="{{ route('leave.types.destroy', $lt) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this leave type?')">
+                                            @csrf @method('DELETE')
+                                            <button class="btn btn-sm btn-outline-danger py-0 px-1"><i class="fa-solid fa-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -80,6 +108,33 @@
     <a href="{{ route('reports.index') }}" class="btn btn-primary btn-sm px-3">
         <i class="fa-solid fa-file-lines me-1"></i> View Reports
     </a>
+</div>
+
+<!-- Edit Leave Type Modal -->
+<div class="modal fade" id="editLeaveTypeModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <form id="editLeaveTypeForm" method="POST">
+                @csrf @method('PUT')
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-semibold">Edit Leave Type</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" id="elt_name" class="form-control form-control-sm" required></div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6"><label class="form-label small">Code *</label><input type="text" name="code" id="elt_code" class="form-control form-control-sm" required></div>
+                        <div class="col-6"><label class="form-label small">Days/Year *</label><input type="number" name="annual_days" id="elt_days" class="form-control form-control-sm" required></div>
+                    </div>
+                    <div class="form-check"><input type="checkbox" name="is_paid" value="1" class="form-check-input" id="elt_paid"><label class="form-check-label small" for="elt_paid">Paid Leave</label></div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 @endsection
 
@@ -129,6 +184,18 @@ document.addEventListener('DOMContentLoaded', function () {
             reason: document.getElementById('lvReason')?.value || '',
         });
         window.open("{{ route('leave.application-form', [], false) }}?" + params.toString(), '_blank');
+    });
+
+    document.querySelectorAll('.btn-edit-lt').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const lt = JSON.parse(this.dataset.lt);
+            document.getElementById('editLeaveTypeForm').action = this.dataset.action;
+            document.getElementById('elt_name').value = lt.name || '';
+            document.getElementById('elt_code').value = lt.code || '';
+            document.getElementById('elt_days').value = lt.annual_days ?? 0;
+            document.getElementById('elt_paid').checked = !!lt.is_paid;
+            new bootstrap.Modal(document.getElementById('editLeaveTypeModal')).show();
+        });
     });
 });
 </script>
