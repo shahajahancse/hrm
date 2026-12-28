@@ -11,6 +11,7 @@ use App\Models\LeaveType;
 use App\Models\MaternityRecord;
 use App\Services\CompanyPermissionService;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -195,6 +196,66 @@ class LeaveMaternityController extends Controller
         $this->permissionService->audit('maternity.created', "Maternity record created for employee #{$validated['employee_id']}");
 
         return redirect()->route('maternity.index')->with('success', 'Maternity entry saved.');
+    }
+
+    public function balance(Employee $employee): JsonResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $employee->company_id !== $company->id, 403);
+
+        return response()->json([
+            'employee' => ['id' => $employee->id, 'code' => $employee->employee_code, 'name' => $employee->full_name],
+            'year' => now()->year,
+            'balances' => $this->buildEmployeeLeaveBalances($company->id, $employee->id, now()->year),
+        ]);
+    }
+
+    public function applicationForm(Request $request): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $empId = $request->query('employee_id');
+        $employee = $empId
+            ? Employee::with(['department:id,name', 'section:id,name', 'line:id,name', 'designation:id,name'])
+                ->where('company_id', $company->id)->findOrFail($empId)
+            : Employee::with(['department:id,name', 'section:id,name', 'line:id,name', 'designation:id,name'])
+                ->where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->firstOrFail();
+
+        $leaveType = $request->query('leave_type_id')
+            ? LeaveType::where('company_id', $company->id)->find($request->query('leave_type_id'))
+            : LeaveType::where('company_id', $company->id)->first();
+
+        $fromDate = $request->query('from_date') ?: now()->toDateString();
+        $toDate = $request->query('to_date') ?: $fromDate;
+        $days = Carbon::parse($fromDate)->diffInDays(Carbon::parse($toDate)) + 1;
+        $reason = (string) $request->query('reason', '');
+        $balances = $this->buildEmployeeLeaveBalances($company->id, $employee->id, Carbon::parse($fromDate)->year);
+
+        return view('leave.application_form', compact('company', 'employee', 'leaveType', 'fromDate', 'toDate', 'days', 'reason', 'balances'));
+    }
+
+    /**
+     * @return array<int, array{code: string, name: string, allocated: float, used: float, remaining: float}>
+     */
+    private function buildEmployeeLeaveBalances(int $companyId, int $employeeId, int $year): array
+    {
+        $types = LeaveType::where('company_id', $companyId)->orderBy('name')->get();
+        $stored = LeaveBalance::where('employee_id', $employeeId)->where('year', $year)->get()->keyBy('leave_type_id');
+
+        return $types->map(function (LeaveType $lt) use ($stored) {
+            $bal = $stored->get($lt->id);
+            $allocated = (float) ($bal?->allocated_days ?? $lt->annual_days);
+            $used = (float) ($bal?->used_days ?? 0);
+
+            return [
+                'code' => $lt->code,
+                'name' => $lt->name,
+                'allocated' => $allocated,
+                'used' => $used,
+                'remaining' => max(0, $allocated - $used),
+            ];
+        })->values()->all();
     }
 
     private function consumeLeaveBalance(LeaveApplication $app): void

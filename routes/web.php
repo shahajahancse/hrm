@@ -156,6 +156,8 @@ Route::middleware('auth')->group(function () {
     // Phase 2: Leave, Earn Leave & Maternity
     Route::middleware('company.can:leave.view')->group(function () {
         Route::get('/leave', [LeaveMaternityController::class, 'index'])->name('leave.index');
+        Route::get('/leave/balance/{employee}', [LeaveMaternityController::class, 'balance'])->name('leave.balance');
+        Route::get('/leave/application-form', [LeaveMaternityController::class, 'applicationForm'])->name('leave.application-form');
     });
     Route::middleware('company.can:leave.apply')->group(function () {
         Route::post('/leave/apply', [LeaveMaternityController::class, 'storeApplication'])->name('leave.apply');

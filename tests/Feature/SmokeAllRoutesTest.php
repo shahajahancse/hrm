@@ -53,6 +53,7 @@ class SmokeAllRoutesTest extends TestCase
             '/attendance/job-card',
             '/attendance/replace-duty',
             '/leave',
+            '/leave/application-form',
             '/maternity',
             '/movement',
             '/payroll',
