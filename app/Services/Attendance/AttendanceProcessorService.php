@@ -4,6 +4,7 @@ namespace App\Services\Attendance;
 
 use App\Models\Company;
 use App\Models\DailyAttendance;
+use App\Models\DutyReplacement;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveApplication;
@@ -82,6 +83,13 @@ class AttendanceProcessorService
             ->orderByDesc('id')
             ->get();
 
+        $replacementsByEmp = DutyReplacement::with('shift')
+            ->where('company_id', $company->id)
+            ->whereIn('replacement_employee_id', $empIds)
+            ->whereDate('duty_date', $targetDate)
+            ->get()
+            ->keyBy('replacement_employee_id');
+
         $now = now()->format('Y-m-d H:i:s');
         $upsertRows = [];
         $processedLogIds = [];
@@ -102,9 +110,12 @@ class AttendanceProcessorService
             $ramadanShift = $ramadanSchedules->first(fn ($r) => ($r->unit_id === null || $r->unit_id === $employee->unit_id)
                 && ($r->branch_id === null || $r->branch_id === $employee->branch_id));
 
+            $replacement = $replacementsByEmp->get($employee->id);
+
             $shift = ($ramadanShift && $ramadanShift->override_roster)
                 ? $ramadanShift->shift
-                : ($roster?->shift
+                : ($replacement?->shift
+                    ?? $roster?->shift
                     ?? $ramadanShift?->shift
                     ?? $employee->shift
                     ?? $this->autoDetectShiftFromCollection($activeShifts, $targetDate, $empLogs->first()?->punched_at)

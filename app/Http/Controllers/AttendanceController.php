@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\DailyAttendance;
 use App\Models\Department;
+use App\Models\DutyReplacement;
 use App\Models\Employee;
 use App\Models\Line;
 use App\Models\Section;
@@ -312,6 +313,66 @@ class AttendanceController extends Controller
             'units', 'branches', 'departments', 'sections', 'lines',
             'unitId', 'branchId', 'deptId', 'secId', 'lineId'
         ));
+    }
+
+    public function replaceDuty(): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $replacements = DutyReplacement::with([
+            'originalEmployee:id,employee_code,first_name,last_name',
+            'replacementEmployee:id,employee_code,first_name,last_name',
+            'shift:id,name,start_time,end_time',
+        ])
+            ->where('company_id', $company->id)
+            ->orderByDesc('duty_date')
+            ->limit(100)
+            ->get();
+
+        $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'start_time', 'end_time']);
+
+        return view('attendance.replace_duty', compact('company', 'replacements', 'shifts'));
+    }
+
+    public function storeReplaceDuty(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'duty_date' => ['required', 'date'],
+            'original_employee_id' => ['required', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'replacement_employee_id' => ['required', 'different:original_employee_id', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'shift_id' => ['nullable', Rule::exists('shifts', 'id')->where('company_id', $company->id)],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $shiftId = $validated['shift_id'] ?? Employee::where('id', $validated['original_employee_id'])->value('shift_id');
+
+        DutyReplacement::create([
+            'company_id' => $company->id,
+            'duty_date' => $validated['duty_date'],
+            'original_employee_id' => $validated['original_employee_id'],
+            'replacement_employee_id' => $validated['replacement_employee_id'],
+            'shift_id' => $shiftId,
+            'reason' => $validated['reason'] ?? null,
+            'created_by' => auth()->id(),
+        ]);
+
+        $this->permissionService->audit('attendance.replace_duty', "Duty replacement on {$validated['duty_date']}: #{$validated['replacement_employee_id']} covering #{$validated['original_employee_id']}");
+
+        return redirect()->route('attendance.replace-duty')->with('success', 'Duty replacement saved.');
+    }
+
+    public function destroyReplaceDuty(DutyReplacement $dutyReplacement): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $dutyReplacement->company_id !== $company->id, 403);
+
+        $dutyReplacement->delete();
+
+        return redirect()->route('attendance.replace-duty')->with('success', 'Duty replacement removed.');
     }
 
     /**

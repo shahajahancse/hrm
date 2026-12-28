@@ -122,6 +122,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/shifts/filter-employees', [ShiftHolidayController::class, 'filterEmployees'])->name('shifts.filter-employees');
         Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
         Route::get('/attendance/job-card', [AttendanceController::class, 'jobCard'])->name('attendance.job-card');
+        Route::get('/attendance/replace-duty', [AttendanceController::class, 'replaceDuty'])->name('attendance.replace-duty');
     });
     Route::middleware('company.can:org.manage')->group(function () {
         Route::post('/shifts', [ShiftHolidayController::class, 'storeShift'])->name('shifts.store');
@@ -143,6 +144,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('company.can:attendance.process')->group(function () {
         Route::post('/attendance/process', [AttendanceController::class, 'process'])->name('attendance.process');
+        Route::post('/attendance/replace-duty', [AttendanceController::class, 'storeReplaceDuty'])->name('attendance.replace-duty.store');
+        Route::delete('/attendance/replace-duty/{dutyReplacement}', [AttendanceController::class, 'destroyReplaceDuty'])->name('attendance.replace-duty.destroy');
     });
     Route::middleware('company.can:attendance.manual')->group(function () {
         Route::post('/attendance/manual', [AttendanceController::class, 'manualStore'])->name('attendance.manual');

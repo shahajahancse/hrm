@@ -108,8 +108,8 @@
                 <a class="nav-link menu-searchable {{ request()->routeIs('attendance.index') ? 'active' : '' }}" href="{{ route('attendance.index') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Daily &amp; Manual Entry</span>
                 </a>
-                <a class="nav-link menu-searchable {{ request()->routeIs('attendance.job-card') ? 'active' : '' }}" href="{{ route('attendance.job-card') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Job Card (Mode-Wise)</span>
+                <a class="nav-link menu-searchable {{ request()->routeIs('attendance.replace-duty*') ? 'active' : '' }}" href="{{ route('attendance.replace-duty') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Replace Duty</span>
                 </a>
             </div>
             @endif
