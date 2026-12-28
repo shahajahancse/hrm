@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="row g-3 mb-3">
-    <div class="col-md-5">
+    <div class="col-md-6">
         <div class="card h-100"><div class="card-header bg-white fw-semibold">Leave Application / Manual Leave Entry</div>
             <div class="card-body">
                 <form action="{{ route('leave.apply') }}" method="POST" id="leaveApplyForm">@csrf
@@ -40,8 +40,8 @@
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="card h-100"><div class="card-header bg-white fw-semibold">Add Leave Type</div>
+    <div class="col-md-6">
+        <div class="card h-100"><div class="card-header bg-white fw-semibold">Add &amp; Manage Leave Types</div>
             <div class="card-body">
                 <form action="{{ route('leave.types.store') }}" method="POST">@csrf
                     <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Casual Leave" required></div>
@@ -80,25 +80,6 @@
                         </tbody>
                     </table>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-3">
-        <div class="card h-100"><div class="card-header bg-white fw-semibold">Earn Leave &amp; Maternity</div>
-            <div class="card-body d-flex flex-column justify-content-between">
-                <form action="{{ route('leave.earn.calculate') }}" method="POST" class="mb-2">@csrf
-                    <label class="form-label small">Calculate Earn Leave (Year)</label>
-                    <div class="input-group input-group-sm">
-                        <input type="number" name="year" value="{{ now()->year }}" class="form-control">
-                        <button class="btn btn-primary">Run</button>
-                    </div>
-                </form>
-                @companyCan('maternity.manage')
-                    <a href="{{ route('maternity.index') }}" class="btn btn-sm btn-outline-danger w-100">
-                        <i class="fa-solid fa-person-pregnant me-1"></i> Maternity Entry
-                    </a>
-                @endcompanyCan
             </div>
         </div>
     </div>

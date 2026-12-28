@@ -158,6 +158,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/leave', [LeaveMaternityController::class, 'index'])->name('leave.index');
         Route::get('/leave/balance/{employee}', [LeaveMaternityController::class, 'balance'])->name('leave.balance');
         Route::get('/leave/application-form', [LeaveMaternityController::class, 'applicationForm'])->name('leave.application-form');
+        Route::get('/payroll/earn-leave', [LeaveMaternityController::class, 'earnLeaveIndex'])->name('payroll.earn-leave');
     });
     Route::middleware('company.can:leave.apply')->group(function () {
         Route::post('/leave/apply', [LeaveMaternityController::class, 'storeApplication'])->name('leave.apply');

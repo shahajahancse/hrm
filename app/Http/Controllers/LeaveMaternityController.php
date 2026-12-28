@@ -165,34 +165,57 @@ class LeaveMaternityController extends Controller
         return redirect()->route('leave.index')->with('success', 'Leave rejected.');
     }
 
+    public function earnLeaveIndex(Request $request): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $year = (int) $request->query('year', now()->year);
+        $earnLeaves = EarnLeave::with(['employee:id,employee_code,first_name,last_name,department_id', 'employee.department:id,name'])
+            ->where('company_id', $company->id)
+            ->where('year', $year)
+            ->orderByDesc('earned_days')
+            ->limit(100)
+            ->get();
+
+        return view('payroll.earn_leave', compact('company', 'year', 'earnLeaves'));
+    }
+
     public function calculateEarnLeave(Request $request): RedirectResponse
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
         $year = (int) $request->input('year', now()->year);
-        $employees = Employee::where('company_id', $company->id)->where('status', 'active')->get();
+        $employees = Employee::where('company_id', $company->id)->where('status', 'active')->get(['id']);
 
+        $presentCounts = DailyAttendance::where('company_id', $company->id)
+            ->whereYear('attendance_date', $year)
+            ->whereIn('status', ['present', 'late'])
+            ->selectRaw('employee_id, COUNT(*) as cnt')
+            ->groupBy('employee_id')
+            ->pluck('cnt', 'employee_id');
+
+        $now = now()->format('Y-m-d H:i:s');
+        $rows = [];
         foreach ($employees as $emp) {
-            $presentDays = DailyAttendance::where('employee_id', $emp->id)
-                ->whereYear('attendance_date', $year)
-                ->whereIn('status', ['present', 'late'])
-                ->count();
-
-            // Standard 18 working days = 1 earn leave day
-            $earned = round($presentDays / 18, 2);
-
-            EarnLeave::updateOrCreate(
-                ['employee_id' => $emp->id, 'year' => $year],
-                [
-                    'company_id' => $company->id,
-                    'present_days' => $presentDays,
-                    'earned_days' => $earned,
-                ]
-            );
+            $presentDays = (int) ($presentCounts[$emp->id] ?? 0);
+            $rows[] = [
+                'company_id' => $company->id,
+                'employee_id' => $emp->id,
+                'year' => $year,
+                'present_days' => $presentDays,
+                'earned_days' => round($presentDays / 18, 2),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
         }
 
-        return redirect()->route('leave.index')->with('success', "Earn leave calculated for {$year}.");
+        foreach (array_chunk($rows, 500) as $chunk) {
+            EarnLeave::upsert($chunk, ['employee_id', 'year'], ['company_id', 'present_days', 'earned_days', 'updated_at']);
+        }
+
+        return redirect()->route('payroll.earn-leave', ['year' => $year])->with('success', "Earn leave calculated for {$year} (" . count($rows) . " employees).");
     }
 
     public function maternityIndex(): View

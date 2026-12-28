@@ -122,7 +122,7 @@
             <div class="collapse treeview-menu {{ request()->routeIs('leave.*', 'maternity.*', 'movement.*') ? 'show' : '' }}" id="menuLeave">
                 @menuCan('leave.view')
                 <a class="nav-link menu-searchable {{ request()->routeIs('leave.*') ? 'active' : '' }}" href="{{ route('leave.index') }}">
-                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Leave &amp; Earn Leave</span>
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Leave Application &amp; Types</span>
                 </a>
                 @endmenuCan
                 @menuCan('maternity.manage')
@@ -160,6 +160,9 @@
                 @endmenuCan
                 <a class="nav-link menu-searchable {{ request()->routeIs('payroll.festival-bonus') ? 'active' : '' }}" href="{{ route('payroll.festival-bonus') }}">
                     <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Festival Bonus</span>
+                </a>
+                <a class="nav-link menu-searchable {{ request()->routeIs('payroll.earn-leave') ? 'active' : '' }}" href="{{ route('payroll.earn-leave') }}">
+                    <span class="nav-label"><i class="fa-regular fa-circle fa-2xs"></i> Earn Leave Process</span>
                 </a>
                 @menuCan('loans.view')
                 <a class="nav-link menu-searchable {{ request()->routeIs('loans.*') ? 'active' : '' }}" href="{{ route('loans.index') }}">

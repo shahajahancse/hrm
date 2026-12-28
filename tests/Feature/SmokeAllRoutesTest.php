@@ -59,6 +59,7 @@ class SmokeAllRoutesTest extends TestCase
             '/payroll',
             '/payroll/bank-advice',
             '/payroll/festival-bonus',
+            '/payroll/earn-leave',
             '/payroll/production',
             '/payroll/settings',
             '/loans',
