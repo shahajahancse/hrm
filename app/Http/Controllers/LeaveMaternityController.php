@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\DailyAttendance;
 use App\Models\EarnLeave;
 use App\Models\Employee;
+use App\Models\Holiday;
 use App\Models\LeaveApplication;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\MaternityRecord;
+use App\Models\SalarySheet;
 use App\Services\CompanyPermissionService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -332,10 +334,78 @@ class LeaveMaternityController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
+        $mlType = LeaveType::where('company_id', $company->id)->where('code', 'ml')->first();
+        $employees = Employee::where('company_id', $company->id)
+            ->where('status', 'active')
+            ->where(fn ($q) => $q->where('gender', 'female')->orWhereNull('gender'))
+            ->orderBy('employee_code')
+            ->limit(100)
+            ->get(['id', 'employee_code', 'first_name', 'last_name', 'gender', 'marital_status', 'gross_salary']);
+
         return view('leave.maternity', [
             'company' => $company,
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
-            'records' => MaternityRecord::with('employee')->where('company_id', $company->id)->latest()->get(),
+            'employees' => $employees,
+            'mlDays' => (int) ($mlType?->annual_days ?? 112),
+            'records' => MaternityRecord::with(['employee.department:id,name', 'employee.designation:id,name'])
+                ->where('company_id', $company->id)
+                ->latest()
+                ->get(),
+        ]);
+    }
+
+    public function maternityCalculate(Request $request): JsonResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $empId = (int) $request->query('employee_id');
+        $probable = $request->query('expected_delivery_date');
+        if (! $empId || ! $probable) {
+            return response()->json(['error' => 'Employee and probable delivery date are required.'], 422);
+        }
+
+        $employee = Employee::with('shift.schedule')->where('company_id', $company->id)->findOrFail($empId);
+        if ($employee->gender && strtolower($employee->gender) !== 'female') {
+            return response()->json(['error' => 'Maternity leave is only applicable for female employees.'], 422);
+        }
+        if ($employee->marital_status && strtolower($employee->marital_status) !== 'married') {
+            return response()->json(['error' => 'Employee marital status must be Married for Maternity Benefit.'], 422);
+        }
+
+        $mlType = LeaveType::where('company_id', $company->id)->where('code', 'ml')->first();
+        $lvMl = (int) ($mlType?->annual_days ?? 112);
+        $halfMl = (int) floor($lvMl / 2);
+        $probableDate = Carbon::parse($probable);
+        $startDate = $probableDate->copy()->subDays(max(0, $halfMl - 1));
+        $endDate = $probableDate->copy()->addDays($halfMl);
+
+        $firstPayDate = $this->shiftInstallmentDate($company->id, $employee, $startDate->copy()->subDay(), -1);
+        $secondPayDate = $this->shiftInstallmentDate($company->id, $employee, $endDate->copy()->addDay(), 1);
+
+        $prevMonth = $startDate->copy()->subMonth()->format('Y-m');
+        $payroll = SalarySheet::where('employee_id', $employee->id)
+            ->where('salary_month', $prevMonth)
+            ->first()
+            ?? SalarySheet::where('employee_id', $employee->id)->latest('id')->first();
+
+        $prevSalary = (float) ($payroll?->gross_salary ?? $employee->gross_salary ?? 0);
+        $attnBonus = (float) ($payroll?->attendance_bonus ?? 0);
+        $festBonus = 0.0;
+        $perDay = ($prevSalary + $attnBonus) > 0 ? (($prevSalary + $attnBonus) / 30) : 0;
+        $instAmount = round($perDay * $halfMl, 2);
+
+        return response()->json([
+            'lv_ml' => $lvMl,
+            'half_ml' => $halfMl,
+            'leave_start_date' => $startDate->format('Y-m-d'),
+            'leave_end_date' => $endDate->format('Y-m-d'),
+            'first_installment_date' => $firstPayDate->format('Y-m-d'),
+            'second_installment_date' => $secondPayDate->format('Y-m-d'),
+            'prev_month_salary' => $prevSalary,
+            'attn_bonus' => $attnBonus,
+            'festival_bonus' => $festBonus,
+            'first_installment_amount' => $instAmount,
+            'second_installment_amount' => $instAmount,
         ]);
     }
 
@@ -346,6 +416,7 @@ class LeaveMaternityController extends Controller
 
         $validated = $request->validate([
             'employee_id' => ['required', Rule::exists('employees', 'id')->where('company_id', $company->id)],
+            'inform_date' => ['nullable', 'date'],
             'expected_delivery_date' => ['nullable', 'date'],
             'leave_start_date' => ['required', 'date'],
             'leave_end_date' => ['required', 'date', 'after_or_equal:leave_start_date'],
@@ -353,13 +424,131 @@ class LeaveMaternityController extends Controller
             'first_installment_date' => ['nullable', 'date'],
             'second_installment_amount' => ['nullable', 'numeric', 'min:0'],
             'second_installment_date' => ['nullable', 'date'],
+            'pay_day' => ['nullable', 'integer', 'min:0'],
+            'total_pay_day' => ['nullable', 'integer', 'min:0'],
+            'prev_month_salary' => ['nullable', 'numeric', 'min:0'],
+            'attn_bonus' => ['nullable', 'numeric', 'min:0'],
+            'festival_bonus' => ['nullable', 'numeric', 'min:0'],
+            'other_benefit' => ['nullable', 'numeric', 'min:0'],
             'remarks' => ['nullable', 'string'],
         ]);
 
-        MaternityRecord::create(['company_id' => $company->id, ...$validated]);
-        $this->permissionService->audit('maternity.created', "Maternity record created for employee #{$validated['employee_id']}");
+        $employee = Employee::findOrFail($validated['employee_id']);
+        if ($employee->gender && strtolower($employee->gender) !== 'female') {
+            return back()->withInput()->with('error', 'Maternity leave is only applicable for female employees.');
+        }
+        if ($employee->marital_status && strtolower($employee->marital_status) !== 'married') {
+            return back()->withInput()->with('error', 'Employee marital status must be Married for Maternity Benefit.');
+        }
 
-        return redirect()->route('maternity.index')->with('success', 'Maternity entry saved.');
+        if ($this->hasOverlappingLeave($employee->id, $validated['leave_start_date'], $validated['leave_end_date'])) {
+            return back()->withInput()->with('error', "Overlapping leave already exists between {$validated['leave_start_date']} and {$validated['leave_end_date']}.");
+        }
+
+        $mlType = LeaveType::firstOrCreate(
+            ['company_id' => $company->id, 'code' => 'ml'],
+            ['name' => 'Maternity Leave', 'annual_days' => 112, 'is_paid' => true]
+        );
+
+        $fromCarbon = Carbon::parse($validated['leave_start_date']);
+        $toCarbon = Carbon::parse($validated['leave_end_date']);
+        $totalDays = (int) ($validated['total_pay_day'] ?? ($fromCarbon->diffInDays($toCarbon) + 1));
+
+        $leaveApp = LeaveApplication::create([
+            'company_id' => $company->id,
+            'employee_id' => $employee->id,
+            'leave_type_id' => $mlType->id,
+            'from_date' => $validated['leave_start_date'],
+            'to_date' => $validated['leave_end_date'],
+            'total_days' => $totalDays,
+            'reason' => 'Maternity Leave' . (! empty($validated['expected_delivery_date']) ? ' (Probable Delivery: ' . $validated['expected_delivery_date'] . ')' : ''),
+            'is_manual_entry' => true,
+            'status' => 'approved',
+            'approved_by' => auth()->id(),
+            'approved_at' => now(),
+        ]);
+
+        $this->syncLeaveBalancesForSpan($company->id, $employee->id, $mlType->id, $fromCarbon, $toCarbon);
+
+        MaternityRecord::create([
+            'company_id' => $company->id,
+            'leave_application_id' => $leaveApp->id,
+            ...$validated,
+        ]);
+        $this->permissionService->audit('maternity.created', "Maternity record created for employee #{$employee->id}");
+
+        return redirect()->route('maternity.index')->with('success', 'Maternity entry & leave record saved.');
+    }
+
+    public function updateMaternity(Request $request, MaternityRecord $maternity): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $maternity->company_id !== $company->id, 403);
+
+        $validated = $request->validate([
+            'festival_bonus' => ['nullable', 'numeric', 'min:0'],
+            'festival_month' => ['nullable', 'string', 'max:20'],
+            'other_benefit' => ['nullable', 'numeric', 'min:0'],
+            'benefit_month' => ['nullable', 'string', 'max:20'],
+            'first_installment_amount' => ['nullable', 'numeric', 'min:0'],
+            'second_installment_amount' => ['nullable', 'numeric', 'min:0'],
+            'status' => ['required', Rule::in(['active', 'completed'])],
+        ]);
+
+        $maternity->update($validated);
+
+        return redirect()->route('maternity.index')->with('success', 'Maternity benefit details updated.');
+    }
+
+    public function destroyMaternity(MaternityRecord $maternity): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $maternity->company_id !== $company->id, 403);
+
+        if ($maternity->leave_application_id) {
+            $app = LeaveApplication::find($maternity->leave_application_id);
+            if ($app) {
+                $from = $app->from_date->copy();
+                $to = $app->to_date->copy();
+                $typeId = (int) $app->leave_type_id;
+                $empId = (int) $app->employee_id;
+                $app->delete();
+                $this->syncLeaveBalancesForSpan($company->id, $empId, $typeId, $from, $to);
+            }
+        }
+
+        $maternity->delete();
+
+        return redirect()->route('maternity.index')->with('success', 'Maternity record & linked leave deleted.');
+    }
+
+    public function maternityPrint(MaternityRecord $maternity, int $installment): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $maternity->company_id !== $company->id || ! in_array($installment, [1, 2], true), 403);
+
+        $maternity->load(['employee.department', 'employee.section', 'employee.line', 'employee.designation']);
+
+        return view('leave.maternity_print', [
+            'company' => $company,
+            'record' => $maternity,
+            'installment' => $installment,
+        ]);
+    }
+
+    private function shiftInstallmentDate(int $companyId, Employee $employee, Carbon $date, int $step): Carbon
+    {
+        $offDay = $employee->weekly_off_day ?: 'Fri';
+        for ($i = 0; $i < 10; $i++) {
+            $isHoliday = Holiday::where('company_id', $companyId)->whereDate('holiday_date', $date->toDateString())->exists();
+            $isWeekend = strtolower($date->format('D')) === strtolower($offDay);
+            if (! $isHoliday && ! $isWeekend) {
+                break;
+            }
+            $date->addDays($step);
+        }
+
+        return $date;
     }
 
     public function balance(Request $request, Employee $employee): JsonResponse

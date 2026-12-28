@@ -500,4 +500,87 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $this->assertEquals(0.0, (float) $bal2026->fresh()->used_days);
         $this->assertEquals(0.0, (float) $bal2027->fresh()->used_days);
     }
+
+    public function test_garments_maternity_calculation_leave_sync_and_print(): void
+    {
+        $company = Company::create(['name' => 'Garments Mat Co', 'code' => 'GM-01', 'industry_type' => Company::INDUSTRY_GARMENTS]);
+        $perms = collect(['maternity.manage', 'leave.view'])->map(fn ($n) => Permission::firstOrCreate(['name' => $n, 'guard_name' => 'web']));
+        app(CompanyPermissionService::class)->syncCompanyPermissions($company, $perms->pluck('id')->all());
+        $role = Role::create(['company_id' => $company->id, 'name' => 'Admin', 'guard_name' => 'web']);
+        $role->syncPermissions($perms->pluck('id')->all());
+        $user = User::factory()->create(['company_id' => $company->id, 'is_active' => true]);
+        $user->assignRole($role);
+
+        $emp = Employee::create([
+            'company_id' => $company->id,
+            'employee_code' => 'MAT-01',
+            'first_name' => 'Farhana',
+            'gender' => 'female',
+            'marital_status' => 'married',
+            'gross_salary' => 15000,
+            'weekly_off_day' => 'Fri',
+            'join_date' => '2025-01-01',
+            'status' => 'active',
+        ]);
+
+        $ml = \App\Models\LeaveType::create([
+            'company_id' => $company->id,
+            'name' => 'Maternity Leave',
+            'code' => 'ml',
+            'annual_days' => 112,
+            'is_paid' => true,
+        ]);
+
+        // 1. Auto-calculate from probable delivery date 2026-07-01
+        $calc = $this->actingAs($user)
+            ->getJson(route('maternity.calculate', [
+                'employee_id' => $emp->id,
+                'expected_delivery_date' => '2026-07-01',
+            ]))
+            ->assertOk()
+            ->json();
+
+        $this->assertEquals(112, $calc['lv_ml']);
+        $this->assertEquals(56, $calc['half_ml']);
+        $this->assertEquals('2026-05-07', $calc['leave_start_date']);
+        $this->assertEquals('2026-08-26', $calc['leave_end_date']);
+        $this->assertEquals(28000.0, (float) $calc['first_installment_amount']);
+
+        // 2. Save maternity entry -> auto-creates approved ML LeaveApplication & updates LeaveBalance
+        $this->actingAs($user)
+            ->post(route('maternity.store'), [
+                'employee_id' => $emp->id,
+                'inform_date' => '2026-05-01',
+                'expected_delivery_date' => '2026-07-01',
+                'leave_start_date' => $calc['leave_start_date'],
+                'leave_end_date' => $calc['leave_end_date'],
+                'first_installment_date' => $calc['first_installment_date'],
+                'second_installment_date' => $calc['second_installment_date'],
+                'pay_day' => $calc['half_ml'],
+                'total_pay_day' => $calc['lv_ml'],
+                'prev_month_salary' => 15000,
+                'attn_bonus' => 0,
+                'first_installment_amount' => $calc['first_installment_amount'],
+                'second_installment_amount' => $calc['second_installment_amount'],
+            ])
+            ->assertRedirect(route('maternity.index'))
+            ->assertSessionHas('success');
+
+        $mat = \App\Models\MaternityRecord::where('employee_id', $emp->id)->firstOrFail();
+        $this->assertNotNull($mat->leave_application_id);
+        $bal = \App\Models\LeaveBalance::where('employee_id', $emp->id)->where('leave_type_id', $ml->id)->where('year', 2026)->firstOrFail();
+        $this->assertEquals(112.0, (float) $bal->used_days);
+
+        // 3. Printable 1st & 2nd Installment vouchers
+        $this->actingAs($user)->get(route('maternity.print', [$mat, 1]))->assertOk()->assertSee('1ST INSTALLMENT');
+        $this->actingAs($user)->get(route('maternity.print', [$mat, 2]))->assertOk()->assertSee('2ND INSTALLMENT');
+
+        // 4. Delete maternity record -> deletes linked ML leave & restores balance
+        $this->actingAs($user)
+            ->delete(route('maternity.destroy', $mat))
+            ->assertRedirect(route('maternity.index'));
+
+        $this->assertEquals(0.0, (float) $bal->fresh()->used_days);
+        $this->assertDatabaseMissing('leave_applications', ['id' => $mat->leave_application_id]);
+    }
 }

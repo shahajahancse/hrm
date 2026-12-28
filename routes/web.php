@@ -175,7 +175,11 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('company.can:maternity.manage')->group(function () {
         Route::get('/maternity', [LeaveMaternityController::class, 'maternityIndex'])->name('maternity.index');
+        Route::get('/maternity/calculate', [LeaveMaternityController::class, 'maternityCalculate'])->name('maternity.calculate');
         Route::post('/maternity', [LeaveMaternityController::class, 'storeMaternity'])->name('maternity.store');
+        Route::put('/maternity/{maternity}', [LeaveMaternityController::class, 'updateMaternity'])->name('maternity.update');
+        Route::delete('/maternity/{maternity}', [LeaveMaternityController::class, 'destroyMaternity'])->name('maternity.destroy');
+        Route::get('/maternity/{maternity}/print/{installment}', [LeaveMaternityController::class, 'maternityPrint'])->name('maternity.print');
     });
 
     // Phase 2: Movement & Gate Pass
