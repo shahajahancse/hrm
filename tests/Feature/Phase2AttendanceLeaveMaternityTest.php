@@ -128,6 +128,18 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $this->assertDatabaseHas('leave_applications', ['employee_id' => $emp->id, 'status' => 'approved', 'is_manual_entry' => true]);
         $this->assertDatabaseHas('leave_balances', ['employee_id' => $emp->id, 'leave_type_id' => $leaveType->id, 'used_days' => 2.00]);
 
+        // Duplicate / overlapping leave on same dates must be blocked
+        $this->actingAs($user)
+            ->post(route('leave.apply'), [
+                'employee_id' => $emp->id,
+                'leave_type_id' => $leaveType->id,
+                'from_date' => '2026-12-16',
+                'to_date' => '2026-12-17',
+                'is_manual_entry' => 1,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
         // Maternity Entry
         $this->actingAs($user)
             ->post(route('maternity.store'), [

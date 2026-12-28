@@ -119,6 +119,22 @@ class LeaveMaternityController extends Controller
 
         $days = Carbon::parse($validated['from_date'])->diffInDays(Carbon::parse($validated['to_date'])) + 1;
 
+        if ($this->hasOverlappingLeave((int) $validated['employee_id'], $validated['from_date'], $validated['to_date'])) {
+            return redirect()->route('leave.index', ['employee_id' => $validated['employee_id']])
+                ->with('error', "Duplicate/overlapping leave already exists between {$validated['from_date']} and {$validated['to_date']}.");
+        }
+
+        $leaveType = LeaveType::find($validated['leave_type_id']);
+        if ($leaveType && $leaveType->is_paid) {
+            $emp = Employee::findOrFail($validated['employee_id']);
+            $bal = collect($this->buildEmployeeLeaveBalances($company->id, $emp, Carbon::parse($validated['from_date'])->year))
+                ->firstWhere('code', $leaveType->code);
+            if ($bal && $days > $bal['remaining']) {
+                return redirect()->route('leave.index', ['employee_id' => $validated['employee_id']])
+                    ->with('error', "Insufficient {$leaveType->name} balance (Remaining: {$bal['remaining']}d, Requested: {$days}d).");
+            }
+        }
+
         $app = LeaveApplication::create([
             'company_id' => $company->id,
             'employee_id' => $validated['employee_id'],
@@ -154,11 +170,17 @@ class LeaveMaternityController extends Controller
             'reason' => ['nullable', 'string'],
         ]);
 
+        $days = Carbon::parse($validated['from_date'])->diffInDays(Carbon::parse($validated['to_date'])) + 1;
+
+        if ($this->hasOverlappingLeave((int) $application->employee_id, $validated['from_date'], $validated['to_date'], $application->id)) {
+            return redirect()->route('leave.index', ['employee_id' => $application->employee_id])
+                ->with('error', "Duplicate/overlapping leave already exists between {$validated['from_date']} and {$validated['to_date']}.");
+        }
+
         if ($application->status === 'approved') {
             $this->restoreLeaveBalance($application);
         }
 
-        $days = Carbon::parse($validated['from_date'])->diffInDays(Carbon::parse($validated['to_date'])) + 1;
         $application->update([
             'leave_type_id' => $validated['leave_type_id'],
             'from_date' => $validated['from_date'],
@@ -417,5 +439,15 @@ class LeaveMaternityController extends Controller
             $newUsed = max(0, (float) $balance->used_days - (float) $app->total_days);
             $balance->update(['used_days' => $newUsed]);
         }
+    }
+
+    private function hasOverlappingLeave(int $employeeId, string $fromDate, string $toDate, ?int $ignoreId = null): bool
+    {
+        return LeaveApplication::where('employee_id', $employeeId)
+            ->where('status', '!=', 'rejected')
+            ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+            ->whereDate('from_date', '<=', $toDate)
+            ->whereDate('to_date', '>=', $fromDate)
+            ->exists();
     }
 }
