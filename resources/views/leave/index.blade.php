@@ -157,30 +157,40 @@ document.addEventListener('DOMContentLoaded', function () {
     const fromInput = document.getElementById('lvFrom');
     const balBox = document.getElementById('leaveBalanceBox');
     const listBox = document.getElementById('empLeaveListBox');
+    const currentYear = new Date().getFullYear();
+    let activeBalanceYear = currentYear;
 
-    function selectedBalanceYear() {
-        const val = fromInput?.value || '';
-        return /^\d{4}/.test(val) ? val.slice(0, 4) : '';
+    function buildYearOptions(selectedYr) {
+        const years = [currentYear - 1, currentYear, currentYear + 1];
+        if (!years.includes(Number(selectedYr))) years.push(Number(selectedYr));
+        years.sort((a, b) => a - b);
+        return years.map(y => `<option value="${y}" ${Number(selectedYr) === y ? 'selected' : ''}>${y}</option>`).join('');
     }
 
-    async function loadLeaveBalance(empId) {
+    async function loadLeaveBalance(empId, yearOverride) {
         if (!empId || !balBox) return;
+        if (yearOverride) activeBalanceYear = Number(yearOverride);
         balBox.classList.remove('d-none');
         balBox.innerHTML = '<span class="text-muted">Checking balance...</span>';
         if (listBox) { listBox.classList.add('d-none'); listBox.innerHTML = ''; }
         try {
-            const yr = selectedBalanceYear();
-            const res = await fetch(`/leave/balance/${empId}` + (yr ? `?year=${yr}` : ''));
+            const res = await fetch(`/leave/balance/${empId}?year=${activeBalanceYear}`);
             if (!res.ok) return;
             const data = await res.json();
             if (!data.balances || !data.balances.length) {
                 balBox.innerHTML = '<span class="text-muted">No leave types configured.</span>';
                 return;
             }
-            balBox.innerHTML = '<div class="fw-semibold text-primary mb-1">Leave Balance (' + data.year + '):</div>' +
+            balBox.innerHTML = '<div class="d-flex align-items-center justify-content-between mb-1">' +
+                '<span class="fw-semibold text-primary">Leave Balance (' + data.year + '):</span>' +
+                '<select id="lvBalYear" class="form-select form-select-sm py-0" style="width:auto;font-size:11px;">' + buildYearOptions(data.year) + '</select>' +
+                '</div>' +
                 '<div class="d-flex flex-wrap gap-2">' +
                 data.balances.map(b => `<span class="badge bg-white text-dark border">${b.code}: <strong>${b.remaining}</strong>/${b.allocated} (Used ${b.used})</span>`).join('') +
                 '</div>';
+            document.getElementById('lvBalYear')?.addEventListener('change', function () {
+                loadLeaveBalance(empId, this.value);
+            });
 
             if (listBox && data.applications && data.applications.length) {
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -224,7 +234,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (empSelect.value) loadLeaveBalance(empSelect.value);
         empSelect.addEventListener('change', () => loadLeaveBalance(empSelect.value));
         if (fromInput) {
-            fromInput.addEventListener('change', () => { if (empSelect.value) loadLeaveBalance(empSelect.value); });
+            fromInput.addEventListener('change', () => {
+                const yr = /^\d{4}/.test(fromInput.value) ? Number(fromInput.value.slice(0, 4)) : null;
+                if (empSelect.value) loadLeaveBalance(empSelect.value, yr);
+            });
         }
         window.addEventListener('load', function () {
             if (window.jQuery) {
