@@ -11,7 +11,7 @@
                 <form action="{{ route('leave.apply') }}" method="POST" id="leaveApplyForm">@csrf
                     <div class="mb-2"><label class="form-label small">Employee *</label>
                         <select name="employee_id" id="lvEmp" class="form-select form-select-sm select2-employee" required>
-                            @foreach($employees as $e)<option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
+                            @foreach($employees as $e)<option value="{{ $e->id }}" @selected(($selectedEmployeeId ?? null) == $e->id)>{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                         </select>
                     </div>
                     <div id="leaveBalanceBox" class="border rounded p-2 bg-light mb-2 small d-none"></div>
@@ -27,7 +27,7 @@
                     <div class="mb-2"><label class="form-label small">Reason</label><input type="text" name="reason" id="lvReason" class="form-control form-control-sm"></div>
                     @companyCan('leave.manual')
                         <div class="form-check mb-2">
-                            <input type="checkbox" name="is_manual_entry" value="1" class="form-check-input" id="manualLeave">
+                            <input type="checkbox" name="is_manual_entry" value="1" class="form-check-input" id="manualLeave" checked>
                             <label class="form-check-label small fw-semibold text-primary" for="manualLeave">Manual Leave Entry (Auto-Approve)</label>
                         </div>
                     @endcompanyCan

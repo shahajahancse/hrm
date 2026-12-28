@@ -21,15 +21,25 @@ class LeaveMaternityController extends Controller
 {
     public function __construct(private readonly CompanyPermissionService $permissionService) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
+        $selectedEmployeeId = $request->query('employee_id');
+        $employees = Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']);
+        if ($selectedEmployeeId && ! $employees->contains('id', (int) $selectedEmployeeId)) {
+            $extra = Employee::where('company_id', $company->id)->find($selectedEmployeeId, ['id', 'employee_code', 'first_name', 'last_name']);
+            if ($extra) {
+                $employees->prepend($extra);
+            }
+        }
+
         return view('leave.index', [
             'company' => $company,
             'leaveTypes' => LeaveType::where('company_id', $company->id)->orderBy('name')->get(['id', 'name', 'code', 'annual_days', 'is_paid']),
-            'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
+            'employees' => $employees,
+            'selectedEmployeeId' => $selectedEmployeeId,
         ]);
     }
 
@@ -129,7 +139,7 @@ class LeaveMaternityController extends Controller
 
         $this->permissionService->audit('leave.created', "Leave application #{$app->id} ({$days}d)");
 
-        return redirect()->route('leave.index')->with('success', $isManual ? 'Manual leave recorded & approved.' : 'Leave application submitted.');
+        return redirect()->route('leave.index', ['employee_id' => $validated['employee_id']])->with('success', $isManual ? 'Manual leave recorded & approved.' : 'Leave application submitted (pending approval).');
     }
 
     public function approve(LeaveApplication $application): RedirectResponse
