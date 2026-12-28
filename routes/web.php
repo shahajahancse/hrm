@@ -146,6 +146,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/attendance/process', [AttendanceController::class, 'process'])->name('attendance.process');
         Route::post('/attendance/replace-duty', [AttendanceController::class, 'storeReplaceDuty'])->name('attendance.replace-duty.store');
         Route::delete('/attendance/replace-duty/{dutyReplacement}', [AttendanceController::class, 'destroyReplaceDuty'])->name('attendance.replace-duty.destroy');
+        Route::post('/attendance/day-replace', [AttendanceController::class, 'storeDayReplace'])->name('attendance.day-replace.store');
+        Route::delete('/attendance/day-replace/{dayReplacement}', [AttendanceController::class, 'destroyDayReplace'])->name('attendance.day-replace.destroy');
     });
     Route::middleware('company.can:attendance.manual')->group(function () {
         Route::post('/attendance/manual', [AttendanceController::class, 'manualStore'])->name('attendance.manual');

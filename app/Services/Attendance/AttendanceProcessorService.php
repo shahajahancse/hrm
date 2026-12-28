@@ -4,6 +4,7 @@ namespace App\Services\Attendance;
 
 use App\Models\Company;
 use App\Models\DailyAttendance;
+use App\Models\DayReplacement;
 use App\Models\DutyReplacement;
 use App\Models\Employee;
 use App\Models\Holiday;
@@ -90,6 +91,10 @@ class AttendanceProcessorService
             ->get()
             ->keyBy('replacement_employee_id');
 
+        $dayReplacements = DayReplacement::where('company_id', $company->id)
+            ->where(fn ($q) => $q->whereDate('working_date', $targetDate)->orWhereDate('off_date', $targetDate))
+            ->get();
+
         $now = now()->format('Y-m-d H:i:s');
         $upsertRows = [];
         $processedLogIds = [];
@@ -126,7 +131,11 @@ class AttendanceProcessorService
             $inTime = $this->resolveInPunch($empLogs, $targetDate, $shift);
             $outTime = $this->resolveOutPunch($empLogs, $targetDate, $shift, $inTime);
 
-            $isEmployeeOffDay = ! empty($employee->weekly_off_day)
+            $isGeneralDutyDay = $dayReplacements->contains(fn ($dr) => $dr->working_date->toDateString() === $targetDate && $dr->matchesEmployee($employee));
+            $isReplacedOffDay = $dayReplacements->contains(fn ($dr) => $dr->off_date->toDateString() === $targetDate && $dr->matchesEmployee($employee));
+
+            $isEmployeeOffDay = ! $isGeneralDutyDay
+                && ! empty($employee->weekly_off_day)
                 && Carbon::parse($targetDate)->format('D') === $employee->weekly_off_day;
 
             if ($onLeave) {
@@ -134,8 +143,8 @@ class AttendanceProcessorService
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;
-            } elseif ($isHoliday || $roster?->is_off_day || ($isEmployeeOffDay && ! $inTime)) {
-                $status = ($roster?->is_off_day || $isEmployeeOffDay) ? 'weekend' : 'holiday';
+            } elseif ($isHoliday || $isReplacedOffDay || $roster?->is_off_day || ($isEmployeeOffDay && ! $inTime)) {
+                $status = ($isHoliday || $isReplacedOffDay) ? 'holiday' : 'weekend';
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;

@@ -6,6 +6,7 @@ use App\Models\BiometricDevice;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\DailyAttendance;
+use App\Models\DayReplacement;
 use App\Models\Department;
 use App\Models\DutyReplacement;
 use App\Models\Employee;
@@ -331,8 +332,58 @@ class AttendanceController extends Controller
             ->get();
 
         $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'start_time', 'end_time']);
+        $dayReplacements = DayReplacement::with(['unit:id,name', 'branch:id,name', 'department:id,name', 'section:id,name', 'line:id,name'])
+            ->where('company_id', $company->id)
+            ->orderByDesc('working_date')
+            ->limit(100)
+            ->get();
+        $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'department_id']);
+        $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'section_id']);
 
-        return view('attendance.replace_duty', compact('company', 'replacements', 'shifts'));
+        return view('attendance.replace_duty', compact(
+            'company', 'replacements', 'shifts', 'dayReplacements',
+            'units', 'branches', 'departments', 'sections', 'lines'
+        ));
+    }
+
+    public function storeDayReplace(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'working_date' => ['required', 'date'],
+            'off_date' => ['required', 'date', 'different:working_date'],
+            'unit_id' => ['nullable', Rule::exists('units', 'id')->where('company_id', $company->id)],
+            'branch_id' => ['nullable', Rule::exists('branches', 'id')->where('company_id', $company->id)],
+            'department_id' => ['nullable', Rule::exists('departments', 'id')->where('company_id', $company->id)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('company_id', $company->id)],
+            'line_id' => ['nullable', Rule::exists('lines', 'id')->where('company_id', $company->id)],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        DayReplacement::create([
+            'company_id' => $company->id,
+            ...$validated,
+            'created_by' => auth()->id(),
+        ]);
+
+        $this->permissionService->audit('attendance.day_replace', "General Duty {$validated['working_date']} <-> Off {$validated['off_date']}");
+
+        return redirect()->route('attendance.replace-duty', ['tab' => 'tabDayReplace'])->with('success', 'Day Replace (General Duty) saved.');
+    }
+
+    public function destroyDayReplace(DayReplacement $dayReplacement): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $dayReplacement->company_id !== $company->id, 403);
+
+        $dayReplacement->delete();
+
+        return redirect()->route('attendance.replace-duty', ['tab' => 'tabDayReplace'])->with('success', 'Day Replace removed.');
     }
 
     public function storeReplaceDuty(Request $request): RedirectResponse

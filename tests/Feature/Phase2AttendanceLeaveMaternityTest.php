@@ -421,5 +421,17 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
         $friOffEmp->refresh();
         $this->assertEquals($newShift->id, $friOffEmp->shift_id);
         $this->assertEquals('Sun', $friOffEmp->weekly_off_day);
+
+        // 7. Day Replace (General Duty): Friday 2026-12-18 worked as General Duty in exchange for Wednesday 2026-12-23 off
+        \App\Models\DayReplacement::create([
+            'company_id' => $company->id,
+            'working_date' => '2026-12-18', // Friday
+            'off_date' => '2026-12-23',     // Wednesday
+            'reason' => 'Eid General Duty',
+        ]);
+        app(AttendanceProcessorService::class)->processDate($company, '2026-12-18');
+        app(AttendanceProcessorService::class)->processDate($company, '2026-12-23');
+        $this->assertEquals('absent', DailyAttendance::where('employee_id', $monOffEmp->id)->whereDate('attendance_date', '2026-12-18')->firstOrFail()->status);
+        $this->assertEquals('holiday', DailyAttendance::where('employee_id', $monOffEmp->id)->whereDate('attendance_date', '2026-12-23')->firstOrFail()->status);
     }
 }
