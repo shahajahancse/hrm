@@ -261,7 +261,7 @@ class LeaveMaternityController extends Controller
         return response()->json([
             'employee' => ['id' => $employee->id, 'code' => $employee->employee_code, 'name' => $employee->full_name],
             'year' => now()->year,
-            'balances' => $this->buildEmployeeLeaveBalances($company->id, $employee->id, now()->year),
+            'balances' => $this->buildEmployeeLeaveBalances($company->id, $employee, now()->year),
         ]);
     }
 
@@ -285,7 +285,7 @@ class LeaveMaternityController extends Controller
         $toDate = $request->query('to_date') ?: $fromDate;
         $days = Carbon::parse($fromDate)->diffInDays(Carbon::parse($toDate)) + 1;
         $reason = (string) $request->query('reason', '');
-        $balances = $this->buildEmployeeLeaveBalances($company->id, $employee->id, Carbon::parse($fromDate)->year);
+        $balances = $this->buildEmployeeLeaveBalances($company->id, $employee, Carbon::parse($fromDate)->year);
 
         return view('leave.application_form', compact('company', 'employee', 'leaveType', 'fromDate', 'toDate', 'days', 'reason', 'balances'));
     }
@@ -293,10 +293,15 @@ class LeaveMaternityController extends Controller
     /**
      * @return array<int, array{code: string, name: string, allocated: float, used: float, remaining: float}>
      */
-    private function buildEmployeeLeaveBalances(int $companyId, int $employeeId, int $year): array
+    private function buildEmployeeLeaveBalances(int $companyId, Employee $employee, int $year): array
     {
-        $types = LeaveType::where('company_id', $companyId)->orderBy('name')->get();
-        $stored = LeaveBalance::where('employee_id', $employeeId)->where('year', $year)->get()->keyBy('leave_type_id');
+        $types = LeaveType::where('company_id', $companyId)->orderBy('name')->get()
+            ->reject(function (LeaveType $lt) use ($employee) {
+                $isMaternity = strtolower($lt->code) === 'ml' || str_contains(strtolower($lt->name), 'matern');
+
+                return $isMaternity && $employee->gender === 'male';
+            });
+        $stored = LeaveBalance::where('employee_id', $employee->id)->where('year', $year)->get()->keyBy('leave_type_id');
 
         return $types->map(function (LeaveType $lt) use ($stored) {
             $bal = $stored->get($lt->id);
