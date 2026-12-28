@@ -90,6 +90,7 @@
         <i class="fa-solid fa-file-lines me-1"></i> View Reports
     </a>
 </div>
+<iframe id="leavePrintFrame" class="d-none" title="Leave Form Print"></iframe>
 
 <!-- Edit Leave Type Modal -->
 <div class="modal fade" id="editLeaveTypeModal" tabindex="-1">
@@ -157,6 +158,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     document.getElementById('btnPrintLeaveForm')?.addEventListener('click', function () {
+        const btn = this;
         const params = new URLSearchParams({
             employee_id: empSelect?.value || '',
             leave_type_id: document.getElementById('lvType')?.value || '',
@@ -164,7 +166,15 @@ document.addEventListener('DOMContentLoaded', function () {
             to_date: document.getElementById('lvTo')?.value || '',
             reason: document.getElementById('lvReason')?.value || '',
         });
-        window.open("{{ route('leave.application-form', [], false) }}?" + params.toString(), '_blank');
+        const frame = document.getElementById('leavePrintFrame');
+        if (!frame) return;
+        btn.disabled = true;
+        frame.onload = function () {
+            btn.disabled = false;
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        };
+        frame.src = "{{ route('leave.application-form', [], false) }}?" + params.toString();
     });
 
     document.querySelectorAll('.btn-edit-lt').forEach(function (btn) {
