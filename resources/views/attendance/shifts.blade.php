@@ -185,30 +185,34 @@
         <input type="hidden" name="set_as_default_shift" value="1">
         <div class="row g-3">
             <div class="col-md-4">
-                <div class="card"><div class="card-header bg-white fw-semibold">Shift Change (Employee / Group)</div><div class="card-body">
-                        <div class="mb-2"><label class="form-label small">New Shift / Group</label>
-                            <select name="shift_id" class="form-select form-select-sm">
-                                <option value="">-- Keep Current Shift --</option>
-                                @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
+                <div class="card"><div class="card-header bg-white fw-semibold">Shift &amp; Off-Day Change</div><div class="card-body">
+                        <div class="border rounded p-2 bg-light mb-2">
+                            <div class="small fw-bold text-primary mb-1">1. New Shift / Off Day</div>
+                            <div class="mb-2"><label class="form-label small mb-0">New Shift / Group</label>
+                                <select name="shift_id" class="form-select form-select-sm">
+                                    <option value="">-- Keep Current Shift --</option>
+                                    @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ substr($s->start_time,0,5) }} - {{ substr($s->end_time,0,5) }})</option>@endforeach
+                                </select>
+                            </div>
+                            <div><label class="form-label small mb-0">New Weekly Off Day</label>
+                                <select name="weekly_off_day" class="form-select form-select-sm">
+                                    <option value="">-- Keep Current Off Day --</option>
+                                    @foreach(['Fri' => 'Friday', 'Sat' => 'Saturday', 'Sun' => 'Sunday', 'Mon' => 'Monday', 'Tue' => 'Tuesday', 'Wed' => 'Wednesday', 'Thu' => 'Thursday'] as $k => $lbl)
+                                        <option value="{{ $k }}">{{ $lbl }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="small fw-bold text-secondary mb-1">2. Select Target Employee / Group</div>
+                        <div class="mb-2"><label class="form-label small mb-0">Single Employee</label>
+                            <select name="employee_id" id="rosterSingleEmp" class="form-select form-select-sm select2-employee">
+                                <option value="">-- Search employee by code or name --</option>
                             </select>
                         </div>
-                        <div class="mb-2"><label class="form-label small">Weekly Off Day (Profile)</label>
-                            <select name="weekly_off_day" class="form-select form-select-sm">
-                                <option value="">-- Keep Current Off Day --</option>
-                                @foreach(['Fri' => 'Friday', 'Sat' => 'Saturday', 'Sun' => 'Sunday', 'Mon' => 'Monday', 'Tue' => 'Tuesday', 'Wed' => 'Wednesday', 'Thu' => 'Thursday'] as $k => $lbl)
-                                    <option value="{{ $k }}">{{ $lbl }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="mb-2"><label class="form-label small">From Current Shift (Optional)</label>
+                        <div class="mb-2"><label class="form-label small mb-0">Filter by Current Shift</label>
                             <select name="from_shift_id" id="rosterFromShift" class="form-select form-select-sm roster-filter">
                                 <option value="">-- All Current Shifts --</option>
                                 @foreach($shifts as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach
-                            </select>
-                        </div>
-                        <div class="mb-2"><label class="form-label small">Single Employee (Optional)</label>
-                            <select name="employee_id" id="rosterSingleEmp" class="form-select form-select-sm select2-employee">
-                                <option value="">-- Search employee by code or name --</option>
                             </select>
                         </div>
                         <div class="row g-2 mb-2">
@@ -237,7 +241,7 @@
                         </div>
                         @endif
 
-                        <button type="submit" id="btnAssignShift" class="btn btn-primary btn-sm w-100">Assign Shift</button>
+                        <button type="submit" id="btnAssignShift" class="btn btn-primary btn-sm w-100">Update Shift / Off Day</button>
                 </div></div>
             </div>
             <div class="col-md-8">
