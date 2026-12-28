@@ -36,6 +36,7 @@
                         <button type="button" id="btnPrintLeaveForm" class="btn btn-outline-dark btn-sm"><i class="fa-solid fa-print me-1"></i> Print / Download Form</button>
                     </div>
                 </form>
+                <div id="empLeaveListBox" class="border rounded p-2 bg-light mt-3 small d-none"></div>
             </div>
         </div>
     </div>
@@ -154,11 +155,13 @@
 document.addEventListener('DOMContentLoaded', function () {
     const empSelect = document.getElementById('lvEmp');
     const balBox = document.getElementById('leaveBalanceBox');
+    const listBox = document.getElementById('empLeaveListBox');
 
     async function loadLeaveBalance(empId) {
         if (!empId || !balBox) return;
         balBox.classList.remove('d-none');
         balBox.innerHTML = '<span class="text-muted">Checking balance...</span>';
+        if (listBox) { listBox.classList.add('d-none'); listBox.innerHTML = ''; }
         try {
             const res = await fetch(`/leave/balance/${empId}`);
             if (!res.ok) return;
@@ -167,14 +170,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 balBox.innerHTML = '<span class="text-muted">No leave types configured.</span>';
                 return;
             }
-            let html = '<div class="fw-semibold text-primary mb-1">Leave Balance (' + data.year + '):</div>' +
+            balBox.innerHTML = '<div class="fw-semibold text-primary mb-1">Leave Balance (' + data.year + '):</div>' +
                 '<div class="d-flex flex-wrap gap-2">' +
                 data.balances.map(b => `<span class="badge bg-white text-dark border">${b.code}: <strong>${b.remaining}</strong>/${b.allocated} (Used ${b.used})</span>`).join('') +
                 '</div>';
 
-            if (data.applications && data.applications.length) {
+            if (listBox && data.applications && data.applications.length) {
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-                html += '<div class="mt-2 pt-2 border-top"><div class="fw-semibold text-secondary mb-1">Employee Leave Entries (' + data.year + '):</div>' +
+                listBox.classList.remove('d-none');
+                listBox.innerHTML = '<div class="fw-semibold text-secondary mb-1">Employee Leave Entries (' + data.year + '):</div>' +
                     '<div class="table-responsive" style="max-height:160px;overflow-y:auto;"><table class="table table-bordered table-sm mb-0 bg-white no-datatable" style="font-size:11px;">' +
                     '<thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
                     data.applications.map(a => `
@@ -190,22 +194,20 @@ document.addEventListener('DOMContentLoaded', function () {
                             </td>
                         </tr>
                     `).join('') +
-                    '</tbody></table></div></div>';
-            }
+                    '</tbody></table></div>';
 
-            balBox.innerHTML = html;
-
-            balBox.querySelectorAll('.btn-edit-la').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    const a = JSON.parse(this.dataset.la);
-                    document.getElementById('editLeaveAppForm').action = `/leave/${a.id}`;
-                    document.getElementById('ela_type').value = a.leave_type_id;
-                    document.getElementById('ela_from').value = a.from_date;
-                    document.getElementById('ela_to').value = a.to_date;
-                    document.getElementById('ela_reason').value = a.reason || '';
-                    new bootstrap.Modal(document.getElementById('editLeaveAppModal')).show();
+                listBox.querySelectorAll('.btn-edit-la').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const a = JSON.parse(this.dataset.la);
+                        document.getElementById('editLeaveAppForm').action = `/leave/${a.id}`;
+                        document.getElementById('ela_type').value = a.leave_type_id;
+                        document.getElementById('ela_from').value = a.from_date;
+                        document.getElementById('ela_to').value = a.to_date;
+                        document.getElementById('ela_reason').value = a.reason || '';
+                        new bootstrap.Modal(document.getElementById('editLeaveAppModal')).show();
+                    });
                 });
-            });
+            }
         } catch (e) {
             balBox.classList.add('d-none');
         }
