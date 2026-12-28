@@ -91,19 +91,13 @@ class AttendanceController extends Controller
             ->limit(25)
             ->get(['id', 'employee_code', 'first_name', 'last_name']);
         $shifts = Shift::where('company_id', $company->id)->where('is_active', true)->get(['id', 'name']);
-        $summary = DailyAttendance::where('company_id', $company->id)
-            ->whereDate('attendance_date', $date)
-            ->selectRaw('status, count(*) as cnt')
-            ->groupBy('status')
-            ->pluck('cnt', 'status');
-
         $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $branches = Branch::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $sections = Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'department_id']);
         $lines = Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name', 'section_id']);
 
-        return view('attendance.index', compact('company', 'date', 'employees', 'shifts', 'summary', 'units', 'branches', 'departments', 'sections', 'lines'));
+        return view('attendance.index', compact('company', 'date', 'employees', 'shifts', 'units', 'branches', 'departments', 'sections', 'lines'));
     }
 
     public function uploadFile(Request $request, TextFileAttendanceAdapter $adapter): RedirectResponse

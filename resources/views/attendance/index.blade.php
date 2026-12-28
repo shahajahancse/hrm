@@ -109,82 +109,11 @@
     </div>
     @endcompanyCan
 </div>
-
-<div class="card">
-    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <span class="fw-semibold">Daily Attendance Sheet ({{ $date }})</span>
-            <span class="badge bg-success">Present: {{ $summary['present'] ?? 0 }}</span>
-            <span class="badge bg-warning text-dark">Late: {{ $summary['late'] ?? 0 }}</span>
-            <span class="badge bg-info text-dark">Weekend: {{ $summary['weekend'] ?? 0 }}</span>
-            <span class="badge bg-secondary">Leave: {{ $summary['leave'] ?? 0 }}</span>
-            <span class="badge bg-danger">Absent: {{ $summary['absent'] ?? 0 }}</span>
-        </div>
-        <div class="d-flex flex-wrap gap-1">
-            <a href="{{ route('reports.view', ['report' => 'daily_present_absent', 'from_date' => $date]) }}" target="_blank" class="btn btn-sm btn-outline-dark" title="Daily Printable Report">
-                <i class="fa-solid fa-print me-1"></i> Daily Report
-            </a>
-            <a href="{{ route('reports.view', ['report' => 'daily_attendance_summary', 'from_date' => $date]) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Dept/Line Summary">
-                <i class="fa-solid fa-table-list me-1"></i> Daily Summary
-            </a>
-            <a href="{{ route('reports.view', ['report' => 'continuous_present_ot', 'from_date' => \Carbon\Carbon::parse($date)->startOfMonth()->toDateString(), 'to_date' => $date]) }}" target="_blank" class="btn btn-sm btn-outline-info" title="Date-Between Continuous Report">
-                <i class="fa-solid fa-calendar-week me-1"></i> Date Between
-            </a>
-            <a href="{{ route('attendance.job-card', ['month' => substr($date, 0, 7)]) }}" target="_blank" class="btn btn-sm btn-outline-primary">
-                <i class="fa-solid fa-address-card me-1"></i> Job Card
-            </a>
-        </div>
-    </div>
-    <div class="card-body">
-        <table id="attnTable" class="table table-bordered table-striped table-sm w-100">
-            <thead>
-                <tr>
-                    <th style="width: 45px;">SL</th>
-                    <th>Code</th>
-                    <th>Employee</th>
-                    <th>Department</th>
-                    <th>Shift</th>
-                    <th>In Time</th>
-                    <th>Out Time</th>
-                    <th>Status</th>
-                    <th>Late (m)</th>
-                    <th>OT / EOT (Hr)</th>
-                    <th>Source</th>
-                    <th style="width: 45px;">Edit</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-    </div>
-</div>
 @endsection
 
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        $('#attnTable').DataTable({
-            processing: true,
-            serverSide: true,
-            searchDelay: 350,
-            pageLength: 25,
-            lengthMenu: [15, 25, 50, 100, 250],
-            ajax: "{{ route('attendance.index', ['date' => $date]) }}",
-            columns: [
-                { data: 'DT_RowIndex', name: 'DT_RowIndex', orderable: false, searchable: false },
-                { data: 'employee_code', name: 'employee_code', orderable: false },
-                { data: 'employee_name', name: 'employee_name', orderable: false },
-                { data: 'department_name', name: 'department_name', orderable: false, searchable: false },
-                { data: 'shift_name', name: 'shift_name', orderable: false, searchable: false },
-                { data: 'in_time', name: 'in_time' },
-                { data: 'out_time', name: 'out_time' },
-                { data: 'status', name: 'status' },
-                { data: 'late_minutes', name: 'late_minutes' },
-                { data: 'ot_eot', name: 'ot_eot', orderable: false, searchable: false },
-                { data: 'source_badge', name: 'is_manual', searchable: false },
-                { data: 'action', name: 'action', orderable: false, searchable: false }
-            ]
-        });
-
         const pDept = document.getElementById('procDept');
         const pSec = document.getElementById('procSec');
         const pLine = document.getElementById('procLine');
@@ -197,28 +126,6 @@
             const sId = this.value;
             Array.from(pLine?.options || []).forEach(o => { if (o.value) o.hidden = sId !== '' && o.dataset.section !== sId; });
             if (pLine?.selectedOptions[0]?.hidden) pLine.value = '';
-        });
-
-        document.getElementById('attnTable')?.addEventListener('click', function (e) {
-            const btn = e.target.closest('.btn-edit-attn');
-            if (!btn) return;
-            const d = JSON.parse(btn.dataset.attn);
-            const empSel = document.getElementById('ma_emp');
-            if (empSel) {
-                if (!empSel.querySelector(`option[value="${d.employee_id}"]`)) {
-                    empSel.add(new Option(d.employee_text, d.employee_id, true, true));
-                } else {
-                    empSel.value = d.employee_id;
-                }
-                if (window.jQuery) jQuery(empSel).trigger('change');
-            }
-            document.getElementById('ma_date').value = d.date || '';
-            document.getElementById('ma_status').value = d.status || 'present';
-            document.getElementById('ma_in').value = d.in_time || '';
-            document.getElementById('ma_out').value = d.out_time || '';
-            document.getElementById('ma_ot').value = d.ot_hours ?? 0;
-            document.getElementById('ma_eot').value = d.eot_hours ?? 0;
-            document.getElementById('manualAttnCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
     });
 </script>
