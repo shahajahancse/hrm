@@ -516,7 +516,6 @@ class Phase2AttendanceLeaveMaternityTest extends TestCase
             'employee_code' => 'MAT-01',
             'first_name' => 'Farhana',
             'gender' => 'female',
-            'marital_status' => 'married',
             'gross_salary' => 15000,
             'weekly_off_day' => 'Fri',
             'join_date' => '2025-01-01',

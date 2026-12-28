@@ -340,7 +340,7 @@ class LeaveMaternityController extends Controller
             ->where(fn ($q) => $q->where('gender', 'female')->orWhereNull('gender'))
             ->orderBy('employee_code')
             ->limit(100)
-            ->get(['id', 'employee_code', 'first_name', 'last_name', 'gender', 'marital_status', 'gross_salary']);
+            ->get(['id', 'employee_code', 'first_name', 'last_name', 'gender', 'gross_salary']);
 
         return view('leave.maternity', [
             'company' => $company,
