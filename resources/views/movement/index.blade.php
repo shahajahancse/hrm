@@ -14,6 +14,12 @@
                     <div class="col-3"><input type="time" name="out_time" class="form-control form-control-sm" required></div>
                     <div class="col-8"><input type="text" name="destination" class="form-control form-control-sm" placeholder="Destination *" required></div>
                     <div class="col-4"><button class="btn btn-primary btn-sm w-100">Save Movement</button></div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input type="checkbox" name="auto_approve" value="1" class="form-check-input" id="mvAutoApprove" checked>
+                            <label class="form-check-label small fw-semibold text-primary" for="mvAutoApprove">Auto-Approve</label>
+                        </div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -46,10 +52,27 @@
         </div>
 
         <div class="card"><div class="card-body">
-            <table class="table table-bordered table-sm"><thead><tr><th>Pass #</th><th>Date</th><th>Employee</th><th>Type</th></tr></thead>
-                <tbody>@foreach($gatePasses as $gp)<tr><td><code>{{ $gp->pass_number }}</code></td><td>{{ $gp->pass_date->format('Y-m-d') }}</td><td>{{ $gp->employee?->full_name }}</td><td>{{ ucfirst($gp->pass_type) }}</td></tr>@endforeach</tbody>
+            <table class="table table-bordered table-sm"><thead><tr><th>Pass #</th><th>Date</th><th>Employee</th><th>Type</th><th>Action</th></tr></thead>
+                <tbody>@foreach($gatePasses as $gp)<tr><td><code>{{ $gp->pass_number }}</code></td><td>{{ $gp->pass_date->format('Y-m-d') }}</td><td>{{ $gp->employee?->full_name }}</td><td>{{ ucfirst($gp->pass_type) }}</td><td><button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-print-gp" data-url="{{ route('gatepass.print', $gp) }}"><i class="fa-solid fa-print me-1"></i>Print</button></td></tr>@endforeach</tbody>
             </table>
         </div></div>
     </div>
 </div>
+<iframe id="gpPrintFrame" class="d-none"></iframe>
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('.btn-print-gp').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        const frame = document.getElementById('gpPrintFrame');
+        if (!frame) return;
+        frame.onload = function () {
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        };
+        frame.src = this.dataset.url;
+    });
+});
+</script>
+@endpush

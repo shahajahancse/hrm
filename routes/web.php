@@ -188,6 +188,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/movement', [MovementGatePassController::class, 'storeMovement'])->name('movement.store');
         Route::post('/movement/{movement}/approve', [MovementGatePassController::class, 'approveMovement'])->name('movement.approve');
         Route::post('/gate-pass', [MovementGatePassController::class, 'storeGatePass'])->name('gatepass.store');
+        Route::get('/gate-pass/{gatePass}/print', [MovementGatePassController::class, 'printGatePass'])->name('gatepass.print');
     });
 
     // Phase 3: Unified Payroll, Compliance Dual Sheet, PF, Gratuity, Loans & Bonus

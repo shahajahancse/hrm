@@ -42,9 +42,16 @@ class MovementGatePassController extends Controller
             'purpose' => ['nullable', 'string'],
         ]);
 
-        Movement::create(['company_id' => $company->id, ...$validated]);
+        $autoApprove = $request->boolean('auto_approve');
 
-        return redirect()->route('movement.index')->with('success', 'Official movement recorded.');
+        Movement::create([
+            'company_id' => $company->id,
+            'status' => $autoApprove ? 'approved' : 'pending',
+            'approved_by' => $autoApprove ? auth()->id() : null,
+            ...$validated,
+        ]);
+
+        return redirect()->route('movement.index')->with('success', $autoApprove ? 'Official movement recorded & approved.' : 'Official movement recorded (pending approval).');
     }
 
     public function approveMovement(Movement $movement): RedirectResponse
@@ -79,5 +86,15 @@ class MovementGatePassController extends Controller
         ]);
 
         return redirect()->route('movement.index')->with('success', 'Gate pass issued.');
+    }
+
+    public function printGatePass(GatePass $gatePass): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $gatePass->company_id !== $company->id, 403);
+
+        $gatePass->load(['employee.department', 'employee.section', 'employee.line', 'employee.designation']);
+
+        return view('movement.gatepass_print', compact('company', 'gatePass'));
     }
 }
