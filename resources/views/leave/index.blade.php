@@ -72,36 +72,9 @@
     </div>
 </div>
 
-<div class="card">
-    <div class="card-header bg-white fw-semibold">Leave Applications</div>
-    <div class="card-body">
-        <table id="leaveTable" class="table table-bordered table-sm w-100">
-            <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Entry</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>
-                @foreach($applications as $app)
-                    <tr>
-                        <td>{{ $app->employee?->full_name }}</td>
-                        <td>{{ $app->leaveType?->name }}</td>
-                        <td>{{ $app->from_date->format('Y-m-d') }} &rarr; {{ $app->to_date->format('Y-m-d') }}</td>
-                        <td>{{ $app->total_days }}</td>
-                        <td><span class="badge bg-light text-dark border">{{ $app->is_manual_entry ? 'Manual' : 'Self' }}</span></td>
-                        <td><span class="badge bg-{{ $app->status === 'approved' ? 'success' : ($app->status === 'rejected' ? 'danger' : 'warning text-dark') }} text-uppercase">{{ $app->status }}</span></td>
-                        <td>
-                            @if($app->status === 'pending')
-                                @companyCan('leave.approve')
-                                    <form action="{{ route('leave.approve', $app) }}" method="POST" class="d-inline">@csrf<button class="btn btn-sm btn-success py-0 px-2">Approve</button></form>
-                                    <form action="{{ route('leave.reject', $app) }}" method="POST" class="d-inline">@csrf<button class="btn btn-sm btn-danger py-0 px-2">Reject</button></form>
-                                @endcompanyCan
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+<div class="d-flex justify-content-end mt-2">
+    <a href="{{ route('reports.index') }}" class="btn btn-primary btn-sm px-3">
+        <i class="fa-solid fa-file-lines me-1"></i> View Reports
+    </a>
 </div>
 @endsection
-
-@push('scripts')
-<script>document.addEventListener('DOMContentLoaded', function () { $('#leaveTable').DataTable({ pageLength: 15 }); });</script>
-@endpush

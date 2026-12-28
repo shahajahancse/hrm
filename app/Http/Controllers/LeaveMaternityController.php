@@ -27,10 +27,8 @@ class LeaveMaternityController extends Controller
 
         return view('leave.index', [
             'company' => $company,
-            'leaveTypes' => LeaveType::where('company_id', $company->id)->orderBy('name')->get(),
+            'leaveTypes' => LeaveType::where('company_id', $company->id)->orderBy('name')->get(['id', 'name', 'code', 'annual_days', 'is_paid']),
             'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
-            'applications' => LeaveApplication::with(['employee', 'leaveType'])->where('company_id', $company->id)->latest()->limit(100)->get(),
-            'earnLeaves' => EarnLeave::with('employee')->where('company_id', $company->id)->orderByDesc('year')->get(),
         ]);
     }
 
