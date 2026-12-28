@@ -143,8 +143,8 @@ class AttendanceProcessorService
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;
-            } elseif ($isHoliday || $isReplacedOffDay || $roster?->is_off_day || ($isEmployeeOffDay && ! $inTime)) {
-                $status = ($isHoliday || $isReplacedOffDay) ? 'holiday' : 'weekend';
+            } elseif ((! $isGeneralDutyDay && $isHoliday) || $isReplacedOffDay || (! $isGeneralDutyDay && $roster?->is_off_day) || ($isEmployeeOffDay && ! $inTime)) {
+                $status = ((! $isGeneralDutyDay && $isHoliday) || $isReplacedOffDay) ? 'holiday' : 'weekend';
                 $lateMinutes = 0;
                 $otMinutes = 0;
                 $eotMinutes = 0;

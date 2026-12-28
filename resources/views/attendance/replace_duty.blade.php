@@ -20,7 +20,7 @@
                         <i class="fa-solid fa-calendar-day text-primary me-1"></i> Add Day Replace (General Duty)
                     </div>
                     <div class="card-body">
-                        <p class="small text-muted mb-2">Exchange an off-day (worked as General Duty) with a weekday holiday (e.g. Eid long holiday).</p>
+                        <p class="small text-muted mb-2">Exchange any off-day/holiday with a working day (Eid, Hartal/Crisis, or No-Work make-up — before or after).</p>
                         <form action="{{ route('attendance.day-replace.store') }}" method="POST">
                             @csrf
                             <div class="row g-2 mb-2">
@@ -59,7 +59,7 @@
                             @endif
                             <div class="mb-3">
                                 <label class="form-label small">Reason / Title</label>
-                                <input type="text" name="reason" class="form-control form-control-sm" placeholder="e.g. Eid-ul-Fitr General Duty">
+                                <input type="text" name="reason" class="form-control form-control-sm" placeholder="e.g. Eid / Hartal / No-Work Make-up">
                             </div>
                             <button type="submit" class="btn btn-primary btn-sm w-100">Save Day Replace</button>
                         </form>
