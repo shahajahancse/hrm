@@ -11,8 +11,8 @@
             <div class="card-body pt-2 pb-3">
                 <form action="{{ route('maternity.store') }}" method="POST" id="maternityForm">@csrf
                     <div class="mb-2">
-                        <label class="form-label small mb-1">Employee * <span class="text-muted">(Female)</span></label>
-                        <select name="employee_id" id="matEmp" class="form-select form-select-sm select2-employee" required>
+                        <label class="form-label small mb-1">Employee * <span class="text-muted">(Female / Maternity Eligible)</span></label>
+                        <select name="employee_id" id="matEmp" class="form-select form-select-sm" required>
                             @foreach($employees as $e)
                                 <option value="{{ $e->id }}">{{ $e->employee_code }} - {{ $e->full_name }}</option>
                             @endforeach

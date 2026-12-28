@@ -337,10 +337,10 @@ class LeaveMaternityController extends Controller
         $mlType = LeaveType::where('company_id', $company->id)->where('code', 'ml')->first();
         $employees = Employee::where('company_id', $company->id)
             ->where('status', 'active')
-            ->where(fn ($q) => $q->where('gender', 'female')->orWhereNull('gender'))
+            ->where(fn ($q) => $q->where('gender', 'female')->orWhere('maternity_eligible', true))
             ->orderBy('employee_code')
-            ->limit(100)
-            ->get(['id', 'employee_code', 'first_name', 'last_name', 'gender', 'gross_salary']);
+            ->limit(200)
+            ->get(['id', 'employee_code', 'first_name', 'last_name', 'gender', 'maternity_eligible', 'gross_salary']);
 
         return view('leave.maternity', [
             'company' => $company,
@@ -365,11 +365,8 @@ class LeaveMaternityController extends Controller
         }
 
         $employee = Employee::with('shift.schedule')->where('company_id', $company->id)->findOrFail($empId);
-        if ($employee->gender && strtolower($employee->gender) !== 'female') {
-            return response()->json(['error' => 'Maternity leave is only applicable for female employees.'], 422);
-        }
-        if ($employee->marital_status && strtolower($employee->marital_status) !== 'married') {
-            return response()->json(['error' => 'Employee marital status must be Married for Maternity Benefit.'], 422);
+        if (! $employee->maternity_eligible && $employee->gender && strtolower($employee->gender) !== 'female') {
+            return response()->json(['error' => 'Maternity leave is only applicable for female / maternity-eligible employees.'], 422);
         }
 
         $mlType = LeaveType::where('company_id', $company->id)->where('code', 'ml')->first();
@@ -434,11 +431,8 @@ class LeaveMaternityController extends Controller
         ]);
 
         $employee = Employee::findOrFail($validated['employee_id']);
-        if ($employee->gender && strtolower($employee->gender) !== 'female') {
-            return back()->withInput()->with('error', 'Maternity leave is only applicable for female employees.');
-        }
-        if ($employee->marital_status && strtolower($employee->marital_status) !== 'married') {
-            return back()->withInput()->with('error', 'Employee marital status must be Married for Maternity Benefit.');
+        if (! $employee->maternity_eligible && $employee->gender && strtolower($employee->gender) !== 'female') {
+            return back()->withInput()->with('error', 'Maternity leave is only applicable for female / maternity-eligible employees.');
         }
 
         if ($this->hasOverlappingLeave($employee->id, $validated['leave_start_date'], $validated['leave_end_date'])) {
