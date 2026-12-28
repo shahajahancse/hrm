@@ -362,15 +362,19 @@ class LeaveMaternityController extends Controller
         return redirect()->route('maternity.index')->with('success', 'Maternity entry saved.');
     }
 
-    public function balance(Employee $employee): JsonResponse
+    public function balance(Request $request, Employee $employee): JsonResponse
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company || $employee->company_id !== $company->id, 403);
 
+        $year = (int) $request->query('year', now()->year);
+        if ($year < 2000 || $year > 2100) {
+            $year = now()->year;
+        }
+
         $apps = LeaveApplication::with('leaveType:id,name,code')
             ->where('employee_id', $employee->id)
-            ->whereDate('from_date', '<=', now()->endOfYear())
-            ->whereDate('to_date', '>=', now()->startOfYear())
+            ->whereDate('to_date', '>=', Carbon::create($year, 1, 1)->toDateString())
             ->orderByDesc('from_date')
             ->limit(20)
             ->get()
@@ -388,8 +392,8 @@ class LeaveMaternityController extends Controller
 
         return response()->json([
             'employee' => ['id' => $employee->id, 'code' => $employee->employee_code, 'name' => $employee->full_name],
-            'year' => now()->year,
-            'balances' => $this->buildEmployeeLeaveBalances($company->id, $employee, now()->year),
+            'year' => $year,
+            'balances' => $this->buildEmployeeLeaveBalances($company->id, $employee, $year),
             'applications' => $apps,
         ]);
     }

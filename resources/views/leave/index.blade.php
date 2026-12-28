@@ -154,8 +154,14 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const empSelect = document.getElementById('lvEmp');
+    const fromInput = document.getElementById('lvFrom');
     const balBox = document.getElementById('leaveBalanceBox');
     const listBox = document.getElementById('empLeaveListBox');
+
+    function selectedBalanceYear() {
+        const val = fromInput?.value || '';
+        return /^\d{4}/.test(val) ? val.slice(0, 4) : '';
+    }
 
     async function loadLeaveBalance(empId) {
         if (!empId || !balBox) return;
@@ -163,7 +169,8 @@ document.addEventListener('DOMContentLoaded', function () {
         balBox.innerHTML = '<span class="text-muted">Checking balance...</span>';
         if (listBox) { listBox.classList.add('d-none'); listBox.innerHTML = ''; }
         try {
-            const res = await fetch(`/leave/balance/${empId}`);
+            const yr = selectedBalanceYear();
+            const res = await fetch(`/leave/balance/${empId}` + (yr ? `?year=${yr}` : ''));
             if (!res.ok) return;
             const data = await res.json();
             if (!data.balances || !data.balances.length) {
@@ -178,7 +185,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (listBox && data.applications && data.applications.length) {
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
                 listBox.classList.remove('d-none');
-                listBox.innerHTML = '<div class="fw-semibold text-secondary mb-1">Employee Leave Entries (' + data.year + '):</div>' +
+                listBox.innerHTML = '<div class="fw-semibold text-secondary mb-1">Employee Leave Entries (' + data.year + '+):</div>' +
                     '<div class="table-responsive" style="max-height:160px;overflow-y:auto;"><table class="table table-bordered table-sm mb-0 bg-white no-datatable" style="font-size:11px;">' +
                     '<thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
                     data.applications.map(a => `
@@ -216,6 +223,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (empSelect) {
         if (empSelect.value) loadLeaveBalance(empSelect.value);
         empSelect.addEventListener('change', () => loadLeaveBalance(empSelect.value));
+        if (fromInput) {
+            fromInput.addEventListener('change', () => { if (empSelect.value) loadLeaveBalance(empSelect.value); });
+        }
         window.addEventListener('load', function () {
             if (window.jQuery) {
                 jQuery(empSelect).on('change', function () { loadLeaveBalance(this.value); });
