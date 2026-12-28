@@ -92,6 +92,35 @@
 </div>
 <iframe id="leavePrintFrame" class="d-none" title="Leave Form Print"></iframe>
 
+<!-- Edit Leave Application Modal -->
+<div class="modal fade" id="editLeaveAppModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <form id="editLeaveAppForm" method="POST">
+                @csrf @method('PUT')
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-semibold">Edit Leave Entry</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small">Leave Type *</label>
+                        <select name="leave_type_id" id="ela_type" class="form-select form-select-sm" required>
+                            @foreach($leaveTypes as $lt)<option value="{{ $lt->id }}">{{ $lt->name }}</option>@endforeach
+                        </select>
+                    </div>
+                    <div class="mb-2"><label class="form-label small">From *</label><input type="date" name="from_date" id="ela_from" class="form-control form-control-sm" required></div>
+                    <div class="mb-2"><label class="form-label small">To *</label><input type="date" name="to_date" id="ela_to" class="form-control form-control-sm" required></div>
+                    <div class="mb-2"><label class="form-label small">Reason</label><input type="text" name="reason" id="ela_reason" class="form-control form-control-sm"></div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Edit Leave Type Modal -->
 <div class="modal fade" id="editLeaveTypeModal" tabindex="-1">
     <div class="modal-dialog modal-sm">
@@ -138,10 +167,45 @@ document.addEventListener('DOMContentLoaded', function () {
                 balBox.innerHTML = '<span class="text-muted">No leave types configured.</span>';
                 return;
             }
-            balBox.innerHTML = '<div class="fw-semibold text-primary mb-1">Leave Balance (' + data.year + '):</div>' +
+            let html = '<div class="fw-semibold text-primary mb-1">Leave Balance (' + data.year + '):</div>' +
                 '<div class="d-flex flex-wrap gap-2">' +
                 data.balances.map(b => `<span class="badge bg-white text-dark border">${b.code}: <strong>${b.remaining}</strong>/${b.allocated} (Used ${b.used})</span>`).join('') +
                 '</div>';
+
+            if (data.applications && data.applications.length) {
+                const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+                html += '<div class="mt-2 pt-2 border-top"><div class="fw-semibold text-secondary mb-1">Employee Leave Entries (' + data.year + '):</div>' +
+                    '<div class="table-responsive" style="max-height:160px;overflow-y:auto;"><table class="table table-bordered table-sm mb-0 bg-white no-datatable" style="font-size:11px;">' +
+                    '<thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+                    data.applications.map(a => `
+                        <tr>
+                            <td><code>${a.type_code}</code></td>
+                            <td>${a.from_date} &rarr; ${a.to_date}</td>
+                            <td>${a.days}</td>
+                            <td><span class="badge bg-${a.status === 'approved' ? 'success' : (a.status === 'rejected' ? 'danger' : 'warning text-dark')}">${a.status}</span></td>
+                            <td class="text-nowrap">
+                                ${a.status === 'pending' ? `<form action="/leave/${a.id}/approve" method="POST" class="d-inline"><input type="hidden" name="_token" value="${csrf}"><button class="btn btn-sm btn-success py-0 px-1" title="Approve"><i class="fa-solid fa-check"></i></button></form>` : ''}
+                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 btn-edit-la" data-la='${JSON.stringify(a).replace(/'/g, "&#39;")}' title="Edit"><i class="fa-solid fa-pen"></i></button>
+                                <form action="/leave/${a.id}" method="POST" class="d-inline" onsubmit="return confirm('Delete this leave entry and restore balance?')"><input type="hidden" name="_token" value="${csrf}"><input type="hidden" name="_method" value="DELETE"><button class="btn btn-sm btn-outline-danger py-0 px-1" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
+                            </td>
+                        </tr>
+                    `).join('') +
+                    '</tbody></table></div></div>';
+            }
+
+            balBox.innerHTML = html;
+
+            balBox.querySelectorAll('.btn-edit-la').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const a = JSON.parse(this.dataset.la);
+                    document.getElementById('editLeaveAppForm').action = `/leave/${a.id}`;
+                    document.getElementById('ela_type').value = a.leave_type_id;
+                    document.getElementById('ela_from').value = a.from_date;
+                    document.getElementById('ela_to').value = a.to_date;
+                    document.getElementById('ela_reason').value = a.reason || '';
+                    new bootstrap.Modal(document.getElementById('editLeaveAppModal')).show();
+                });
+            });
         } catch (e) {
             balBox.classList.add('d-none');
         }

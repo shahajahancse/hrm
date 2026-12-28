@@ -142,6 +142,52 @@ class LeaveMaternityController extends Controller
         return redirect()->route('leave.index', ['employee_id' => $validated['employee_id']])->with('success', $isManual ? 'Manual leave recorded & approved.' : 'Leave application submitted (pending approval).');
     }
 
+    public function updateApplication(Request $request, LeaveApplication $application): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $application->company_id !== $company->id, 403);
+
+        $validated = $request->validate([
+            'leave_type_id' => ['required', Rule::exists('leave_types', 'id')->where('company_id', $company->id)],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'reason' => ['nullable', 'string'],
+        ]);
+
+        if ($application->status === 'approved') {
+            $this->restoreLeaveBalance($application);
+        }
+
+        $days = Carbon::parse($validated['from_date'])->diffInDays(Carbon::parse($validated['to_date'])) + 1;
+        $application->update([
+            'leave_type_id' => $validated['leave_type_id'],
+            'from_date' => $validated['from_date'],
+            'to_date' => $validated['to_date'],
+            'total_days' => $days,
+            'reason' => $validated['reason'] ?? null,
+        ]);
+
+        if ($application->status === 'approved') {
+            $this->consumeLeaveBalance($application->fresh());
+        }
+
+        return redirect()->route('leave.index', ['employee_id' => $application->employee_id])->with('success', 'Leave entry updated & balance adjusted.');
+    }
+
+    public function destroyApplication(LeaveApplication $application): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $application->company_id !== $company->id, 403);
+
+        $empId = $application->employee_id;
+        if ($application->status === 'approved') {
+            $this->restoreLeaveBalance($application);
+        }
+        $application->delete();
+
+        return redirect()->route('leave.index', ['employee_id' => $empId])->with('success', 'Leave entry deleted & balance restored.');
+    }
+
     public function approve(LeaveApplication $application): RedirectResponse
     {
         $company = $this->permissionService->activeCompany();
@@ -268,10 +314,29 @@ class LeaveMaternityController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company || $employee->company_id !== $company->id, 403);
 
+        $apps = LeaveApplication::with('leaveType:id,name,code')
+            ->where('employee_id', $employee->id)
+            ->whereYear('from_date', now()->year)
+            ->orderByDesc('from_date')
+            ->limit(20)
+            ->get()
+            ->map(fn (LeaveApplication $a) => [
+                'id' => $a->id,
+                'leave_type_id' => $a->leave_type_id,
+                'type_code' => $a->leaveType?->code ?? '-',
+                'type_name' => $a->leaveType?->name ?? '-',
+                'from_date' => $a->from_date->format('Y-m-d'),
+                'to_date' => $a->to_date->format('Y-m-d'),
+                'days' => (float) $a->total_days,
+                'reason' => $a->reason ?? '',
+                'status' => $a->status,
+            ]);
+
         return response()->json([
             'employee' => ['id' => $employee->id, 'code' => $employee->employee_code, 'name' => $employee->full_name],
             'year' => now()->year,
             'balances' => $this->buildEmployeeLeaveBalances($company->id, $employee, now()->year),
+            'applications' => $apps,
         ]);
     }
 
@@ -339,5 +404,18 @@ class LeaveMaternityController extends Controller
         );
 
         $balance->increment('used_days', (float) $app->total_days);
+    }
+
+    private function restoreLeaveBalance(LeaveApplication $app): void
+    {
+        $balance = LeaveBalance::where('employee_id', $app->employee_id)
+            ->where('leave_type_id', $app->leave_type_id)
+            ->where('year', $app->from_date->year)
+            ->first();
+
+        if ($balance) {
+            $newUsed = max(0, (float) $balance->used_days - (float) $app->total_days);
+            $balance->update(['used_days' => $newUsed]);
+        }
     }
 }

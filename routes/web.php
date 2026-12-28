@@ -162,6 +162,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('company.can:leave.apply')->group(function () {
         Route::post('/leave/apply', [LeaveMaternityController::class, 'storeApplication'])->name('leave.apply');
+        Route::put('/leave/{application}', [LeaveMaternityController::class, 'updateApplication'])->name('leave.update');
+        Route::delete('/leave/{application}', [LeaveMaternityController::class, 'destroyApplication'])->name('leave.destroy');
     });
     Route::middleware('company.can:leave.approve')->group(function () {
         Route::post('/leave/{application}/approve', [LeaveMaternityController::class, 'approve'])->name('leave.approve');
