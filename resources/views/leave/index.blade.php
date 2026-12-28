@@ -205,13 +205,37 @@ document.addEventListener('DOMContentLoaded', function () {
                             <td>${a.days}</td>
                             <td><span class="badge bg-${a.status === 'approved' ? 'success' : (a.status === 'rejected' ? 'danger' : 'warning text-dark')}">${a.status}</span></td>
                             <td class="text-nowrap">
-                                ${a.status === 'pending' ? `<form action="/leave/${a.id}/approve" method="POST" class="d-inline"><input type="hidden" name="_token" value="${csrf}"><button class="btn btn-sm btn-success py-0 px-1" title="Approve"><i class="fa-solid fa-check"></i></button></form>` : ''}
-                                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-1 btn-edit-la" data-la='${JSON.stringify(a).replace(/'/g, "&#39;")}' title="Edit"><i class="fa-solid fa-pen"></i></button>
-                                <form action="/leave/${a.id}" method="POST" class="d-inline" onsubmit="return confirm('Delete this leave entry and restore balance?')"><input type="hidden" name="_token" value="${csrf}"><input type="hidden" name="_method" value="DELETE"><button class="btn btn-sm btn-outline-danger py-0 px-1" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle py-0 px-2 btn-la-action" data-bs-toggle="dropdown" aria-expanded="false" style="font-size:11px;">Action</button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size:12px;min-width:130px;">
+                                        ${a.status === 'pending' ? `<li><form action="/leave/${a.id}/approve" method="POST"><input type="hidden" name="_token" value="${csrf}"><button class="dropdown-item text-success"><i class="fa-solid fa-check me-2"></i>Approve</button></form></li>` : ''}
+                                        <li><button type="button" class="dropdown-item btn-print-la" data-la='${JSON.stringify(a).replace(/'/g, "&#39;")}'><i class="fa-solid fa-print me-2"></i>Print Form</button></li>
+                                        <li><button type="button" class="dropdown-item text-primary btn-edit-la" data-la='${JSON.stringify(a).replace(/'/g, "&#39;")}'><i class="fa-solid fa-pen me-2"></i>Edit</button></li>
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li><form action="/leave/${a.id}" method="POST" onsubmit="return confirm('Delete this leave entry and restore balance?')"><input type="hidden" name="_token" value="${csrf}"><input type="hidden" name="_method" value="DELETE"><button class="dropdown-item text-danger"><i class="fa-solid fa-trash me-2"></i>Delete</button></form></li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     `).join('') +
                     '</tbody></table></div>';
+
+                listBox.querySelectorAll('.btn-la-action').forEach(function (toggle) {
+                    new bootstrap.Dropdown(toggle, { popperConfig: { strategy: 'fixed' } });
+                });
+
+                listBox.querySelectorAll('.btn-print-la').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const a = JSON.parse(this.dataset.la);
+                        printLeaveForm({
+                            employee_id: empId,
+                            leave_type_id: a.leave_type_id,
+                            from_date: a.from_date,
+                            to_date: a.to_date,
+                            reason: a.reason || '',
+                        }, this);
+                    });
+                });
 
                 listBox.querySelectorAll('.btn-edit-la').forEach(function (btn) {
                     btn.addEventListener('click', function () {
@@ -246,24 +270,27 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function printLeaveForm(payload, btn) {
+        const params = new URLSearchParams(payload);
+        const frame = document.getElementById('leavePrintFrame');
+        if (!frame) return;
+        if (btn) btn.disabled = true;
+        frame.onload = function () {
+            if (btn) btn.disabled = false;
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+        };
+        frame.src = `{{ route('leave.application-form', [], false) }}?${params.toString()}`;
+    }
+
     document.getElementById('btnPrintLeaveForm')?.addEventListener('click', function () {
-        const btn = this;
-        const params = new URLSearchParams({
+        printLeaveForm({
             employee_id: empSelect?.value || '',
             leave_type_id: document.getElementById('lvType')?.value || '',
             from_date: document.getElementById('lvFrom')?.value || '',
             to_date: document.getElementById('lvTo')?.value || '',
             reason: document.getElementById('lvReason')?.value || '',
-        });
-        const frame = document.getElementById('leavePrintFrame');
-        if (!frame) return;
-        btn.disabled = true;
-        frame.onload = function () {
-            btn.disabled = false;
-            frame.contentWindow.focus();
-            frame.contentWindow.print();
-        };
-        frame.src = "{{ route('leave.application-form', [], false) }}?" + params.toString();
+        }, this);
     });
 
     document.querySelectorAll('.btn-edit-lt').forEach(function (btn) {
