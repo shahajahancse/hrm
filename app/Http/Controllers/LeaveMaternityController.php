@@ -177,6 +177,21 @@ class LeaveMaternityController extends Controller
                 ->with('error', "Duplicate/overlapping leave already exists between {$validated['from_date']} and {$validated['to_date']}.");
         }
 
+        $newLeaveType = LeaveType::find($validated['leave_type_id']);
+        if ($newLeaveType && $newLeaveType->is_paid) {
+            $emp = Employee::findOrFail($application->employee_id);
+            $targetYear = Carbon::parse($validated['from_date'])->year;
+            $bal = collect($this->buildEmployeeLeaveBalances($company->id, $emp, $targetYear))
+                ->firstWhere('code', $newLeaveType->code);
+            $refunded = ($application->status === 'approved' && (int) $application->leave_type_id === (int) $validated['leave_type_id'] && $application->from_date->year === $targetYear)
+                ? (float) $application->total_days
+                : 0.0;
+            if ($bal && $days > ($bal['remaining'] + $refunded)) {
+                return redirect()->route('leave.index', ['employee_id' => $application->employee_id])
+                    ->with('error', "Insufficient {$newLeaveType->name} balance (Available: " . ($bal['remaining'] + $refunded) . "d, Requested: {$days}d).");
+            }
+        }
+
         if ($application->status === 'approved') {
             $this->restoreLeaveBalance($application);
         }
