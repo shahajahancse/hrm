@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (listBox && data.applications && data.applications.length) {
                 const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
                 listBox.classList.remove('d-none');
-                listBox.innerHTML = '<div class="fw-semibold text-secondary mb-1">Employee Leave Entries (' + data.year + '+):</div>' +
+                listBox.innerHTML = '<div class="fw-semibold text-secondary mb-1">Employee Leave Entries (' + data.year + '):</div>' +
                     '<div class="table-responsive" style="max-height:160px;overflow-y:auto;"><table class="table table-bordered table-sm mb-0 bg-white no-datatable" style="font-size:11px;">' +
                     '<thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
                     data.applications.map(a => `

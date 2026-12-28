@@ -374,6 +374,7 @@ class LeaveMaternityController extends Controller
 
         $apps = LeaveApplication::with('leaveType:id,name,code')
             ->where('employee_id', $employee->id)
+            ->whereDate('from_date', '<=', Carbon::create($year, 12, 31)->toDateString())
             ->whereDate('to_date', '>=', Carbon::create($year, 1, 1)->toDateString())
             ->orderByDesc('from_date')
             ->limit(20)
