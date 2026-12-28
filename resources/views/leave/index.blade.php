@@ -6,10 +6,10 @@
 @section('content')
 <div class="row g-3 mb-3">
     <div class="col-md-6">
-        <div class="card h-100"><div class="card-header bg-white fw-semibold">Leave Application / Manual Leave Entry</div>
-            <div class="card-body">
+        <div class="card h-100"><div class="card-header bg-white fw-semibold py-2">Leave Application / Manual Leave Entry</div>
+            <div class="card-body pt-2 pb-3">
                 <form action="{{ route('leave.apply') }}" method="POST" id="leaveApplyForm">@csrf
-                    <div class="mb-2"><label class="form-label small">Employee *</label>
+                    <div class="mb-2"><label class="form-label small mb-1">Employee *</label>
                         <select name="employee_id" id="lvEmp" class="form-select form-select-sm select2-employee" required>
                             @foreach($employees as $e)<option value="{{ $e->id }}" @selected(($selectedEmployeeId ?? null) == $e->id)>{{ $e->employee_code }} - {{ $e->full_name }}</option>@endforeach
                         </select>
@@ -42,10 +42,10 @@
     </div>
 
     <div class="col-md-6">
-        <div class="card h-100"><div class="card-header bg-white fw-semibold">Add &amp; Manage Leave Types</div>
-            <div class="card-body">
+        <div class="card h-100"><div class="card-header bg-white fw-semibold py-2">Add &amp; Manage Leave Types</div>
+            <div class="card-body pt-2 pb-3">
                 <form action="{{ route('leave.types.store') }}" method="POST">@csrf
-                    <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Casual Leave" required></div>
+                    <div class="mb-2"><label class="form-label small mb-1">Name *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Casual Leave" required></div>
                     <div class="row g-2 mb-2">
                         <div class="col-6"><label class="form-label small">Code *</label><input type="text" name="code" class="form-control form-control-sm" placeholder="CL" required></div>
                         <div class="col-6"><label class="form-label small">Days/Year *</label><input type="number" name="annual_days" class="form-control form-control-sm" value="10" required></div>
