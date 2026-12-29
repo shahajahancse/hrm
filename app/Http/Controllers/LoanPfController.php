@@ -84,7 +84,7 @@ class LoanPfController extends Controller
             'salary_type' => ['required', 'in:gross,basic'],
             'include_ot' => ['required', 'in:0,1'],
             'include_attn_bonus' => ['required', 'in:0,1'],
-            'round_to' => ['nullable', 'in:none,1,10,50,100,floor_10,floor_50,floor_100'],
+            'round_to' => ['nullable', 'in:none,1,floor_10,floor_100'],
             'total_installments' => ['required', 'integer', 'min:1', 'max:24'],
             'disbursement_date' => ['required', 'date'],
             'deduct_from_month' => ['required', 'date_format:Y-m'],
