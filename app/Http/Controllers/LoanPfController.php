@@ -147,17 +147,35 @@ class LoanPfController extends Controller
                 continue;
             }
 
-            Loan::create([
-                'company_id' => $company->id,
-                'employee_id' => $emp->id,
-                'loan_type' => 'advance',
+            $existing = Loan::where('company_id', $company->id)
+                ->where('employee_id', $emp->id)
+                ->where('loan_type', 'advance')
+                ->where('deduct_from_month', $validated['deduct_from_month'])
+                ->where('status', 'active')
+                ->first();
+
+            $payload = [
                 'amount' => $amount,
                 'monthly_installment' => round($amount / $months, 2),
                 'total_installments' => $months,
                 'disbursement_date' => $validated['disbursement_date'],
                 'deduct_from_month' => $validated['deduct_from_month'],
                 'remarks' => "Bulk Advance ({$from} to {$to}, {$payDays}d, " . strtoupper($validated['salary_type']) . ($includeOt ? '+OT' : '') . ')',
-            ]);
+            ];
+
+            if ($existing) {
+                if ((float) $existing->paid_amount > 0) {
+                    continue;
+                }
+                $existing->update($payload);
+            } else {
+                Loan::create([
+                    'company_id' => $company->id,
+                    'employee_id' => $emp->id,
+                    'loan_type' => 'advance',
+                    ...$payload,
+                ]);
+            }
             $count++;
         }
 
