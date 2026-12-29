@@ -78,8 +78,9 @@
                             <div class="col-6"><label class="form-label small mb-1">To Date *</label><input type="date" name="to_date" value="{{ now()->startOfMonth()->addDays(14)->toDateString() }}" class="form-control form-control-sm" required></div>
                         </div>
                         <div class="row g-2 mb-2">
-                            <div class="col-6"><label class="form-label small mb-1">Include OT *</label><select name="include_ot" class="form-select form-select-sm"><option value="1">Yes (With OT)</option><option value="0" selected>No (Without OT)</option></select></div>
-                            <div class="col-6"><label class="form-label small mb-1">Attn. Bonus *</label><select name="include_attn_bonus" class="form-select form-select-sm"><option value="1">Yes</option><option value="0" selected>No</option></select></div>
+                            <div class="col-4"><label class="form-label small mb-1">Include OT *</label><select name="include_ot" class="form-select form-select-sm"><option value="1">Yes (OT)</option><option value="0" selected>No OT</option></select></div>
+                            <div class="col-4"><label class="form-label small mb-1">Attn. Bonus *</label><select name="include_attn_bonus" class="form-select form-select-sm"><option value="1">Yes</option><option value="0" selected>No</option></select></div>
+                            <div class="col-4"><label class="form-label small mb-1">Round Figure</label><select name="round_to" class="form-select form-select-sm"><option value="none">Actual</option><option value="1" selected>Nearest 1 ৳</option><option value="10">Nearest 10 ৳</option><option value="50">Nearest 50 ৳</option><option value="100">Nearest 100 ৳</option></select></div>
                         </div>
                         <div class="row g-2 mb-3">
                             <div class="col-4"><label class="form-label small mb-1">Months *</label><input type="number" min="1" max="24" name="total_installments" value="1" class="form-control form-control-sm" required></div>

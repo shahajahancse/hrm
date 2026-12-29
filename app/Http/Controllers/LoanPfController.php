@@ -84,6 +84,7 @@ class LoanPfController extends Controller
             'salary_type' => ['required', 'in:gross,basic'],
             'include_ot' => ['required', 'in:0,1'],
             'include_attn_bonus' => ['required', 'in:0,1'],
+            'round_to' => ['nullable', 'in:none,1,10,50,100'],
             'total_installments' => ['required', 'integer', 'min:1', 'max:24'],
             'disbursement_date' => ['required', 'date'],
             'deduct_from_month' => ['required', 'date_format:Y-m'],
@@ -143,6 +144,11 @@ class LoanPfController extends Controller
             }
 
             $amount = round((($baseSalary / $daysInMonth) * $payDays) + $otAmount + $attnBonus, 2);
+            $roundTo = $validated['round_to'] ?? 'none';
+            if ($roundTo !== 'none') {
+                $step = (int) $roundTo;
+                $amount = $step <= 1 ? round($amount) : (round($amount / $step) * $step);
+            }
             if ($amount <= 0) {
                 continue;
             }
