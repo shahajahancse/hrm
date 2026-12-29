@@ -94,7 +94,21 @@
         </div>
     </div>
     <div class="col-lg-8">
-        <div class="card"><div class="card-body">
+        <div class="card">
+            <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="fw-semibold small">Loans &amp; Advance List</span>
+                <form action="{{ route('loans.bulk-delete') }}" method="POST" class="d-flex flex-wrap align-items-center gap-1" onsubmit="return confirm('Delete all unpaid records matching the selected Paid Date or Deduct Month?')">
+                    @csrf @method('DELETE')
+                    <select name="filter_by" id="bulkDelBy" class="form-select form-select-sm" style="width:auto;font-size:11px;">
+                        <option value="deduct_month">By Deduct Month</option>
+                        <option value="paid_date">By Paid Date</option>
+                    </select>
+                    <input type="month" name="deduct_from_month" id="bulkDelMonth" value="{{ now()->format('Y-m') }}" class="form-control form-control-sm" style="width:auto;font-size:11px;">
+                    <input type="date" name="disbursement_date" id="bulkDelDate" value="{{ now()->toDateString() }}" class="form-control form-control-sm d-none" style="width:auto;font-size:11px;">
+                    <button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-trash me-1"></i>Bulk Delete</button>
+                </form>
+            </div>
+            <div class="card-body pt-2">
             <div class="table-responsive">
                 <table class="table table-bordered table-sm align-middle" style="font-size:12px;">
                     <thead class="table-light">
@@ -221,6 +235,15 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('shown.bs.tab', function (e) {
             sessionStorage.setItem('activeLoanTab', e.target.dataset.bsTarget);
         });
+    });
+
+    const bulkDelBy = document.getElementById('bulkDelBy');
+    const bulkDelMonth = document.getElementById('bulkDelMonth');
+    const bulkDelDate = document.getElementById('bulkDelDate');
+    bulkDelBy?.addEventListener('change', function () {
+        const isMonth = this.value === 'deduct_month';
+        bulkDelMonth?.classList.toggle('d-none', !isMonth);
+        bulkDelDate?.classList.toggle('d-none', isMonth);
     });
 
     document.querySelectorAll('.btn-edit-loan').forEach(function (btn) {

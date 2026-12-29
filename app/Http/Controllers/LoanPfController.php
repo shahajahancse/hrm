@@ -229,6 +229,37 @@ class LoanPfController extends Controller
         return redirect()->route('loans.index')->with('success', 'Loan record deleted.');
     }
 
+    public function bulkDelete(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'filter_by' => ['required', 'in:deduct_month,paid_date'],
+            'deduct_from_month' => ['nullable', 'date_format:Y-m'],
+            'disbursement_date' => ['nullable', 'date'],
+        ]);
+
+        $query = Loan::where('company_id', $company->id)->where('paid_amount', '<=', 0);
+
+        if ($validated['filter_by'] === 'deduct_month') {
+            if (empty($validated['deduct_from_month'])) {
+                return back()->with('error', 'Please select a Deduct From month to bulk delete.');
+            }
+            $query->where('deduct_from_month', $validated['deduct_from_month']);
+        } else {
+            if (empty($validated['disbursement_date'])) {
+                return back()->with('error', 'Please select a Paid Date to bulk delete.');
+            }
+            $query->whereDate('disbursement_date', $validated['disbursement_date']);
+        }
+
+        $deleted = $query->delete();
+        $this->permissionService->audit('loan.bulk_delete', "Bulk deleted {$deleted} unpaid loan/advance records");
+
+        return redirect()->route('loans.index')->with('success', "Bulk deleted {$deleted} unpaid loan/advance record(s).");
+    }
+
     public function pfAndGratuity(): View
     {
         $company = $this->permissionService->activeCompany();
