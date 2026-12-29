@@ -40,7 +40,7 @@ class RoleTemplateService
             // Payroll, Accounts, Loans & PF
             'payroll.view', 'payroll.process', 'payroll.compliance',
             'accounts.view', 'accounts.manage',
-            'loans.view', 'loans.manage', 'loans.approve',
+            'loans.view', 'loans.manage', 'loans.bulk_advance', 'loans.approve',
             'pf.view', 'pf.manage',
 
             // Bank Welfare & Discipline
@@ -96,7 +96,7 @@ class RoleTemplateService
 
         return match ($industryType) {
             Company::INDUSTRY_GARMENTS => array_values(array_unique(array_merge($core, [
-                'maternity.manage', 'payroll.compliance',
+                'maternity.manage', 'payroll.compliance', 'loans.bulk_advance',
                 'mode.actual', 'mode.7pm', 'mode.9pm', 'mode.10pm', 'mode.12am', 'mode.all',
                 'lunch.manage', 'snacks.manage',
             ]))),
@@ -129,7 +129,7 @@ class RoleTemplateService
             Company::INDUSTRY_GARMENTS => [
                 'Company Admin' => $allClientPerms,
                 'HR Officer' => ['org.view', 'employees.view', 'employees.create', 'employees.edit', 'docs.submission', 'attendance.view', 'attendance.manual', 'leave.view', 'leave.manual', 'leave.approve', 'maternity.manage', 'reports.view'],
-                'Payroll Officer' => ['employees.view', 'attendance.view', 'payroll.view', 'payroll.process', 'payroll.compliance', 'loans.view', 'loans.manage', 'pf.view', 'pf.manage', 'mode.all', 'reports.view'],
+                'Payroll Officer' => ['employees.view', 'attendance.view', 'payroll.view', 'payroll.process', 'payroll.compliance', 'loans.view', 'loans.manage', 'loans.bulk_advance', 'pf.view', 'pf.manage', 'mode.all', 'reports.view'],
                 'All Mode User' => ['employees.view', 'attendance.view', 'payroll.view', 'payroll.compliance', 'mode.all', 'mode.actual', 'mode.7pm', 'mode.9pm', 'mode.10pm', 'mode.12am', 'reports.view'],
                 'Actual Mode User' => ['employees.view', 'attendance.view', 'payroll.view', 'mode.actual', 'reports.view'],
                 '7PM Compliance User' => ['employees.view', 'attendance.view', 'payroll.compliance', 'mode.7pm', 'reports.view'],

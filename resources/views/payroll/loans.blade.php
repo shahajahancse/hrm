@@ -4,20 +4,31 @@
 @section('page-title', "Loans & Advance / Due — {$company->name}")
 
 @section('content')
+@php
+    $permSvc = app(\App\Services\CompanyPermissionService::class);
+    $canSingle = $permSvc->userCan(auth()->user(), 'loans.manage', $company);
+    $canBulk = $permSvc->userCan(auth()->user(), 'loans.bulk_advance', $company);
+@endphp
 <div class="row g-3">
+    @if($canSingle || $canBulk)
     <div class="col-lg-4">
         <div class="card">
             <div class="card-header bg-white py-2">
                 <ul class="nav nav-pills nav-fill small" id="loanModeTabs" role="tablist">
+                    @if($canSingle)
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active py-1" id="tabSingleLoanBtn" data-bs-toggle="pill" data-bs-target="#tabSingleLoan" type="button" role="tab">Single Loan</button>
                     </li>
+                    @endif
+                    @if($canBulk)
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link py-1" id="tabBulkAdvBtn" data-bs-toggle="pill" data-bs-target="#tabBulkAdv" type="button" role="tab">Bulk Advance (Garments)</button>
+                        <button class="nav-link {{ !$canSingle ? 'active' : '' }} py-1" id="tabBulkAdvBtn" data-bs-toggle="pill" data-bs-target="#tabBulkAdv" type="button" role="tab">Bulk Advance (Garments)</button>
                     </li>
+                    @endif
                 </ul>
             </div>
             <div class="card-body pt-2 tab-content">
+                @if($canSingle)
                 <div class="tab-pane fade show active" id="tabSingleLoan" role="tabpanel">
                 <form action="{{ route('loans.store') }}" method="POST">@csrf
                     <div class="mb-2"><label class="form-label small mb-1">Employee *</label>
@@ -46,8 +57,10 @@
                     <button class="btn btn-primary btn-sm w-100">Save Loan</button>
                 </form>
                 </div>
+                @endif
 
-                <div class="tab-pane fade" id="tabBulkAdv" role="tabpanel">
+                @if($canBulk)
+                <div class="tab-pane fade {{ !$canSingle ? 'show active' : '' }}" id="tabBulkAdv" role="tabpanel">
                     <form action="{{ route('loans.bulk-advance') }}" method="POST">@csrf
                         <div class="row g-2 mb-2">
                             <div class="col-6">
@@ -90,13 +103,16 @@
                         <button class="btn btn-dark btn-sm w-100">Generate Bulk Advance</button>
                     </form>
                 </div>
+                @endif
             </div>
         </div>
     </div>
-    <div class="col-lg-8">
+    @endif
+    <div class="{{ ($canSingle || $canBulk) ? 'col-lg-8' : 'col-lg-12' }}">
         <div class="card">
             <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="fw-semibold small">Loans &amp; Advance List</span>
+                @if($canBulk)
                 <form action="{{ route('loans.bulk-delete') }}" method="POST" class="d-flex flex-wrap align-items-center gap-1" onsubmit="return confirm('Delete all unpaid records matching the selected Paid Date or Deduct Month?')">
                     @csrf @method('DELETE')
                     <select name="filter_by" id="bulkDelBy" class="form-select form-select-sm" style="width:auto;font-size:11px;">
@@ -107,6 +123,7 @@
                     <input type="date" name="disbursement_date" id="bulkDelDate" value="{{ now()->toDateString() }}" class="form-control form-control-sm d-none" style="width:auto;font-size:11px;">
                     <button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-trash me-1"></i>Bulk Delete</button>
                 </form>
+                @endif
             </div>
             <div class="card-body pt-2">
             <div class="table-responsive">

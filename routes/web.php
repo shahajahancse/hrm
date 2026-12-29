@@ -221,11 +221,13 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('company.can:loans.manage')->group(function () {
         Route::post('/loans', [LoanPfController::class, 'storeLoan'])->name('loans.store');
-        Route::post('/loans/bulk-advance', [LoanPfController::class, 'storeBulkAdvance'])->name('loans.bulk-advance');
-        Route::delete('/loans/bulk-delete', [LoanPfController::class, 'bulkDelete'])->name('loans.bulk-delete');
         Route::put('/loans/{loan}', [LoanPfController::class, 'updateLoan'])->name('loans.update');
         Route::post('/loans/{loan}/settle', [LoanPfController::class, 'settleLoan'])->name('loans.settle');
         Route::delete('/loans/{loan}', [LoanPfController::class, 'destroyLoan'])->name('loans.destroy');
+    });
+    Route::middleware('company.can:loans.bulk_advance')->group(function () {
+        Route::post('/loans/bulk-advance', [LoanPfController::class, 'storeBulkAdvance'])->name('loans.bulk-advance');
+        Route::delete('/loans/bulk-delete', [LoanPfController::class, 'bulkDelete'])->name('loans.bulk-delete');
     });
     Route::middleware('company.can:pf.view')->group(function () {
         Route::get('/pf-gratuity', [LoanPfController::class, 'pfAndGratuity'])->name('pf.index');
