@@ -5,7 +5,7 @@
 
 @section('content')
 <div class="row g-3">
-    <div class="col-md-4">
+    <div class="col-lg-4">
         <div class="card"><div class="card-header bg-white fw-semibold py-2">Disburse Loan / Advance / Due</div>
             <div class="card-body pt-2">
                 <form action="{{ route('loans.store') }}" method="POST">@csrf
@@ -36,31 +36,65 @@
             </div>
         </div>
     </div>
-    <div class="col-md-8">
+    <div class="col-lg-8">
         <div class="card"><div class="card-body">
-            <table class="table table-bordered table-sm" style="font-size:12px;">
-                <thead><tr><th>Employee</th><th>Type</th><th>Amount</th><th>Paid</th><th>Remaining</th><th>Inst./Mo</th><th>Paid Date</th><th>Deduct From</th><th>Status</th><th>Action</th></tr></thead>
-                <tbody>@foreach($loans as $l)
-                    <tr>
-                        <td>{{ $l->employee?->full_name }}</td>
-                        <td><span class="badge bg-info text-dark text-uppercase">{{ $l->loan_type }}</span></td>
-                        <td>{{ number_format($l->amount, 2) }}</td>
-                        <td>{{ number_format($l->paid_amount, 2) }}</td>
-                        <td class="fw-bold">{{ number_format($l->remaining_balance, 2) }}</td>
-                        <td>{{ number_format($l->monthly_installment, 2) }}@if($l->total_installments) <span class="text-muted">({{ $l->total_installments }}m)</span>@endif</td>
-                        <td class="text-nowrap">{{ $l->disbursement_date?->format('Y-m-d') }}</td>
-                        <td class="text-nowrap">{{ $l->deduct_from_month ?: $l->disbursement_date?->format('Y-m') }}</td>
-                        <td><span class="badge bg-{{ $l->status === 'settled' ? 'success' : 'warning text-dark' }} text-uppercase">{{ $l->status }}</span></td>
-                        <td class="text-nowrap">
-                            @if($l->status !== 'settled')
-                                <form action="{{ route('loans.settle', $l) }}" method="POST" class="d-inline" onsubmit="return confirm('Mark this loan as settled?')">@csrf<button class="btn btn-sm btn-outline-success py-0 px-2" title="Settle">Settle</button></form>
-                            @endif
-                            <form action="{{ route('loans.destroy', $l) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this loan record?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2" title="Delete"><i class="fa-solid fa-trash"></i></button></form>
-                        </td>
-                    </tr>
-                @endforeach</tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm align-middle" style="font-size:12px;">
+                    <thead class="table-light">
+                        <tr><th>Employee</th><th>Type</th><th>Amount</th><th>Paid</th><th>Remaining</th><th>Inst./Mo</th><th>Paid Date</th><th>Deduct From</th><th>Status</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>@foreach($loans as $l)
+                        <tr>
+                            <td>{{ $l->employee?->full_name }}</td>
+                            <td><span class="badge bg-info text-dark text-uppercase">{{ $l->loan_type }}</span></td>
+                            <td>{{ number_format($l->amount, 2) }}</td>
+                            <td>{{ number_format($l->paid_amount, 2) }}</td>
+                            <td class="fw-bold">{{ number_format($l->remaining_balance, 2) }}</td>
+                            <td>{{ number_format($l->monthly_installment, 2) }}@if($l->total_installments) <span class="text-muted">({{ $l->total_installments }}m)</span>@endif</td>
+                            <td class="text-nowrap">{{ $l->disbursement_date?->format('Y-m-d') }}</td>
+                            <td class="text-nowrap">{{ $l->deduct_from_month ?: $l->disbursement_date?->format('Y-m') }}</td>
+                            <td><span class="badge bg-{{ $l->status === 'settled' ? 'success' : 'warning text-dark' }} text-uppercase">{{ $l->status }}</span></td>
+                            <td class="text-nowrap">
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle py-0 px-2" data-bs-toggle="dropdown" style="font-size:11px;">Action</button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size:12px;">
+                                        <li><button type="button" class="dropdown-item text-primary btn-edit-loan" data-loan='@json($l)' data-action="{{ route('loans.update', $l) }}"><i class="fa-solid fa-pen me-2"></i>Edit</button></li>
+                                        @if($l->status !== 'settled')
+                                            <li><form action="{{ route('loans.settle', $l) }}" method="POST" onsubmit="return confirm('Mark this loan as settled?')">@csrf<button class="dropdown-item text-success"><i class="fa-solid fa-check me-2"></i>Settle</button></form></li>
+                                        @endif
+                                        <li><hr class="dropdown-divider my-1"></li>
+                                        <li><form action="{{ route('loans.destroy', $l) }}" method="POST" onsubmit="return confirm('Delete this loan record?')">@csrf @method('DELETE')<button class="dropdown-item text-danger"><i class="fa-solid fa-trash me-2"></i>Delete</button></form></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach</tbody>
+                </table>
+            </div>
         </div></div>
+    </div>
+</div>
+
+<div class="modal fade" id="editLoanModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <form method="POST" id="editLoanForm">@csrf @method('PUT')
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-semibold">Edit Loan Schedule</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small mb-1">Months</label><input type="number" min="1" max="120" name="total_installments" id="el_months" class="form-control form-control-sm"></div>
+                    <div class="mb-2"><label class="form-label small mb-1">Monthly Inst. (৳) *</label><input type="number" step="0.01" name="monthly_installment" id="el_inst" class="form-control form-control-sm" required></div>
+                    <div class="mb-2"><label class="form-label small mb-1">Paid / Disb. Date *</label><input type="date" name="disbursement_date" id="el_date" class="form-control form-control-sm" required></div>
+                    <div class="mb-2"><label class="form-label small mb-1">Deduct From Month *</label><input type="month" name="deduct_from_month" id="el_deduct" class="form-control form-control-sm" required></div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 @endsection
@@ -72,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const monEl = document.getElementById('loanMonths');
     const instEl = document.getElementById('loanInst');
 
-    function recalcInst() {
+    function recalcFromMonths() {
         const amt = parseFloat(amtEl?.value || 0);
         const mos = parseInt(monEl?.value || 0, 10);
         if (amt > 0 && mos > 0 && instEl) {
@@ -80,8 +114,29 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    amtEl?.addEventListener('input', recalcInst);
-    monEl?.addEventListener('input', recalcInst);
+    function recalcFromInst() {
+        const amt = parseFloat(amtEl?.value || 0);
+        const inst = parseFloat(instEl?.value || 0);
+        if (amt > 0 && inst > 0 && monEl) {
+            monEl.value = Math.ceil(amt / inst);
+        }
+    }
+
+    amtEl?.addEventListener('input', recalcFromMonths);
+    monEl?.addEventListener('input', recalcFromMonths);
+    instEl?.addEventListener('input', recalcFromInst);
+
+    document.querySelectorAll('.btn-edit-loan').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const l = JSON.parse(this.dataset.loan);
+            document.getElementById('editLoanForm').action = this.dataset.action;
+            document.getElementById('el_months').value = l.total_installments || '';
+            document.getElementById('el_inst').value = l.monthly_installment || 0;
+            document.getElementById('el_date').value = (l.disbursement_date || '').slice(0, 10);
+            document.getElementById('el_deduct').value = l.deduct_from_month || (l.disbursement_date || '').slice(0, 7);
+            new bootstrap.Modal(document.getElementById('editLoanModal')).show();
+        });
+    });
 });
 </script>
 @endpush

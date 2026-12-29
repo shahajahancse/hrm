@@ -56,6 +56,23 @@ class LoanPfController extends Controller
         return redirect()->route('loans.index')->with('success', 'Loan / Advance recorded.');
     }
 
+    public function updateLoan(Request $request, Loan $loan): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $loan->company_id !== $company->id, 403);
+
+        $validated = $request->validate([
+            'monthly_installment' => ['required', 'numeric', 'min:1'],
+            'total_installments' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'disbursement_date' => ['required', 'date'],
+            'deduct_from_month' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $loan->update($validated);
+
+        return redirect()->route('loans.index')->with('success', 'Loan details updated.');
+    }
+
     public function settleLoan(Loan $loan): RedirectResponse
     {
         $company = $this->permissionService->activeCompany();
