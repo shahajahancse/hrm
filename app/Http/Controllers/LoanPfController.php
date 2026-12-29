@@ -37,10 +37,18 @@ class LoanPfController extends Controller
             'employee_id' => ['required', Rule::exists('employees', 'id')->where('company_id', $company->id)],
             'loan_type' => ['required', 'in:advance,personal,due,pf_loan'],
             'amount' => ['required', 'numeric', 'min:1'],
-            'monthly_installment' => ['required', 'numeric', 'min:1'],
+            'total_installments' => ['nullable', 'integer', 'min:1', 'max:120'],
+            'monthly_installment' => ['nullable', 'numeric', 'min:1'],
             'disbursement_date' => ['required', 'date'],
+            'deduct_from_month' => ['nullable', 'date_format:Y-m'],
             'remarks' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (empty($validated['monthly_installment'])) {
+            $months = (int) ($validated['total_installments'] ?? 1);
+            $validated['monthly_installment'] = round((float) $validated['amount'] / max(1, $months), 2);
+        }
+        $validated['deduct_from_month'] = $validated['deduct_from_month'] ?: substr($validated['disbursement_date'], 0, 7);
 
         Loan::create(['company_id' => $company->id, ...$validated]);
         $this->permissionService->audit('loan.created', "Created {$validated['loan_type']} loan of {$validated['amount']}");

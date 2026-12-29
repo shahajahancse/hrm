@@ -456,6 +456,7 @@ class PayrollCalculatorService
         $activeLoans = Loan::where('employee_id', $emp->id)
             ->where('status', 'active')
             ->whereDate('disbursement_date', '<=', $endDate->toDateString())
+            ->where(fn ($q) => $q->whereNull('deduct_from_month')->orWhere('deduct_from_month', '<=', $salaryMonth))
             ->get();
 
         $total = 0.0;

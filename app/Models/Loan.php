@@ -10,7 +10,7 @@ class Loan extends Model
 {
     protected $fillable = [
         'company_id', 'employee_id', 'loan_type', 'amount', 'monthly_installment',
-        'paid_amount', 'disbursement_date', 'status', 'remarks',
+        'total_installments', 'paid_amount', 'disbursement_date', 'deduct_from_month', 'status', 'remarks',
     ];
 
     protected function casts(): array
