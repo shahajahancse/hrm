@@ -221,6 +221,7 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('company.can:loans.manage')->group(function () {
         Route::post('/loans', [LoanPfController::class, 'storeLoan'])->name('loans.store');
+        Route::post('/loans/bulk-advance', [LoanPfController::class, 'storeBulkAdvance'])->name('loans.bulk-advance');
         Route::put('/loans/{loan}', [LoanPfController::class, 'updateLoan'])->name('loans.update');
         Route::post('/loans/{loan}/settle', [LoanPfController::class, 'settleLoan'])->name('loans.settle');
         Route::delete('/loans/{loan}', [LoanPfController::class, 'destroyLoan'])->name('loans.destroy');

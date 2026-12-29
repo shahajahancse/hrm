@@ -2,11 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AttendanceBonusRule;
+use App\Models\DailyAttendance;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\GratuityLedger;
+use App\Models\Line;
 use App\Models\Loan;
 use App\Models\PfContribution;
+use App\Models\Section;
+use App\Models\Unit;
 use App\Services\CompanyPermissionService;
+use App\Services\Payroll\PayrollCalculatorService;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,6 +32,10 @@ class LoanPfController extends Controller
         return view('payroll.loans', [
             'company' => $company,
             'employees' => Employee::where('company_id', $company->id)->where('status', 'active')->orderBy('employee_code')->limit(25)->get(['id', 'employee_code', 'first_name', 'last_name']),
+            'units' => Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'departments' => Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'sections' => Section::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'lines' => Line::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'loans' => Loan::with('employee')->where('company_id', $company->id)->latest()->get(),
         ]);
     }
@@ -54,6 +66,104 @@ class LoanPfController extends Controller
         $this->permissionService->audit('loan.created', "Created {$validated['loan_type']} loan of {$validated['amount']}");
 
         return redirect()->route('loans.index')->with('success', 'Loan / Advance recorded.');
+    }
+
+    public function storeBulkAdvance(Request $request, PayrollCalculatorService $calculator): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'unit_id' => ['nullable', 'integer'],
+            'department_id' => ['nullable', 'integer'],
+            'section_id' => ['nullable', 'integer'],
+            'line_id' => ['nullable', 'integer'],
+            'pay_month' => ['required', 'date_format:Y-m'],
+            'from_date' => ['required', 'date'],
+            'to_date' => ['required', 'date', 'after_or_equal:from_date'],
+            'salary_type' => ['required', 'in:gross,basic'],
+            'include_ot' => ['required', 'in:0,1'],
+            'include_attn_bonus' => ['required', 'in:0,1'],
+            'total_installments' => ['required', 'integer', 'min:1', 'max:24'],
+            'disbursement_date' => ['required', 'date'],
+            'deduct_from_month' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $daysInMonth = Carbon::createFromFormat('Y-m', $validated['pay_month'])->daysInMonth;
+        $from = $validated['from_date'];
+        $to = $validated['to_date'];
+        $includeOt = (bool) (int) $validated['include_ot'];
+        $includeBonus = (bool) (int) $validated['include_attn_bonus'];
+        $months = (int) $validated['total_installments'];
+        $bonusRule = $includeBonus ? AttendanceBonusRule::where('company_id', $company->id)->first() : null;
+
+        $employees = Employee::where('company_id', $company->id)
+            ->where('status', 'active')
+            ->when($validated['unit_id'] ?? null, fn ($q, $v) => $q->where('unit_id', $v))
+            ->when($validated['department_id'] ?? null, fn ($q, $v) => $q->where('department_id', $v))
+            ->when($validated['section_id'] ?? null, fn ($q, $v) => $q->where('section_id', $v))
+            ->when($validated['line_id'] ?? null, fn ($q, $v) => $q->where('line_id', $v))
+            ->get();
+
+        $attByEmp = DailyAttendance::where('company_id', $company->id)
+            ->whereBetween('attendance_date', [$from, $to])
+            ->get()
+            ->groupBy('employee_id');
+
+        $count = 0;
+        foreach ($employees as $emp) {
+            $gross = (float) $emp->gross_salary;
+            if ($gross <= 0) {
+                continue;
+            }
+            $breakup = $calculator->garmentsBreakup($gross);
+            $basic = $breakup['basic'];
+            $otRate = (float) ($emp->ot_rate ?: $breakup['ot_rate']);
+            $baseSalary = $validated['salary_type'] === 'basic' ? $basic : $gross;
+
+            $logs = $attByEmp->get($emp->id, collect());
+            $payDays = $logs->whereIn('status', ['present', 'late', 'weekend', 'holiday', 'leave'])->count();
+            if ($payDays <= 0) {
+                continue;
+            }
+
+            $otAmount = 0.0;
+            if ($includeOt && $emp->ot_eligible) {
+                $otHours = (float) $logs->sum('ot_hours');
+                $otAmount = round($otHours * $otRate, 2);
+            }
+
+            $attnBonus = 0.0;
+            if ($bonusRule) {
+                $absents = $logs->where('status', 'absent')->count();
+                $lates = $logs->where('status', 'late')->count();
+                if ($absents <= (int) $bonusRule->max_absent && $lates <= (int) $bonusRule->max_late_days) {
+                    $attnBonus = (float) $bonusRule->amount;
+                }
+            }
+
+            $amount = round((($baseSalary / $daysInMonth) * $payDays) + $otAmount + $attnBonus, 2);
+            if ($amount <= 0) {
+                continue;
+            }
+
+            Loan::create([
+                'company_id' => $company->id,
+                'employee_id' => $emp->id,
+                'loan_type' => 'advance',
+                'amount' => $amount,
+                'monthly_installment' => round($amount / $months, 2),
+                'total_installments' => $months,
+                'disbursement_date' => $validated['disbursement_date'],
+                'deduct_from_month' => $validated['deduct_from_month'],
+                'remarks' => "Bulk Advance ({$from} to {$to}, {$payDays}d, " . strtoupper($validated['salary_type']) . ($includeOt ? '+OT' : '') . ')',
+            ]);
+            $count++;
+        }
+
+        $this->permissionService->audit('loan.bulk_advance', "Generated bulk advance salary for {$count} employees ({$from} to {$to})");
+
+        return redirect()->route('loans.index')->with('success', "Bulk Advance Salary generated for {$count} employees.");
     }
 
     public function updateLoan(Request $request, Loan $loan): RedirectResponse

@@ -6,8 +6,19 @@
 @section('content')
 <div class="row g-3">
     <div class="col-lg-4">
-        <div class="card"><div class="card-header bg-white fw-semibold py-2">Disburse Loan / Advance / Due</div>
-            <div class="card-body pt-2">
+        <div class="card">
+            <div class="card-header bg-white py-2">
+                <ul class="nav nav-pills nav-fill small" id="loanModeTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active py-1" id="tabSingleLoanBtn" data-bs-toggle="pill" data-bs-target="#tabSingleLoan" type="button" role="tab">Single Loan</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link py-1" id="tabBulkAdvBtn" data-bs-toggle="pill" data-bs-target="#tabBulkAdv" type="button" role="tab">Bulk Advance (Garments)</button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body pt-2 tab-content">
+                <div class="tab-pane fade show active" id="tabSingleLoan" role="tabpanel">
                 <form action="{{ route('loans.store') }}" method="POST">@csrf
                     <div class="mb-2"><label class="form-label small mb-1">Employee *</label>
                         <select name="employee_id" class="form-select form-select-sm select2-employee" required>
@@ -34,6 +45,50 @@
                     </div>
                     <button class="btn btn-primary btn-sm w-100">Save Loan</button>
                 </form>
+                </div>
+
+                <div class="tab-pane fade" id="tabBulkAdv" role="tabpanel">
+                    <form action="{{ route('loans.bulk-advance') }}" method="POST">@csrf
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Unit</label>
+                                <select name="unit_id" class="form-select form-select-sm"><option value="">All Units</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Department</label>
+                                <select name="department_id" class="form-select form-select-sm"><option value="">All Depts</option>@foreach($departments as $d)<option value="{{ $d->id }}">{{ $d->name }}</option>@endforeach</select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Section</label>
+                                <select name="section_id" class="form-select form-select-sm"><option value="">All Sections</option>@foreach($sections as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Line</label>
+                                <select name="line_id" class="form-select form-select-sm"><option value="">All Lines</option>@foreach($lines as $ln)<option value="{{ $ln->id }}">{{ $ln->name }}</option>@endforeach</select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small mb-1">Pay Month *</label><input type="month" name="pay_month" value="{{ now()->format('Y-m') }}" class="form-control form-control-sm" required></div>
+                            <div class="col-6"><label class="form-label small mb-1">Salary Basis *</label><select name="salary_type" class="form-select form-select-sm"><option value="gross">Gross Salary</option><option value="basic">Basic Salary</option></select></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small mb-1">From Date *</label><input type="date" name="from_date" value="{{ now()->startOfMonth()->toDateString() }}" class="form-control form-control-sm" required></div>
+                            <div class="col-6"><label class="form-label small mb-1">To Date *</label><input type="date" name="to_date" value="{{ now()->startOfMonth()->addDays(14)->toDateString() }}" class="form-control form-control-sm" required></div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label small mb-1">Include OT *</label><select name="include_ot" class="form-select form-select-sm"><option value="1">Yes (With OT)</option><option value="0" selected>No (Without OT)</option></select></div>
+                            <div class="col-6"><label class="form-label small mb-1">Attn. Bonus *</label><select name="include_attn_bonus" class="form-select form-select-sm"><option value="1">Yes</option><option value="0" selected>No</option></select></div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-4"><label class="form-label small mb-1">Months *</label><input type="number" min="1" max="24" name="total_installments" value="1" class="form-control form-control-sm" required></div>
+                            <div class="col-4"><label class="form-label small mb-1">Paid Date *</label><input type="date" name="disbursement_date" value="{{ now()->toDateString() }}" class="form-control form-control-sm" required></div>
+                            <div class="col-4"><label class="form-label small mb-1">Deduct From *</label><input type="month" name="deduct_from_month" value="{{ now()->format('Y-m') }}" class="form-control form-control-sm" required></div>
+                        </div>
+                        <button class="btn btn-dark btn-sm w-100">Generate Bulk Advance</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
@@ -154,6 +209,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.btn-loan-action').forEach(function (toggle) {
         new bootstrap.Dropdown(toggle, { popperConfig: { strategy: 'fixed' } });
+    });
+
+    const savedLoanTab = sessionStorage.getItem('activeLoanTab');
+    if (savedLoanTab) {
+        const btn = document.querySelector(`#loanModeTabs button[data-bs-target="${savedLoanTab}"]`);
+        if (btn) new bootstrap.Tab(btn).show();
+    }
+    document.querySelectorAll('#loanModeTabs button').forEach(function (btn) {
+        btn.addEventListener('shown.bs.tab', function (e) {
+            sessionStorage.setItem('activeLoanTab', e.target.dataset.bsTarget);
+        });
     });
 
     document.querySelectorAll('.btn-edit-loan').forEach(function (btn) {
