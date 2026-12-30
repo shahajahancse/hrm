@@ -225,7 +225,8 @@ class PayrollCalculatorService
                 && $absentDays <= $bonusRule->max_absent
                 && $lateDays <= $bonusRule->max_late_days
                 && $leaveDays <= $bonusRule->max_leave_days) {
-                $attnBonus = (float) $bonusRule->amount;
+                $desigBonus = (float) ($emp->designation?->attendance_bonus ?? 0);
+                $attnBonus = $desigBonus > 0 ? $desigBonus : (float) $bonusRule->amount;
             }
 
             // Piece-rate production

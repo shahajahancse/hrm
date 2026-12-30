@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Designation extends Model
 {
-    protected $fillable = ['company_id', 'department_id', 'section_id', 'group_designation_id', 'salary_grade_id', 'name', 'code', 'is_active'];
+    protected $fillable = ['company_id', 'department_id', 'section_id', 'group_designation_id', 'salary_grade_id', 'attendance_bonus', 'name', 'code', 'is_active'];
 
     protected function casts(): array
     {

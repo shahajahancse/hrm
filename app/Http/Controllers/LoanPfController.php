@@ -142,7 +142,8 @@ class LoanPfController extends Controller
                 $absents = $logs->where('status', 'absent')->count();
                 $lates = $logs->where('status', 'late')->count();
                 if ($absents <= (int) $empBonusRule->max_absent && $lates <= (int) $empBonusRule->max_late_days) {
-                    $attnBonus = (float) $empBonusRule->amount;
+                    $desigBonus = (float) ($emp->designation?->attendance_bonus ?? 0);
+                    $attnBonus = $desigBonus > 0 ? $desigBonus : (float) $empBonusRule->amount;
                 }
             }
 

@@ -105,15 +105,15 @@
         <div class="card"><div class="card-header bg-white fw-semibold">Attendance Bonus Rules (Garments)</div>
             <div class="card-body">
                 <form action="{{ route('payroll.settings.bonus-rule') }}" method="POST" class="row g-2 mb-3 align-items-end">@csrf
-                    <div class="col-3"><label class="form-label small mb-0">Rule Name *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Regular Bonus" required></div>
-                    <div class="col-2"><label class="form-label small mb-0">Amount *</label><input type="number" step="0.01" name="amount" class="form-control form-control-sm" placeholder="500" required></div>
+                    <div class="col-4"><label class="form-label small mb-0">Rule Name *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Regular Bonus" required></div>
                     <div class="col-2"><label class="form-label small mb-0">Max Abs</label><input type="number" name="max_absent" class="form-control form-control-sm" value="0"></div>
                     <div class="col-2"><label class="form-label small mb-0">Max Late</label><input type="number" name="max_late_days" class="form-control form-control-sm" value="0"></div>
-                    <div class="col-1"><label class="form-label small mb-0">Leave</label><input type="number" name="max_leave_days" class="form-control form-control-sm" value="0"></div>
+                    <div class="col-2"><label class="form-label small mb-0">Max Leave</label><input type="number" name="max_leave_days" class="form-control form-control-sm" value="0"></div>
                     <div class="col-2"><button class="btn btn-primary btn-sm w-100">Add Rule</button></div>
                 </form>
-                <table class="table table-bordered table-sm"><thead><tr><th>Rule</th><th>Amount</th><th>Max Abs / Late / Leave</th><th>Action</th></tr></thead>
-                    <tbody>@foreach($bonusRules as $r)<tr><td>{{ $r->name }}</td><td>{{ $r->amount }}</td><td>{{ $r->max_absent }} / {{ $r->max_late_days }} / {{ $r->max_leave_days }}</td><td><form action="{{ route('payroll.settings.bonus-rule.destroy', $r) }}" method="POST" onsubmit="return confirm('Delete this bonus rule?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td></tr>@endforeach</tbody>
+                <div class="text-muted small mb-2" style="font-size:11px;">Bonus amount is set per <strong>Designation</strong> (Organization &rarr; Designations).</div>
+                <table class="table table-bordered table-sm"><thead><tr><th>Rule</th><th>Max Abs / Late / Leave</th><th>Action</th></tr></thead>
+                    <tbody>@foreach($bonusRules as $r)<tr><td>{{ $r->name }}</td><td>{{ $r->max_absent }} / {{ $r->max_late_days }} / {{ $r->max_leave_days }}</td><td><form action="{{ route('payroll.settings.bonus-rule.destroy', $r) }}" method="POST" onsubmit="return confirm('Delete this bonus rule?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td></tr>@endforeach</tbody>
                 </table>
             </div>
         </div>

@@ -240,11 +240,12 @@ class PayrollController extends Controller
         $validated = $request->validate([
             'designation_id' => ['nullable', Rule::exists('designations', 'id')->where('company_id', $company->id)],
             'name' => ['required', 'string', 'max:100'],
-            'amount' => ['required', 'numeric', 'min:0'],
+            'amount' => ['nullable', 'numeric', 'min:0'],
             'max_absent' => ['required', 'integer', 'min:0'],
             'max_late_days' => ['required', 'integer', 'min:0'],
             'max_leave_days' => ['required', 'integer', 'min:0'],
         ]);
+        $validated['amount'] = (float) ($validated['amount'] ?? 0);
 
         AttendanceBonusRule::create(['company_id' => $company->id, ...$validated]);
 

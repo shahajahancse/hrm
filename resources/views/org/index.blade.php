@@ -89,11 +89,14 @@
                         @endif
                         <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" required></div>
                         <div class="mb-2"><label class="form-label small">Code</label><input type="text" name="code" class="form-control form-control-sm"></div>
-                        <div class="mb-3"><label class="form-label small">Salary Grade</label>
-                            <select name="salary_grade_id" class="form-select form-select-sm select2">
-                                <option value="">-- Optional --</option>
-                                @foreach($salaryGrades as $g)<option value="{{ $g->id }}">{{ $g->name }}</option>@endforeach
-                            </select>
+                        <div class="row g-2 mb-3">
+                            <div class="col-7"><label class="form-label small">Salary Grade</label>
+                                <select name="salary_grade_id" class="form-select form-select-sm select2">
+                                    <option value="">-- Optional --</option>
+                                    @foreach($salaryGrades as $g)<option value="{{ $g->id }}">{{ $g->name }}</option>@endforeach
+                                </select>
+                            </div>
+                            <div class="col-5"><label class="form-label small">Attn. Bonus (৳)</label><input type="number" step="0.01" name="attendance_bonus" value="0" class="form-control form-control-sm"></div>
                         </div>
                         <button class="btn btn-primary btn-sm w-100">Save Designation</button>
                     </form>
@@ -102,7 +105,7 @@
         </div>
         <div class="col-md-8">
             <div class="card"><div class="card-body">
-                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Department</th>@if($company->hasFeature('floor_line_hierarchy'))<th>Section</th>@endif<th>Grade</th><th style="width: 100px;">Actions</th></tr></thead>
+                <table class="table table-bordered table-sm org-dt"><thead><tr><th>Code</th><th>Designation</th><th>Department</th>@if($company->hasFeature('floor_line_hierarchy'))<th>Section</th>@endif<th>Grade</th><th>Attn. Bonus</th><th style="width: 100px;">Actions</th></tr></thead>
                     <tbody>@foreach($designations as $d)
                         <tr>
                             <td><code>{{ $d->code ?? '-' }}</code></td>
@@ -110,8 +113,9 @@
                             <td>{{ $d->department?->name ?? '-' }}</td>
                             @if($company->hasFeature('floor_line_hierarchy'))<td>{{ $d->section?->name ?? '-' }}</td>@endif
                             <td>{{ $d->salaryGrade?->name ?? '-' }}</td>
+                            <td>{{ number_format((float) $d->attendance_bonus, 0) }}</td>
                             <td class="text-nowrap">
-                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['designations', $d->id]) }}" data-type="designations" data-name="{{ $d->name }}" data-code="{{ $d->code }}" data-dept="{{ $d->department_id }}" data-sec="{{ $d->section_id }}" data-grade="{{ $d->salary_grade_id }}"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-org-edit" data-url="{{ route('org.update', ['designations', $d->id]) }}" data-type="designations" data-name="{{ $d->name }}" data-code="{{ $d->code }}" data-dept="{{ $d->department_id }}" data-sec="{{ $d->section_id }}" data-grade="{{ $d->salary_grade_id }}" data-attnbonus="{{ $d->attendance_bonus ?? 0 }}"><i class="fa-solid fa-pen"></i></button>
                                 <form action="{{ route('org.destroy', ['designations', $d->id]) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this designation?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form>
                             </td>
                         </tr>
@@ -441,6 +445,10 @@
                     <div class="col-6"><label class="form-label small">OT Mult</label><input type="number" step="0.01" name="ot_multiplier" id="editOrgOtMult" class="form-control form-control-sm"></div>
                     <div class="col-6"><label class="form-label small">OT Divisor</label><input type="number" step="0.01" name="ot_divisor" id="editOrgOtDiv" class="form-control form-control-sm"></div>
                 </div>
+                <div class="mb-2 org-field org-f-attnbonus">
+                    <label class="form-label small">Attendance Bonus (৳)</label>
+                    <input type="number" step="0.01" name="attendance_bonus" id="editOrgAttnBonus" class="form-control form-control-sm">
+                </div>
                 <div class="mb-2 org-field org-f-rate">
                     <label class="form-label small">Rate</label>
                     <input type="number" step="0.01" name="rate" id="editOrgRate" class="form-control form-control-sm">
@@ -486,6 +494,7 @@ document.addEventListener('click', function (e) {
     document.getElementById('editOrgTransport').value = btn.dataset.transport || 450;
     document.getElementById('editOrgOtMult').value = btn.dataset.otmult || 2;
     document.getElementById('editOrgOtDiv').value = btn.dataset.otdiv || 208;
+    document.getElementById('editOrgAttnBonus').value = btn.dataset.attnbonus || 0;
     document.getElementById('editOrgRate').value = btn.dataset.rate || 0;
     document.getElementById('editOrgTa').value = btn.dataset.ta || 0;
     document.getElementById('editOrgAddress').value = btn.dataset.address || '';
@@ -499,6 +508,9 @@ document.addEventListener('click', function (e) {
     }
     if (type === 'designations' && document.querySelector('.org-f-sec')) {
         document.querySelector('.org-f-sec').classList.remove('d-none');
+    }
+    if (type === 'designations') {
+        document.querySelector('.org-f-attnbonus').classList.remove('d-none');
     }
     if (type === 'salary_grades') {
         document.querySelector('.org-f-min').classList.remove('d-none');
