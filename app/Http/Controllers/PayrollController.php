@@ -275,6 +275,28 @@ class PayrollController extends Controller
         return redirect()->route('payroll.settings')->with('success', 'Provident Fund settings saved.');
     }
 
+    public function storeTaxTds(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'threshold' => ['required', 'numeric', 'min:0'],
+            'lump_sum_amount' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $settings = $company->settings ?? [];
+        $settings['tax_tds'] = [
+            'threshold' => (float) $validated['threshold'],
+            'lump_sum_amount' => (float) $validated['lump_sum_amount'],
+        ];
+        $company->update(['settings' => $settings]);
+
+        $this->permissionService->audit('payroll.tax_tds_updated', "Updated Monthly Lump-Sum TDS rule for {$company->name}");
+
+        return redirect()->route('payroll.settings')->with('success', 'Monthly Lump-Sum TDS rule saved.');
+    }
+
     public function production(): View
     {
         $company = $this->permissionService->activeCompany();

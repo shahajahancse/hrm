@@ -66,6 +66,7 @@ class ReportBuilderService
                 ['key' => 'increment_promotion', 'title' => 'Increment & Promotion Report', 'desc' => 'Salary increments and designation promotions in date range', 'icon' => 'fa-arrow-trend-up'],
                 ['key' => 'piece_rate_production', 'title' => 'Piece-Rate Production Log Report', 'desc' => 'Garments operation/piece-rate output & earnings', 'icon' => 'fa-scissors'],
                 ['key' => 'pf_ledger', 'title' => 'Provident Fund (PF) & Interest Ledger', 'desc' => 'Employee + Employer PF & Bank interest contributions', 'icon' => 'fa-vault'],
+                ['key' => 'tax_tds_certificate', 'title' => 'Earning & Tax (TDS) Report (TIN)', 'desc' => 'Monthly/Yearly source-wise earnings & lump-sum TDS for TIN return', 'icon' => 'fa-file-invoice-dollar'],
             ],
             'Store, Lunch, Snacks, Welfare & Talent' => [
                 ['key' => 'store_inventory', 'title' => 'Store Inventory & Low Stock Report', 'desc' => 'Stock quantity, unit price, valuation & reorder alerts', 'icon' => 'fa-boxes-stacked'],
@@ -116,6 +117,7 @@ class ReportBuilderService
             'increment_promotion' => $this->buildIncrementPromotion($company, $fromDate, $toDate),
             'piece_rate_production' => $this->buildPieceRate($company, $fromDate, $toDate),
             'pf_ledger' => $this->buildPfLedger($company, $month),
+            'tax_tds_certificate' => $this->buildTaxTdsCertificate($company, $fromDate, $toDate, $month, $sheetType, $filters),
             'store_inventory' => $this->buildStoreInventory($company),
             'assets_register' => $this->buildAssets($company),
             'bill_requisitions' => $this->buildRequisitions($company, $fromDate, $toDate),
@@ -1099,6 +1101,63 @@ class ReportBuilderService
             'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Total OT (Hr)', 'OT Rate', 'OT Amount', 'Signature'],
             'rows' => $rows,
             'totals' => ['Total OT (Hr)' => number_format($totHrs, 2), 'Total Amount' => number_format($totAmt, 2)],
+        ];
+    }
+
+    private function buildTaxTdsCertificate(Company $company, string $fromDate, string $toDate, string $month, string $sheetType, array $filters): array
+    {
+        $fromMonth = substr($fromDate, 0, 7);
+        $toMonth = substr($toDate, 0, 7);
+        $useRange = $fromMonth !== $toMonth;
+
+        $query = SalarySheet::with(['employee.department:id,name'])
+            ->where('company_id', $company->id)
+            ->where('sheet_type', $sheetType);
+
+        if ($useRange) {
+            $query->where('salary_month', '>=', $fromMonth)->where('salary_month', '<=', $toMonth);
+        } else {
+            $query->where('salary_month', $month);
+        }
+        $this->applyEmployeeFilters($query, $filters);
+
+        $grouped = $query->get()->groupBy('employee_id');
+        $rows = [];
+        $grandEarning = 0.0;
+        $grandTds = 0.0;
+
+        foreach ($grouped as $items) {
+            $emp = $items->first()->employee;
+            $basic = (float) $items->sum('basic_salary');
+            $hra = (float) $items->sum('house_rent');
+            $med = (float) $items->sum('medical_allowance');
+            $tfOther = (float) $items->sum(fn ($s) => $s->transport_allowance + $s->food_allowance + $s->other_allowances);
+            $otBonus = (float) $items->sum(fn ($s) => $s->ot_amount + $s->attendance_bonus + $s->piece_rate_amount + $s->night_allowance + $s->tiffin_allowance + $s->iftar_allowance + $s->holiday_allowance);
+            $totalEarn = $basic + $hra + $med + $tfOther + $otBonus;
+            $tds = (float) $items->sum('tax_deduction');
+            $grandEarning += $totalEarn;
+            $grandTds += $tds;
+
+            $rows[] = [
+                $emp?->employee_code ?? '-',
+                $emp?->full_name ?? '-',
+                $emp?->department?->name ?? '-',
+                number_format($basic, 2),
+                number_format($hra, 2),
+                number_format($med, 2),
+                number_format($tfOther, 2),
+                number_format($otBonus, 2),
+                number_format($totalEarn, 2),
+                number_format($tds, 2),
+            ];
+        }
+
+        return [
+            'title' => 'Source-Wise Earning & Tax (TDS) Report (TIN)',
+            'subtitle' => $useRange ? "Period: {$fromMonth} to {$toMonth} (" . strtoupper($sheetType) . ')' : "Month: {$month} (" . strtoupper($sheetType) . ')',
+            'headers' => ['Code', 'Employee Name', 'Department', 'Basic', 'House Rent', 'Medical', 'Trans/Food/Other', 'OT/Bonus/Allow.', 'Total Earning', 'TDS Deducted'],
+            'rows' => $rows,
+            'totals' => ['Total Earning' => number_format($grandEarning, 2), 'Total TDS' => number_format($grandTds, 2)],
         ];
     }
 }

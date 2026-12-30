@@ -209,6 +209,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/payroll/settings/bonus-rule', [PayrollController::class, 'storeBonusRule'])->name('payroll.settings.bonus-rule');
         Route::delete('/payroll/settings/bonus-rule/{rule}', [PayrollController::class, 'destroyBonusRule'])->name('payroll.settings.bonus-rule.destroy');
         Route::post('/payroll/settings/pf', [PayrollController::class, 'storePfSetting'])->name('payroll.settings.pf');
+        Route::post('/payroll/settings/tax-tds', [PayrollController::class, 'storeTaxTds'])->name('payroll.settings.tax-tds');
         Route::get('/payroll/production', [PayrollController::class, 'production'])->name('payroll.production');
         Route::post('/payroll/operations', [PayrollController::class, 'storeOperation'])->name('payroll.operations.store');
         Route::post('/payroll/production', [PayrollController::class, 'storeProduction'])->name('payroll.production.store');

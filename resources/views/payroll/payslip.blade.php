@@ -40,7 +40,7 @@
             <tr><td>House Rent</td><td class="right">{{ number_format($sheet->house_rent, 2) }}</td><td>Late Deduction</td><td class="right">{{ number_format($sheet->late_deduction, 2) }}</td></tr>
             <tr><td>Medical / Trans / Food</td><td class="right">{{ number_format($sheet->medical_allowance + $sheet->transport_allowance + $sheet->food_allowance + $sheet->other_allowances, 2) }}</td><td>Provident Fund</td><td class="right">{{ number_format($sheet->pf_deduction, 2) }}</td></tr>
             <tr><td>Overtime ({{ $sheet->ot_hours }}h)</td><td class="right">{{ number_format($sheet->ot_amount, 2) }}</td><td>Loan / Lunch / Welfare / Stamp</td><td class="right">{{ number_format($sheet->loan_deduction + $sheet->lunch_deduction + $sheet->welfare_deduction + $sheet->stamp_deduction, 2) }}</td></tr>
-            <tr><td>Attendance Bonus &amp; Piece-Rate</td><td class="right">{{ number_format($sheet->attendance_bonus + $sheet->piece_rate_amount, 2) }}</td><td>Previous Carry-Forward</td><td class="right">{{ number_format($sheet->prev_deduct, 2) }}</td></tr>
+            <tr><td>Attendance Bonus &amp; Piece-Rate</td><td class="right">{{ number_format($sheet->attendance_bonus + $sheet->piece_rate_amount, 2) }}</td><td>Tax / TDS &amp; Prev. Carry-Forward</td><td class="right">{{ number_format($sheet->tax_deduction + $sheet->prev_deduct, 2) }}</td></tr>
             <tr><th>Gross + Additions</th><th class="right">{{ number_format($sheet->gross_salary + $sheet->ot_amount + $sheet->attendance_bonus + $sheet->piece_rate_amount, 2) }}</th><th>Total Deduction</th><th class="right">{{ number_format($sheet->total_deduction, 2) }}</th></tr>
         </tbody>
     </table>

@@ -328,8 +328,14 @@ class PayrollCalculatorService
             $eotEligible = (bool) $emp->ot_eligible;
             $eotAmount = $eotEligible ? round($eotHours * $otRate, 2) : 0.0;
 
-            $totalDeduction = round($absentDeduction + $lateDeduction + $abaDeduction + $pfDeduction + $welfareDeduction + $loanDeduction + $lunchDeduction + $stampDeduction + $prevDeduct, 2);
-            $netPayable = round(($actualGross + $otAmount + $attnBonus + $pieceRateAmount + ($includeOptInSalary ? $optionalAllowTotal : 0.0)) - $totalDeduction, 2);
+            $taxCfg = $company->settings['tax_tds'] ?? [];
+            $taxThreshold = (float) ($taxCfg['threshold'] ?? 0);
+            $taxLumpSum = (float) ($taxCfg['lump_sum_amount'] ?? 0);
+            $totalMonthlyEarning = $actualGross + $otAmount + $attnBonus + $pieceRateAmount + ($includeOptInSalary ? $optionalAllowTotal : 0.0);
+            $taxDeduction = ($taxThreshold > 0 && $taxLumpSum > 0 && $totalMonthlyEarning >= $taxThreshold) ? round($taxLumpSum, 2) : 0.0;
+
+            $totalDeduction = round($absentDeduction + $lateDeduction + $abaDeduction + $pfDeduction + $welfareDeduction + $loanDeduction + $lunchDeduction + $stampDeduction + $taxDeduction + $prevDeduct, 2);
+            $netPayable = round($totalMonthlyEarning - $totalDeduction, 2);
 
             SalarySheet::updateOrCreate(
                 ['employee_id' => $emp->id, 'salary_month' => $salaryMonth, 'sheet_type' => 'actual'],
@@ -368,6 +374,7 @@ class PayrollCalculatorService
                     'loan_deduction' => $loanDeduction,
                     'lunch_deduction' => $lunchDeduction,
                     'stamp_deduction' => $stampDeduction,
+                    'tax_deduction' => $taxDeduction,
                     'prev_deduct' => $prevDeduct,
                     'total_deduction' => $totalDeduction,
                     'net_payable' => $netPayable,

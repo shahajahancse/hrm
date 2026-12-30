@@ -71,6 +71,26 @@
                 </form>
             </div>
         </div>
+
+        <div class="card mt-3"><div class="card-header bg-white fw-semibold">Monthly Lump-Sum Tax / TDS (For TIN)</div>
+            <div class="card-body">
+                @php $taxCfg = $company->settings['tax_tds'] ?? []; @endphp
+                <form action="{{ route('payroll.settings.tax-tds') }}" method="POST">@csrf
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small">Earning Threshold (&ge; ৳)</label>
+                            <input type="number" step="0.01" name="threshold" value="{{ $taxCfg['threshold'] ?? 0 }}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small">Lump-Sum TDS / Mo (৳)</label>
+                            <input type="number" step="0.01" name="lump_sum_amount" value="{{ $taxCfg['lump_sum_amount'] ?? 0 }}" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+                    <div class="text-muted small mb-2" style="font-size:11px;">Deducts fixed TDS when monthly earning &ge; threshold (0 = off).</div>
+                    <button class="btn btn-outline-dark btn-sm w-100">Save TDS Rule</button>
+                </form>
+            </div>
+        </div>
     </div>
 
     <div class="col-md-8">
