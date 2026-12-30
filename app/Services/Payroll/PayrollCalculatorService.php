@@ -135,7 +135,7 @@ class PayrollCalculatorService
         $endDate = $firstDate->copy()->endOfMonth();
 
         $isGarments = $company->industry_type === Company::INDUSTRY_GARMENTS || $company->hasFeature('compliance_dual_payroll');
-        $bonusRule = AttendanceBonusRule::where('company_id', $company->id)->where('is_active', true)->first();
+        $bonusRules = AttendanceBonusRule::where('company_id', $company->id)->where('is_active', true)->get();
         $leaveSetting = LeaveSetting::where('company_id', $company->id)->where('is_active', true)->first();
         $pfSetting = PfSetting::where('company_id', $company->id)->where('is_active', true)->first();
         $optCfg = $company->settings['optional_allowances'] ?? [];
@@ -218,6 +218,8 @@ class PayrollCalculatorService
             $payDays = $presentDays + $holidayWeekend + $paidLeaveDays;
 
             // Attendance Bonus (Garments rule)
+            $bonusRule = $bonusRules->firstWhere('designation_id', $emp->designation_id)
+                ?? $bonusRules->firstWhere('designation_id', null);
             $attnBonus = 0.0;
             if ($bonusRule && $payDays >= ($daysInMonth - $baAbsent)
                 && $absentDays <= $bonusRule->max_absent

@@ -6,6 +6,7 @@ use App\Models\AllowanceSetting;
 use App\Models\AttendanceBonusRule;
 use App\Models\Company;
 use App\Models\Department;
+use App\Models\Designation;
 use App\Models\Employee;
 use App\Models\FestivalBonus;
 use App\Models\Operation;
@@ -171,7 +172,8 @@ class PayrollController extends Controller
         return view('payroll.settings', [
             'company' => $company,
             'allowances' => AllowanceSetting::where('company_id', $company->id)->get(),
-            'bonusRules' => AttendanceBonusRule::where('company_id', $company->id)->get(),
+            'bonusRules' => AttendanceBonusRule::with('designation:id,name')->where('company_id', $company->id)->get(),
+            'designations' => Designation::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'pfSetting' => PfSetting::where('company_id', $company->id)->first(),
         ]);
     }
@@ -236,6 +238,7 @@ class PayrollController extends Controller
         abort_if(! $company, 404);
 
         $validated = $request->validate([
+            'designation_id' => ['nullable', Rule::exists('designations', 'id')->where('company_id', $company->id)],
             'name' => ['required', 'string', 'max:100'],
             'amount' => ['required', 'numeric', 'min:0'],
             'max_absent' => ['required', 'integer', 'min:0'],

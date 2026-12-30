@@ -96,7 +96,7 @@ class LoanPfController extends Controller
         $includeOt = (bool) (int) $validated['include_ot'];
         $includeBonus = (bool) (int) $validated['include_attn_bonus'];
         $months = (int) $validated['total_installments'];
-        $bonusRule = $includeBonus ? AttendanceBonusRule::where('company_id', $company->id)->first() : null;
+        $bonusRules = $includeBonus ? AttendanceBonusRule::where('company_id', $company->id)->where('is_active', true)->get() : collect();
 
         $employees = Employee::where('company_id', $company->id)
             ->where('status', 'active')
@@ -135,11 +135,14 @@ class LoanPfController extends Controller
             }
 
             $attnBonus = 0.0;
-            if ($bonusRule) {
+            $empBonusRule = $includeBonus
+                ? ($bonusRules->firstWhere('designation_id', $emp->designation_id) ?? $bonusRules->firstWhere('designation_id', null))
+                : null;
+            if ($empBonusRule) {
                 $absents = $logs->where('status', 'absent')->count();
                 $lates = $logs->where('status', 'late')->count();
-                if ($absents <= (int) $bonusRule->max_absent && $lates <= (int) $bonusRule->max_late_days) {
-                    $attnBonus = (float) $bonusRule->amount;
+                if ($absents <= (int) $empBonusRule->max_absent && $lates <= (int) $empBonusRule->max_late_days) {
+                    $attnBonus = (float) $empBonusRule->amount;
                 }
             }
 
