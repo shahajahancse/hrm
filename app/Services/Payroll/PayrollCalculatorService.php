@@ -107,11 +107,6 @@ class PayrollCalculatorService
                 $amount = $valueToUse;
             }
 
-            if ($setting->tax_free_limit !== null && stripos($setting->name, 'medical') !== false) {
-                $monthlyLimit = (float) $setting->tax_free_limit / 12;
-                $amount = min($amount, $monthlyLimit);
-            }
-
             $allowancesTotal += $amount;
         }
 

@@ -50,7 +50,6 @@
                         <div class="col-6"><label class="form-label small">Type</label><select name="type" class="form-select form-select-sm"><option value="percentage">% of Basic</option><option value="fixed">Fixed</option></select></div>
                         <div class="col-6"><label class="form-label small">Value *</label><input type="number" step="0.01" name="value" class="form-control form-control-sm" required></div>
                     </div>
-                    <div class="mb-2"><label class="form-label small">Annual Tax-Free Limit</label><input type="number" step="0.01" name="tax_free_limit" class="form-control form-control-sm"></div>
                     <button class="btn btn-primary btn-sm w-100">Add Allowance</button>
                 </form>
             </div>
@@ -77,8 +76,8 @@
     <div class="col-md-8">
         <div class="card mb-3"><div class="card-header bg-white fw-semibold">Configured Allowances</div>
             <div class="card-body">
-                <table class="table table-bordered table-sm"><thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Tax-Free Limit</th><th>Action</th></tr></thead>
-                    <tbody>@foreach($allowances as $a)<tr><td>{{ $a->name }}</td><td>{{ $a->type }}</td><td>{{ $a->value }}</td><td>{{ $a->tax_free_limit ?? '-' }}</td><td><form action="{{ route('payroll.settings.allowance.destroy', $a) }}" method="POST" onsubmit="return confirm('Delete this allowance?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td></tr>@endforeach</tbody>
+                <table class="table table-bordered table-sm"><thead><tr><th>Name</th><th>Type</th><th>Value</th><th>Action</th></tr></thead>
+                    <tbody>@foreach($allowances as $a)<tr><td>{{ $a->name }}</td><td>{{ $a->type }}</td><td>{{ $a->value }}</td><td><form action="{{ route('payroll.settings.allowance.destroy', $a) }}" method="POST" onsubmit="return confirm('Delete this allowance?')">@csrf @method('DELETE')<button class="btn btn-sm btn-outline-danger py-0 px-2"><i class="fa-solid fa-trash"></i></button></form></td></tr>@endforeach</tbody>
                 </table>
             </div>
         </div>
