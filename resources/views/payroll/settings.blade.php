@@ -26,7 +26,7 @@
                             <input type="number" step="0.01" name="tiffin_allowance_rate" value="{{ $opt['tiffin_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Iftar Allowance / Day (Ramadan)</label>
+                            <label class="form-label small">Iftar Allowance / Day</label>
                             <input type="number" step="0.01" name="iftar_allowance_rate" value="{{ $opt['iftar_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
                         </div>
                     </div>
