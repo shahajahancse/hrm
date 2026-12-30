@@ -213,11 +213,12 @@ class PayrollController extends Controller
         $validated = $request->validate([
             'night_allowance_rate' => ['required', 'numeric', 'min:0'],
             'tiffin_allowance_rate' => ['required', 'numeric', 'min:0'],
-            'tiffin_min_ot_minutes' => ['required', 'integer', 'min:0'],
+            'tiffin_min_ot_minutes' => ['nullable', 'integer', 'min:0'],
             'iftar_allowance_rate' => ['required', 'numeric', 'min:0'],
             'holiday_allowance_rate' => ['required', 'numeric', 'min:0'],
             'include_in_salary_sheet' => ['required', 'in:0,1'],
         ]);
+        $validated['tiffin_min_ot_minutes'] = (int) ($validated['tiffin_min_ot_minutes'] ?? 0);
         $validated['include_in_salary_sheet'] = (bool) (int) $validated['include_in_salary_sheet'];
 
         $settings = $company->settings ?? [];

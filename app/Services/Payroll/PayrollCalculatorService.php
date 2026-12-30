@@ -146,7 +146,7 @@ class PayrollCalculatorService
         $optCfg = $company->settings['optional_allowances'] ?? [];
         $nightRate = (float) ($optCfg['night_allowance_rate'] ?? 0);
         $tiffinRate = (float) ($optCfg['tiffin_allowance_rate'] ?? 0);
-        $tiffinMinOt = (int) ($optCfg['tiffin_min_ot_minutes'] ?? 120);
+        $tiffinMinOt = (int) ($optCfg['tiffin_min_ot_minutes'] ?? 0);
         $iftarRate = (float) ($optCfg['iftar_allowance_rate'] ?? 0);
         $holidayRate = (float) ($optCfg['holiday_allowance_rate'] ?? 0);
         $includeOptInSalary = ! empty($optCfg['include_in_salary_sheet']);
@@ -202,7 +202,9 @@ class PayrollCalculatorService
             // Optional Garments / Shift Allowances (Night, Tiffin, Iftar, Holiday/Weekend)
             $isNightShift = (bool) ($emp->shift?->is_night_shift ?? false);
             $nightDays = ($nightRate > 0 && $isNightShift) ? $attns->whereIn('status', ['present', 'late'])->count() : 0;
-            $tiffinDays = $tiffinRate > 0 ? $attns->where('ot_minutes', '>=', $tiffinMinOt)->count() : 0;
+            $tiffinDays = $tiffinRate > 0
+                ? ($tiffinMinOt > 0 ? $attns->where('ot_minutes', '>=', $tiffinMinOt)->count() : $attns->whereIn('status', ['present', 'late'])->count())
+                : 0;
             $holidayWorkDays = $holidayRate > 0 ? $attns->whereIn('status', ['holiday', 'weekend'])->whereNotNull('in_time')->count() : 0;
             $iftarDays = 0;
             if ($iftarRate > 0 && $ramadanRanges->isNotEmpty()) {

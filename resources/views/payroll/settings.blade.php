@@ -26,13 +26,9 @@
                             <input type="number" step="0.01" name="tiffin_allowance_rate" value="{{ $opt['tiffin_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small">Tiffin Min OT (mins)</label>
-                            <input type="number" name="tiffin_min_ot_minutes" value="{{ $opt['tiffin_min_ot_minutes'] ?? 120 }}" class="form-control form-control-sm" required>
+                            <label class="form-label small">Iftar Allowance / Day (Ramadan)</label>
+                            <input type="number" step="0.01" name="iftar_allowance_rate" value="{{ $opt['iftar_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
                         </div>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small">Iftar Allowance / Day (During Ramadan)</label>
-                        <input type="number" step="0.01" name="iftar_allowance_rate" value="{{ $opt['iftar_allowance_rate'] ?? 0 }}" class="form-control form-control-sm" required>
                     </div>
                     <div class="mb-2">
                         <label class="form-label small">Disbursement Mode</label>
