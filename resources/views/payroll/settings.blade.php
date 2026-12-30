@@ -42,7 +42,7 @@
             </div>
         </div>
 
-        <div class="card mb-3"><div class="card-header bg-white fw-semibold">Add Allowance Setting (Bank/Corp)</div>
+        <div class="card mb-3"><div class="card-header bg-white fw-semibold">Add Custom Allowance (Multiple)</div>
             <div class="card-body">
                 <form action="{{ route('payroll.settings.allowance') }}" method="POST">@csrf
                     <div class="mb-2"><label class="form-label small">Name *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. HRA, Medical Allowance" required></div>
@@ -104,12 +104,12 @@
 
         <div class="card"><div class="card-header bg-white fw-semibold">Attendance Bonus Rules (Garments)</div>
             <div class="card-body">
-                <form action="{{ route('payroll.settings.bonus-rule') }}" method="POST" class="row g-2 mb-3">@csrf
-                    <div class="col-3"><input type="text" name="name" class="form-control form-control-sm" placeholder="Rule Name *" required></div>
-                    <div class="col-2"><input type="number" step="0.01" name="amount" class="form-control form-control-sm" placeholder="Amount *" required></div>
-                    <div class="col-2"><input type="number" name="max_absent" class="form-control form-control-sm" value="0" title="Max Absent"></div>
-                    <div class="col-2"><input type="number" name="max_late_days" class="form-control form-control-sm" value="0" title="Max Late"></div>
-                    <div class="col-1"><input type="number" name="max_leave_days" class="form-control form-control-sm" value="0" title="Max Leave"></div>
+                <form action="{{ route('payroll.settings.bonus-rule') }}" method="POST" class="row g-2 mb-3 align-items-end">@csrf
+                    <div class="col-3"><label class="form-label small mb-0">Rule Name *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Regular Bonus" required></div>
+                    <div class="col-2"><label class="form-label small mb-0">Amount *</label><input type="number" step="0.01" name="amount" class="form-control form-control-sm" placeholder="500" required></div>
+                    <div class="col-2"><label class="form-label small mb-0">Max Abs</label><input type="number" name="max_absent" class="form-control form-control-sm" value="0"></div>
+                    <div class="col-2"><label class="form-label small mb-0">Max Late</label><input type="number" name="max_late_days" class="form-control form-control-sm" value="0"></div>
+                    <div class="col-1"><label class="form-label small mb-0">Leave</label><input type="number" name="max_leave_days" class="form-control form-control-sm" value="0"></div>
                     <div class="col-2"><button class="btn btn-primary btn-sm w-100">Add Rule</button></div>
                 </form>
                 <table class="table table-bordered table-sm"><thead><tr><th>Rule</th><th>Amount</th><th>Max Absent / Late / Leave</th><th>Action</th></tr></thead>
