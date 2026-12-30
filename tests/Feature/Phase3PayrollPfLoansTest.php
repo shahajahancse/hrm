@@ -141,8 +141,8 @@ class Phase3PayrollPfLoansTest extends TestCase
 
         $sheet = SalarySheet::where('employee_id', $emp->id)->where('salary_month', '2026-11')->firstOrFail();
 
-        // HRA = 25000 + Medical = min(12500, 10000) = 10000 -> Gross = 50000 + 35000 = 85000
-        $this->assertEquals(85000.00, (float) $sheet->gross_salary);
+        // HRA = 25000 + Medical = 12500 (no per-allowance cap) -> Gross = 50000 + 37500 = 87500
+        $this->assertEquals(87500.00, (float) $sheet->gross_salary);
         // PF = 10% of 50000 = 5000; Welfare = 200; Loan = 10000
         $this->assertEquals(5000.00, (float) $sheet->pf_deduction);
         $this->assertEquals(200.00, (float) $sheet->welfare_deduction);
