@@ -104,7 +104,7 @@
                 <div class="card-body">
                     <form action="{{ route('shift-schedules.store') }}" method="POST">@csrf
                         <div class="row g-2 mb-2">
-                            <div class="col-md-4"><label class="form-label small">Schedule Name (Shift Type) *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. Ramadan Schedule" required></div>
+                            <div class="col-md-4"><label class="form-label small">Schedule Name (Shift Type) *</label><input type="text" name="name" class="form-control form-control-sm" placeholder="e.g. General Day Schedule" required></div>
                             @if($company->industry_type !== \App\Models\Company::INDUSTRY_BANK)
                             <div class="col-md-4"><label class="form-label small">Unit (Optional)</label><select name="unit_id" class="form-select form-select-sm"><option value="">-- All Units --</option>@foreach($units as $u)<option value="{{ $u->id }}">{{ $u->name }}</option>@endforeach</select></div>
                             @endif
@@ -125,18 +125,18 @@
                             <div class="col-md-3"><label class="form-label small">OT Start</label><input type="time" name="ot_start" class="form-control form-control-sm" value="17:00"></div>
                         </div>
                         <div class="row g-2 mb-2">
-                            <div class="col-md-2"><label class="form-label small">OT Min</label><input type="number" name="ot_minute" class="form-control form-control-sm" value="0"></div>
-                            <div class="col-md-2"><label class="form-label small">1 Hr OT Time</label><input type="time" name="one_hour_ot_time" class="form-control form-control-sm"></div>
-                            <div class="col-md-2"><label class="form-label small">2 Hr OT Time</label><input type="time" name="two_hour_ot_time" class="form-control form-control-sm"></div>
-                            <div class="col-md-2"><label class="form-label small">Lunch Start</label><input type="time" name="lunch_start" class="form-control form-control-sm" value="13:00"></div>
-                            <div class="col-md-2"><label class="form-label small">Lunch Min</label><input type="number" name="lunch_minute" class="form-control form-control-sm" value="60"></div>
-                            <div class="col-md-2"><label class="form-label small">Random Min</label><input type="number" name="random_minute" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-3"><label class="form-label small">OT Min</label><input type="number" name="ot_minute" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-3"><label class="form-label small">1 Hr OT Time</label><input type="time" name="one_hour_ot_time" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="form-label small">2 Hr OT Time</label><input type="time" name="two_hour_ot_time" class="form-control form-control-sm"></div>
+                            <div class="col-md-3"><label class="form-label small">Random Min (Compliance)</label><input type="number" name="random_minute" class="form-control form-control-sm" value="0"></div>
                         </div>
                         <div class="row g-2 mb-2">
-                            <div class="col-md-3"><label class="form-label small">Tiffin Break</label><input type="time" name="tiffin_break" class="form-control form-control-sm"></div>
-                            <div class="col-md-3"><label class="form-label small">Tiffin Min</label><input type="number" name="tiffin_minute" class="form-control form-control-sm" value="0"></div>
-                            <div class="col-md-3"><label class="form-label small">Tiffin Break 2</label><input type="time" name="tiffin_break_2" class="form-control form-control-sm"></div>
-                            <div class="col-md-3"><label class="form-label small">Tiffin Min 2</label><input type="number" name="tiffin_minute_2" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">Lunch Start</label><input type="time" name="lunch_start" class="form-control form-control-sm" value="13:00"></div>
+                            <div class="col-md-2"><label class="form-label small">Lunch Min</label><input type="number" name="lunch_minute" class="form-control form-control-sm" value="60"></div>
+                            <div class="col-md-2"><label class="form-label small">Tiffin / Iftar Break</label><input type="time" name="tiffin_break" class="form-control form-control-sm"></div>
+                            <div class="col-md-2"><label class="form-label small">Tiffin / Iftar Min</label><input type="number" name="tiffin_minute" class="form-control form-control-sm" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">Tiffin 2 / Sehri</label><input type="time" name="tiffin_break_2" class="form-control form-control-sm"></div>
+                            <div class="col-md-2"><label class="form-label small">Tiffin 2 / Sehri Min</label><input type="number" name="tiffin_minute_2" class="form-control form-control-sm" value="0"></div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mt-2">
                             <div class="form-check"><input type="checkbox" name="is_night_shift" value="1" class="form-check-input" id="schNight"><label class="form-check-label small" for="schNight">Night Shift</label></div>
@@ -501,8 +501,8 @@
                         <div class="col-2"><label class="form-label small">OT Min</label><input type="number" name="ot_minute" id="esch_ot_minute" class="form-control form-control-sm"></div>
                         <div class="col-2"><label class="form-label small">Lunch Start</label><input type="time" name="lunch_start" id="esch_lunch_start" class="form-control form-control-sm"></div>
                         <div class="col-2"><label class="form-label small">Lunch Min</label><input type="number" name="lunch_minute" id="esch_lunch_minute" class="form-control form-control-sm"></div>
-                        <div class="col-3"><label class="form-label small">Tiffin Break</label><input type="time" name="tiffin_break" id="esch_tiffin_break" class="form-control form-control-sm"></div>
-                        <div class="col-3"><label class="form-label small">Tiffin Min</label><input type="number" name="tiffin_minute" id="esch_tiffin_minute" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small">Tiffin / Iftar Break</label><input type="time" name="tiffin_break" id="esch_tiffin_break" class="form-control form-control-sm"></div>
+                        <div class="col-3"><label class="form-label small">Tiffin / Iftar Min</label><input type="number" name="tiffin_minute" id="esch_tiffin_minute" class="form-control form-control-sm"></div>
                     </div>
                     <div class="row g-2 align-items-center">
                         <div class="col-12">
