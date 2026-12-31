@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class GratuityLedger extends Model
 {
-    protected $fillable = ['company_id', 'employee_id', 'salary_month', 'accrued_amount'];
+    protected $fillable = ['company_id', 'employee_id', 'salary_month', 'accrued_amount', 'is_disbursed', 'disbursed_at'];
+
+    protected function casts(): array
+    {
+        return ['is_disbursed' => 'boolean', 'disbursed_at' => 'date'];
+    }
 
     public function employee(): BelongsTo
     {

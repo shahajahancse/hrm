@@ -269,10 +269,87 @@ class LoanPfController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
+        $pfContributions = PfContribution::with('employee:id,employee_code,first_name,last_name')->where('company_id', $company->id)->latest('salary_month')->limit(200)->get();
+        $gratuities = GratuityLedger::with('employee:id,employee_code,first_name,last_name')->where('company_id', $company->id)->latest('salary_month')->limit(200)->get();
+
+        $summary = [];
+        foreach ($pfContributions->groupBy('employee_id') as $empId => $items) {
+            $emp = $items->first()->employee;
+            $unpaid = $items->where('is_disbursed', false);
+            $summary[$empId] = [
+                'employee' => $emp,
+                'emp_cont' => (float) $items->sum('employee_amount'),
+                'co_cont' => (float) $items->sum('employer_amount'),
+                'interest' => (float) $items->sum('interest_amount'),
+                'pf_total' => (float) $items->sum('total_added'),
+                'pf_unpaid' => (float) $unpaid->sum('total_added'),
+                'gratuity_total' => 0.0,
+                'gratuity_unpaid' => 0.0,
+                'has_unpaid' => $unpaid->isNotEmpty(),
+                'disbursed_at' => $items->where('is_disbursed', true)->max('disbursed_at'),
+            ];
+        }
+        foreach ($gratuities->groupBy('employee_id') as $empId => $items) {
+            $emp = $items->first()->employee;
+            $unpaid = $items->where('is_disbursed', false);
+            if (! isset($summary[$empId])) {
+                $summary[$empId] = [
+                    'employee' => $emp,
+                    'emp_cont' => 0.0,
+                    'co_cont' => 0.0,
+                    'interest' => 0.0,
+                    'pf_total' => 0.0,
+                    'pf_unpaid' => 0.0,
+                    'gratuity_total' => 0.0,
+                    'gratuity_unpaid' => 0.0,
+                    'has_unpaid' => false,
+                    'disbursed_at' => null,
+                ];
+            }
+            $summary[$empId]['gratuity_total'] = (float) $items->sum('accrued_amount');
+            $summary[$empId]['gratuity_unpaid'] = (float) $unpaid->sum('accrued_amount');
+            $summary[$empId]['has_unpaid'] = $summary[$empId]['has_unpaid'] || $unpaid->isNotEmpty();
+            $summary[$empId]['disbursed_at'] = $summary[$empId]['disbursed_at'] ?: $items->where('is_disbursed', true)->max('disbursed_at');
+        }
+
         return view('payroll.pf_gratuity', [
             'company' => $company,
-            'pfContributions' => PfContribution::with('employee')->where('company_id', $company->id)->latest('salary_month')->limit(100)->get(),
-            'gratuities' => GratuityLedger::with('employee')->where('company_id', $company->id)->latest('salary_month')->limit(100)->get(),
+            'summary' => array_values($summary),
+            'pfContributions' => $pfContributions,
+            'gratuities' => $gratuities,
         ]);
+    }
+
+    public function disbursePfGratuity(Employee $employee): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $employee->company_id !== $company->id, 403);
+
+        $today = now()->toDateString();
+        PfContribution::where('company_id', $company->id)
+            ->where('employee_id', $employee->id)
+            ->where('is_disbursed', false)
+            ->update(['is_disbursed' => true, 'disbursed_at' => $today]);
+
+        GratuityLedger::where('company_id', $company->id)
+            ->where('employee_id', $employee->id)
+            ->where('is_disbursed', false)
+            ->update(['is_disbursed' => true, 'disbursed_at' => $today]);
+
+        $this->permissionService->audit('pf.disbursed', "Disbursed PF & Gratuity for employee #{$employee->employee_code}");
+
+        return redirect()->route('pf.index')->with('success', "PF & Gratuity marked as disbursed for {$employee->full_name}.");
+    }
+
+    public function printPfGratuitySlip(Employee $employee): View
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company || $employee->company_id !== $company->id, 403);
+
+        $employee->load(['department:id,name', 'designation:id,name']);
+        $pfRows = PfContribution::where('company_id', $company->id)->where('employee_id', $employee->id)->orderBy('salary_month')->get();
+        $gratRows = GratuityLedger::where('company_id', $company->id)->where('employee_id', $employee->id)->orderBy('salary_month')->get();
+
+        return view('payroll.pf_gratuity_slip', compact('company', 'employee', 'pfRows', 'gratRows'));
     }
 }

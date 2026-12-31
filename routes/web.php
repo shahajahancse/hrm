@@ -232,6 +232,10 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('company.can:pf.view')->group(function () {
         Route::get('/pf-gratuity', [LoanPfController::class, 'pfAndGratuity'])->name('pf.index');
+        Route::get('/pf-gratuity/slip/{employee}', [LoanPfController::class, 'printPfGratuitySlip'])->name('pf.slip');
+    });
+    Route::middleware('company.can:pf.manage')->group(function () {
+        Route::post('/pf-gratuity/disburse/{employee}', [LoanPfController::class, 'disbursePfGratuity'])->name('pf.disburse');
     });
 
     // Phase 4: Bank Welfare & Discipline
