@@ -379,8 +379,55 @@ class PayrollController extends Controller
         $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $festivalNames = FestivalBonus::where('company_id', $company->id)->distinct()->pluck('festival_name');
+        $bonusRules = $company->settings['festival_bonus_rules'] ?? [
+            ['min_days' => 365, 'percentage' => 100],
+            ['min_days' => 270, 'percentage' => 75],
+            ['min_days' => 180, 'percentage' => 50],
+            ['min_days' => 90, 'percentage' => 25],
+        ];
 
-        return view('payroll.festival_bonus', compact('company', 'bonuses', 'units', 'departments', 'festivalNames', 'selectedFestival'));
+        return view('payroll.festival_bonus', compact('company', 'bonuses', 'units', 'departments', 'festivalNames', 'selectedFestival', 'bonusRules'));
+    }
+
+    public function storeFestivalBonusRule(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $validated = $request->validate([
+            'min_days' => ['required', 'integer', 'min:0'],
+            'percentage' => ['required', 'numeric', 'min:1', 'max:200'],
+        ]);
+
+        $settings = $company->settings ?? [];
+        $rules = $settings['festival_bonus_rules'] ?? [
+            ['min_days' => 365, 'percentage' => 100],
+            ['min_days' => 270, 'percentage' => 75],
+            ['min_days' => 180, 'percentage' => 50],
+            ['min_days' => 90, 'percentage' => 25],
+        ];
+        $rules[] = ['min_days' => (int) $validated['min_days'], 'percentage' => (float) $validated['percentage']];
+        usort($rules, fn ($a, $b) => $b['min_days'] <=> $a['min_days']);
+        $settings['festival_bonus_rules'] = array_values($rules);
+        $company->update(['settings' => $settings]);
+
+        return redirect()->route('payroll.festival-bonus')->with('success', 'Festival bonus rule added.');
+    }
+
+    public function destroyFestivalBonusRule(int $index): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $settings = $company->settings ?? [];
+        $rules = $settings['festival_bonus_rules'] ?? [];
+        if (isset($rules[$index])) {
+            unset($rules[$index]);
+            $settings['festival_bonus_rules'] = array_values($rules);
+            $company->update(['settings' => $settings]);
+        }
+
+        return redirect()->route('payroll.festival-bonus')->with('success', 'Festival bonus rule removed.');
     }
 
     public function processFestivalBonus(Request $request): RedirectResponse
@@ -414,23 +461,31 @@ class PayrollController extends Controller
             ->when($validated['religion'] ?? null, fn ($q, $r) => $q->where('religion', $r))
             ->get();
 
+        $savedRules = $company->settings['festival_bonus_rules'] ?? [
+            ['min_days' => 365, 'percentage' => 100],
+            ['min_days' => 270, 'percentage' => 75],
+            ['min_days' => 180, 'percentage' => 50],
+            ['min_days' => 90, 'percentage' => 25],
+        ];
+        usort($savedRules, fn ($a, $b) => $b['min_days'] <=> $a['min_days']);
+
         $count = 0;
         foreach ($employees as $emp) {
             $serviceDays = (int) $emp->join_date->diffInDays($effective) + 1;
             $pct = (float) $validated['bonus_percentage'];
 
             if ($ruleMode === 'slab') {
-                if ($serviceDays >= 365) {
-                    $pct = 100.0;
-                } elseif ($serviceDays >= 270) {
-                    $pct = 75.0;
-                } elseif ($serviceDays >= 180) {
-                    $pct = 50.0;
-                } elseif ($serviceDays >= 90) {
-                    $pct = 25.0;
-                } else {
+                $matched = null;
+                foreach ($savedRules as $sr) {
+                    if ($serviceDays >= (int) $sr['min_days']) {
+                        $matched = (float) $sr['percentage'];
+                        break;
+                    }
+                }
+                if ($matched === null) {
                     continue;
                 }
+                $pct = $matched;
             } elseif ($serviceDays < (int) $validated['min_service_days']) {
                 continue;
             }
