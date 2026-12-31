@@ -14,6 +14,7 @@ use App\Models\PayrollRun;
 use App\Models\PfSetting;
 use App\Models\ProductionLog;
 use App\Models\SalarySheet;
+use App\Models\Unit;
 use App\Services\CompanyPermissionService;
 use App\Services\Payroll\PayrollCalculatorService;
 use Carbon\Carbon;
@@ -368,9 +369,12 @@ class PayrollController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $bonuses = FestivalBonus::with('employee')->where('company_id', $company->id)->latest('effective_date')->limit(100)->get();
+        $bonuses = FestivalBonus::with('employee:id,employee_code,first_name,last_name')->where('company_id', $company->id)->latest('effective_date')->limit(200)->get();
+        $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
+        $festivalNames = FestivalBonus::where('company_id', $company->id)->distinct()->pluck('festival_name');
 
-        return view('payroll.festival_bonus', compact('company', 'bonuses'));
+        return view('payroll.festival_bonus', compact('company', 'bonuses', 'units', 'departments', 'festivalNames'));
     }
 
     public function processFestivalBonus(Request $request): RedirectResponse
@@ -379,50 +383,100 @@ class PayrollController extends Controller
         abort_if(! $company, 404);
 
         $validated = $request->validate([
+            'unit_id' => ['nullable', 'integer'],
+            'department_id' => ['nullable', 'integer'],
             'festival_name' => ['required', 'string', 'max:100'],
             'effective_date' => ['required', 'date'],
             'religion' => ['nullable', 'string', 'max:30'],
+            'rule_mode' => ['nullable', 'in:single,slab'],
             'min_service_days' => ['required', 'integer', 'min:0'],
             'bonus_percentage' => ['required', 'numeric', 'min:1', 'max:200'],
             'basis' => ['required', 'in:basic,gross'],
+            'round_to' => ['nullable', 'in:none,1,floor_10,floor_100'],
         ]);
 
         $effective = Carbon::parse($validated['effective_date']);
         $isGarments = $company->industry_type === Company::INDUSTRY_GARMENTS;
+        $ruleMode = $validated['rule_mode'] ?? 'single';
+        $roundTo = $validated['round_to'] ?? 'none';
 
         $employees = Employee::where('company_id', $company->id)
             ->where('status', 'active')
             ->whereDate('join_date', '<=', $effective->toDateString())
+            ->when($validated['unit_id'] ?? null, fn ($q, $v) => $q->where('unit_id', $v))
+            ->when($validated['department_id'] ?? null, fn ($q, $v) => $q->where('department_id', $v))
             ->when($validated['religion'] ?? null, fn ($q, $r) => $q->where('religion', $r))
             ->get();
 
         $count = 0;
         foreach ($employees as $emp) {
             $serviceDays = (int) $emp->join_date->diffInDays($effective) + 1;
-            if ($serviceDays < (int) $validated['min_service_days']) {
+            $pct = (float) $validated['bonus_percentage'];
+
+            if ($ruleMode === 'slab') {
+                if ($serviceDays >= 365) {
+                    $pct = 100.0;
+                } elseif ($serviceDays >= 180) {
+                    $pct = 75.0;
+                } elseif ($serviceDays >= 90) {
+                    $pct = 50.0;
+                } else {
+                    continue;
+                }
+            } elseif ($serviceDays < (int) $validated['min_service_days']) {
                 continue;
             }
 
             $gross = (float) $emp->gross_salary;
             $basic = $isGarments ? $this->calculator->garmentsBreakup($gross)['basic'] : (float) ($emp->basic_salary ?: $gross);
             $baseAmount = $validated['basis'] === 'gross' ? $gross : $basic;
-            $bonusAmt = round(($baseAmount * (float) $validated['bonus_percentage']) / 100, 2);
+            $bonusAmt = round(($baseAmount * $pct) / 100, 2);
 
-            FestivalBonus::create([
-                'company_id' => $company->id,
-                'employee_id' => $emp->id,
-                'festival_name' => $validated['festival_name'],
-                'effective_date' => $effective->toDateString(),
-                'religion' => $emp->religion,
-                'service_days' => $serviceDays,
-                'bonus_percentage' => $validated['bonus_percentage'],
-                'basis' => $validated['basis'],
-                'bonus_amount' => $bonusAmt,
-            ]);
+            if (str_starts_with($roundTo, 'floor_')) {
+                $step = (int) substr($roundTo, 6);
+                $bonusAmt = floor($bonusAmt / $step) * $step;
+            } elseif ($roundTo === '1') {
+                $bonusAmt = round($bonusAmt);
+            }
+
+            if ($bonusAmt <= 0) {
+                continue;
+            }
+
+            FestivalBonus::updateOrCreate(
+                [
+                    'company_id' => $company->id,
+                    'employee_id' => $emp->id,
+                    'festival_name' => $validated['festival_name'],
+                    'effective_date' => $effective->toDateString(),
+                ],
+                [
+                    'religion' => $emp->religion,
+                    'service_days' => $serviceDays,
+                    'bonus_percentage' => $pct,
+                    'basis' => $validated['basis'],
+                    'bonus_amount' => $bonusAmt,
+                ]
+            );
             $count++;
         }
 
-        return redirect()->route('payroll.festival-bonus')->with('success', "Festival bonus generated for {$count} employees.");
+        return redirect()->route('payroll.festival-bonus')->with('success', "Festival bonus processed for {$count} employees.");
+    }
+
+    public function bulkDeleteFestivalBonus(Request $request): RedirectResponse
+    {
+        $company = $this->permissionService->activeCompany();
+        abort_if(! $company, 404);
+
+        $festivalName = $request->input('festival_name');
+        if (! $festivalName) {
+            return back()->with('error', 'Select a festival name to bulk delete.');
+        }
+
+        $deleted = FestivalBonus::where('company_id', $company->id)->where('festival_name', $festivalName)->delete();
+
+        return redirect()->route('payroll.festival-bonus')->with('success', "Deleted {$deleted} bonus records for {$festivalName}.");
     }
 
     public function destroyFestivalBonus(FestivalBonus $bonus): RedirectResponse

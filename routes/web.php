@@ -215,6 +215,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/payroll/production', [PayrollController::class, 'storeProduction'])->name('payroll.production.store');
         Route::delete('/payroll/production/{log}', [PayrollController::class, 'destroyProduction'])->name('payroll.production.destroy');
         Route::post('/payroll/festival-bonus', [PayrollController::class, 'processFestivalBonus'])->name('payroll.festival-bonus.process');
+        Route::delete('/payroll/festival-bonus/bulk-delete', [PayrollController::class, 'bulkDeleteFestivalBonus'])->name('payroll.festival-bonus.bulk-delete');
         Route::delete('/payroll/festival-bonus/{bonus}', [PayrollController::class, 'destroyFestivalBonus'])->name('payroll.festival-bonus.destroy');
     });
     Route::middleware('company.can:loans.view')->group(function () {
