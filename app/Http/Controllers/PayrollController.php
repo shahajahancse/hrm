@@ -369,7 +369,7 @@ class PayrollController extends Controller
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $bonuses = FestivalBonus::with('employee:id,employee_code,first_name,last_name')->where('company_id', $company->id)->latest('effective_date')->limit(200)->get();
+        $bonuses = FestivalBonus::with('employee:id,employee_code,first_name,last_name')->where('company_id', $company->id)->latest('effective_date')->limit(2000)->get();
         $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $festivalNames = FestivalBonus::where('company_id', $company->id)->distinct()->pluck('festival_name');

@@ -49,18 +49,18 @@
     <div class="col-md-8">
         <div class="card">
             <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="fw-semibold small">Festival Bonus Sheet</span>
+                <span class="fw-semibold small">Bonus Sheet</span>
                 <div class="d-flex flex-wrap align-items-center gap-1">
                     @if($festivalNames->isNotEmpty())
                         <form action="{{ route('payroll.festival-bonus.bulk-delete') }}" method="POST" class="d-flex align-items-center gap-1" onsubmit="return confirm('Delete all bonus records for this festival?')">
                             @csrf @method('DELETE')
-                            <select name="festival_name" class="form-select form-select-sm" style="width:auto;font-size:11px;">
+                            <select name="festival_name" class="form-select form-select-sm" style="width:auto;max-width:140px;font-size:11px;">
                                 @foreach($festivalNames as $fn)<option value="{{ $fn }}">{{ $fn }}</option>@endforeach
                             </select>
                             <button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-trash me-1"></i>Bulk Delete</button>
                         </form>
                     @endif
-                    <a href="{{ route('reports.view', ['report' => 'festival_bonus']) }}" target="_blank" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-print me-1"></i>Print Sheet</a>
+                    <a href="{{ route('reports.view', ['report' => 'festival_bonus']) }}" target="_blank" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-print me-1"></i>Print</a>
                 </div>
             </div>
             <div class="card-body pt-2 table-responsive">
