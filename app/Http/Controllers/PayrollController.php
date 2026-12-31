@@ -364,17 +364,23 @@ class PayrollController extends Controller
         return redirect()->route('payroll.production')->with('success', 'Production log deleted.');
     }
 
-    public function festivalBonus(): View
+    public function festivalBonus(Request $request): View
     {
         $company = $this->permissionService->activeCompany();
         abort_if(! $company, 404);
 
-        $bonuses = FestivalBonus::with('employee:id,employee_code,first_name,last_name')->where('company_id', $company->id)->latest('effective_date')->limit(2000)->get();
+        $selectedFestival = $request->query('festival_name');
+        $bonuses = FestivalBonus::with('employee:id,employee_code,first_name,last_name')
+            ->where('company_id', $company->id)
+            ->when($selectedFestival, fn ($q, $fn) => $q->where('festival_name', $fn))
+            ->latest('effective_date')
+            ->limit(2000)
+            ->get();
         $units = Unit::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $departments = Department::where('company_id', $company->id)->where('is_active', true)->orderBy('name')->get(['id', 'name']);
         $festivalNames = FestivalBonus::where('company_id', $company->id)->distinct()->pluck('festival_name');
 
-        return view('payroll.festival_bonus', compact('company', 'bonuses', 'units', 'departments', 'festivalNames'));
+        return view('payroll.festival_bonus', compact('company', 'bonuses', 'units', 'departments', 'festivalNames', 'selectedFestival'));
     }
 
     public function processFestivalBonus(Request $request): RedirectResponse
@@ -416,10 +422,12 @@ class PayrollController extends Controller
             if ($ruleMode === 'slab') {
                 if ($serviceDays >= 365) {
                     $pct = 100.0;
-                } elseif ($serviceDays >= 180) {
+                } elseif ($serviceDays >= 270) {
                     $pct = 75.0;
-                } elseif ($serviceDays >= 90) {
+                } elseif ($serviceDays >= 180) {
                     $pct = 50.0;
+                } elseif ($serviceDays >= 90) {
+                    $pct = 25.0;
                 } else {
                     continue;
                 }

@@ -46,7 +46,7 @@ class ReportController extends Controller
         abort_if(! $company, 404);
 
         $reportKey = (string) $request->query('report', 'daily_present_absent');
-        $filters = $request->only(['from_date', 'to_date', 'month', 'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id', 'employee_ids', 'mode', 'sheet_type']);
+        $filters = $request->only(['from_date', 'to_date', 'month', 'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id', 'employee_ids', 'mode', 'sheet_type', 'festival_name']);
 
         if (($filters['sheet_type'] ?? 'actual') === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
             abort(403, 'No permission for compliance salary sheet.');
@@ -63,7 +63,7 @@ class ReportController extends Controller
         abort_if(! $company, 404);
 
         $reportKey = (string) $request->query('report', 'daily_present_absent');
-        $filters = $request->only(['from_date', 'to_date', 'month', 'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id', 'employee_ids', 'mode', 'sheet_type']);
+        $filters = $request->only(['from_date', 'to_date', 'month', 'unit_id', 'branch_id', 'department_id', 'section_id', 'line_id', 'employee_ids', 'mode', 'sheet_type', 'festival_name']);
 
         if (($filters['sheet_type'] ?? 'actual') === 'compliance' && ! $this->permissionService->userCan(auth()->user(), 'payroll.compliance', $company)) {
             abort(403);

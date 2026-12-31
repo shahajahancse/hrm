@@ -30,7 +30,7 @@
                         <label class="form-label small mb-1">Bonus Rule Mode</label>
                         <select name="rule_mode" id="fbRuleMode" class="form-select form-select-sm">
                             <option value="single">Single Rule (Min Days &amp; %)</option>
-                            <option value="slab">Garments Slab (90d:50%, 180d:75%, 365d:100%)</option>
+                            <option value="slab">BD Garments Slab (90d:25%, 180d:50%, 270d:75%, 365d:100%)</option>
                         </select>
                     </div>
                     <div class="row g-2 mb-2" id="fbSingleInputs">
@@ -49,18 +49,26 @@
     <div class="col-md-8">
         <div class="card">
             <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <span class="fw-semibold small">Bonus Sheet</span>
+                <form action="{{ route('payroll.festival-bonus') }}" method="GET" class="d-flex align-items-center gap-1">
+                    <span class="fw-semibold small me-1">Bonus Sheet</span>
+                    @if($festivalNames->isNotEmpty())
+                        <select name="festival_name" class="form-select form-select-sm" style="width:auto;max-width:160px;font-size:11px;" onchange="this.form.submit()">
+                            <option value="">All Festivals</option>
+                            @foreach($festivalNames as $fn)<option value="{{ $fn }}" @selected(($selectedFestival ?? '') === $fn)>{{ $fn }}</option>@endforeach
+                        </select>
+                    @endif
+                </form>
                 <div class="d-flex flex-wrap align-items-center gap-1">
                     @if($festivalNames->isNotEmpty())
                         <form action="{{ route('payroll.festival-bonus.bulk-delete') }}" method="POST" class="d-flex align-items-center gap-1" onsubmit="return confirm('Delete all bonus records for this festival?')">
                             @csrf @method('DELETE')
                             <select name="festival_name" class="form-select form-select-sm" style="width:auto;max-width:140px;font-size:11px;">
-                                @foreach($festivalNames as $fn)<option value="{{ $fn }}">{{ $fn }}</option>@endforeach
+                                @foreach($festivalNames as $fn)<option value="{{ $fn }}" @selected(($selectedFestival ?? '') === $fn)>{{ $fn }}</option>@endforeach
                             </select>
                             <button class="btn btn-sm btn-outline-danger py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-trash me-1"></i>Bulk Delete</button>
                         </form>
                     @endif
-                    <a href="{{ route('reports.view', ['report' => 'festival_bonus']) }}" target="_blank" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-print me-1"></i>Print</a>
+                    <a href="{{ route('reports.view', ['report' => 'festival_bonus', 'festival_name' => $selectedFestival ?? '']) }}" target="_blank" class="btn btn-sm btn-outline-dark py-0 px-2" style="font-size:11px;"><i class="fa-solid fa-print me-1"></i>Print</a>
                 </div>
             </div>
             <div class="card-body pt-2 table-responsive">

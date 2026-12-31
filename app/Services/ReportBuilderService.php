@@ -685,6 +685,7 @@ class ReportBuilderService
     {
         $query = FestivalBonus::with(['employee:id,employee_code,first_name,last_name,department_id,designation_id', 'employee.department:id,name', 'employee.designation:id,name'])
             ->where('company_id', $company->id)
+            ->when($filters['festival_name'] ?? null, fn ($q, $fn) => $q->where('festival_name', $fn))
             ->latest('effective_date');
 
         $this->applyEmployeeFilters($query, $filters);
