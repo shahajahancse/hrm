@@ -113,7 +113,7 @@ class ReportBuilderService
             'optional_allowances_sheet' => $this->buildOptionalAllowancesSheet($company, $month, $deptId),
             'salary_summary' => $this->buildSalarySummary($company, $month, $sheetType),
             'advance_loan' => $this->buildLoans($company),
-            'festival_bonus' => $this->buildFestivalBonus($company),
+            'festival_bonus' => $this->buildFestivalBonus($company, $filters),
             'increment_promotion' => $this->buildIncrementPromotion($company, $fromDate, $toDate),
             'piece_rate_production' => $this->buildPieceRate($company, $fromDate, $toDate),
             'pf_ledger' => $this->buildPfLedger($company, $month),
@@ -681,30 +681,34 @@ class ReportBuilderService
         ];
     }
 
-    private function buildFestivalBonus(Company $company): array
+    private function buildFestivalBonus(Company $company, array $filters = []): array
     {
-        $bonuses = FestivalBonus::with('employee:id,employee_code,first_name,last_name')
+        $query = FestivalBonus::with(['employee:id,employee_code,first_name,last_name,department_id,designation_id', 'employee.department:id,name', 'employee.designation:id,name'])
             ->where('company_id', $company->id)
-            ->latest('effective_date')
-            ->get();
+            ->latest('effective_date');
+
+        $this->applyEmployeeFilters($query, $filters);
+        $bonuses = $query->get();
 
         $rows = $bonuses->map(fn ($b) => [
-            $b->festival_name,
-            $b->effective_date?->format('Y-m-d') ?? '-',
             $b->employee?->employee_code ?? '-',
             $b->employee?->full_name ?? '-',
-            $b->religion ?? '-',
-            $b->service_days,
-            $b->bonus_percentage . '%',
+            $b->employee?->department?->name ?? '-',
+            $b->employee?->designation?->name ?? '-',
+            $b->festival_name,
+            $b->effective_date?->format('Y-m-d') ?? '-',
+            $b->service_days . 'd',
+            $b->bonus_percentage . '% (' . strtoupper((string) $b->basis) . ')',
             number_format((float) $b->bonus_amount, 2),
+            '',
         ])->all();
 
         return [
-            'title' => 'Festival Bonus Report',
-            'subtitle' => 'All Festival Bonus Disbursements',
-            'headers' => ['Festival', 'Date', 'Code', 'Employee Name', 'Religion', 'Service Days', 'Bonus %', 'Amount'],
+            'title' => 'Festival Bonus Sheet & Report',
+            'subtitle' => 'Festival Bonus Disbursement Register',
+            'headers' => ['Code', 'Employee Name', 'Department', 'Designation', 'Festival', 'Date', 'Service Days', 'Bonus % / Basis', 'Amount', 'Signature'],
             'rows' => $rows,
-            'totals' => ['Total Bonus' => number_format((float) $bonuses->sum('bonus_amount'), 2)],
+            'totals' => ['Total Employees' => $bonuses->count(), 'Total Bonus' => number_format((float) $bonuses->sum('bonus_amount'), 2)],
         ];
     }
 
